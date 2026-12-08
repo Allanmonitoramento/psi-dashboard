@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PSI — Painel de Monitoramento</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>Chart.defaults.animation = false; Chart.defaults.animations = false; Chart.defaults.transitions.active.animation.duration = 0;</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -168,6 +169,27 @@ body {
 }
 
 .panel { display: none; }
+.alert-box { background:#fff; border:1px solid var(--border); border-left:4px solid #c0392b; border-radius:10px; padding:12px 16px; margin-bottom:14px; }
+.alert-box .alert-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#c0392b; margin-bottom:8px; }
+.alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; padding:4px 0; border-top:1px dashed #eee; cursor:pointer; }
+.alert-item:first-of-type { border-top:none; }
+.alert-item .a-ic { width:18px; text-align:center; }
+.alert-item.warn .a-ic { color:#d68910; } .alert-item.crit .a-ic { color:#c0392b; } .alert-item.ok .a-ic { color:#2e7d32; }
+.acord-sel { font-size:12px; padding:5px 10px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; max-width:220px; }
+.acord-fbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.acord-fbar label { font-size:11px; color:var(--muted); font-weight:600; margin-right:4px; }
+.btn-clear { font-size:11px; border:none; background:none; color:#1a5f9e; cursor:pointer; text-decoration:underline; }
+.exec-frame { width:100%; border:none; min-height:2200px; background:transparent; }
+body.present .sidebar, body.present .header-actions, body.present .sync-bar { display:none !important; }
+body.present .main { margin-left:0 !important; }
+body.present .panel { display:block !important; page-break-after:always; margin-bottom:28px; }
+body.present .exit-present { display:block; }
+.exit-present { display:none; position:fixed; top:12px; right:12px; z-index:999; background:#1a3a5c; color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:12px; cursor:pointer; }
+@media print {
+  .sidebar, .header-actions, .sync-bar, .exit-present { display:none !important; }
+  .main { margin-left:0 !important; padding:0 !important; }
+  .card, .kpi-card { break-inside: avoid; }
+}
 .panel.active { display: block; }
 
 .kpi-grid {
@@ -337,6 +359,7 @@ body {
 </head>
 <body>
 
+<button class="exit-present" onclick="sairApresentacao()">✕ Sair da apresentação (Ctrl+P para PDF)</button>
 <div class="app">
 
 <aside class="sidebar">
@@ -354,6 +377,7 @@ body {
   <button class="nav-item" onclick="irPara('aquis',this)"><span class="nav-icon">🛒</span> Aquisições</button>
 
   <div class="nav-section">Execução</div>
+  <button class="nav-item" onclick="irPara('execorc',this)"><span class="nav-icon">📈</span> Execução orçamentária</button>
   <button class="nav-item" onclick="irPara('orcamento',this)"><span class="nav-icon">🏛️</span> Orçamento Órgão</button>
   <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Entrega de Cisternas</button>
 
@@ -376,14 +400,12 @@ body {
     <div class="header-actions">
       <span class="pill pill-blue">Monitoramento &amp; Avaliação</span>
       <button class="btn-refresh" onclick="carregarTudo()">↻ Atualizar</button>
-      <button class="btn-refresh" onclick="toggleDebug()" title="Diagnóstico da API">🔍</button>
+      <button class="btn-refresh" onclick="modoApresentacao()" title="Versão limpa para apresentar ou salvar em PDF">🖨️ Apresentar / PDF</button>
     </div>
   </div>
 
   <div class="sync-bar" id="sync-bar">⏳ Carregando dados...</div>
 
-  <!-- Debug box (oculta por padrão, ativa com botão 🔍) -->
-  <div class="debug-box" id="debug-box"></div>
 
   <div id="panel-visao" class="panel active">
     <div class="state-box" id="vg-content">Carregando...</div>
@@ -403,6 +425,10 @@ body {
 
   <div id="panel-aquis" class="panel">
     <div class="state-box" id="aquis-content">Carregando...</div>
+  </div>
+
+  <div id="panel-execorc" class="panel">
+    <iframe class="exec-frame" id="exec-frame" data-src="index.html" title="Execução orçamentária por secretaria"></iframe>
   </div>
 
   <div id="panel-orcamento" class="panel">
@@ -432,6 +458,12 @@ body {
 const API_PSI     = 'https://script.google.com/macros/s/AKfycbzvr5VaDcm_BDufG97_xc8qvShPkOZoprvjncaE-tK8yYdTLbgimU-41d91znBlLURkkg/exec';
 // API de Acordos — planilha com MISSÃO 2026, REVISÃO BID, REUNIÕES, MATRIZ
 const API_ACORDOS = 'https://script.google.com/macros/s/AKfycbxVyXETJEyhJKI_0fsxKCxSlx_lALRG0veIMubMLPE9kM2K2P6sQQq_01Y2XV6r2Doq/exec';
+
+// API da execução orçamentária por secretaria (mesma do painel index.html)
+const API_EXEC = 'https://script.google.com/macros/s/AKfycbx02qkJqUf9Y3-nfwuLfGoiochoEYWtDYAa57nwVQhmLF8-FSjHrKoiShMu7ILftvLF/exec';
+const PROJETO_USD = 147500000;     // valor contratado BR-L1542
+const COTACAO_PADRAO = 5.50;       // cotação fixa adotada nos painéis
+let _exec = null;
 
 // ACORDOS_DATA removido — usar ACORDOS_FONTES[fonte] ou dadosAcordosAtivos()
 let _debugVisible = false;
@@ -594,7 +626,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Produtos Críticos', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
-  pap:'Perfil PAP', acordos:'Acordos'
+  pap:'Perfil PAP', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -602,7 +634,20 @@ function irPara(id, btn) {
   document.getElementById('panel-'+id).classList.add('active');
   if (btn) btn.classList.add('active');
   document.getElementById('page-title').textContent = TITLES[id] || id;
+  if (id === 'execorc') {
+    const fr = document.getElementById('exec-frame');
+    if (!fr.src) fr.src = fr.dataset.src;
+  }
 }
+
+// ── MODO APRESENTAÇÃO ──
+function modoApresentacao() {
+  document.body.classList.add('present');
+  const fr = document.getElementById('exec-frame');
+  if (!fr.src) fr.src = fr.dataset.src;
+  window.scrollTo(0,0);
+}
+function sairApresentacao() { document.body.classList.remove('present'); }
 
 /* ══════════════════════════════════════════════════
    RENDERIZAÇÕES
@@ -713,6 +758,7 @@ function renderFin() {
 
 // ── ACORDOS (via API — múltiplas abas) ──
 let filtroAtivo = 'Todos';
+let filtroResp  = 'Todos';
 let fonteAtiva  = 'missao26'; // 'missao26' | 'revisao' | 'reunioes' | 'matriz'
 
 // Armazena dados de cada fonte
@@ -775,15 +821,10 @@ function parseAcordosMissao(rows) {
   const iObs     = colIdx('observ','evidencia','obervacao') ?? 8;
   const iInd     = colIdx('indicador','ind vinc') ?? 9;
 
-  console.log('[PSI-Acordos] Cabeçalho:', JSON.stringify(hdr));
-  console.log('[PSI-Acordos] Colunas → orgao='+iOrgao+' setor='+iSetor+' respUse='+iRespUse+
-    ' respUcp='+iRespUcp+' inicio='+iInicio+' prazo='+iPrazo+' status='+iStat+
-    ' obs='+iObs+' indicador='+iInd);
 
   const dataRows = rows.slice(2).filter(r => r[iAtvd] && String(r[iAtvd]).trim().length > 3);
 
   if (dataRows.length > 0)
-    console.log('[PSI-Acordos] Primeiros status:', dataRows.slice(0,5).map(r => JSON.stringify(String(r[iStat]||''))));
 
   return dataRows.map(r => ({
     atividade: String(r[iAtvd]||'').trim(),
@@ -813,8 +854,19 @@ const FONTES_CONFIG = {
   matriz:   { label: 'Matriz de Riscos',        niveis: ['Todos'], filtroLabel: 'Órgão' }
 };
 
+function splitResp(a) {
+  return [a.respUse, a.respUcp, a.resp]
+    .flatMap(v => String(v||'').split(/\s*(?:\/|;|,|\se\s)\s*/))
+    .map(v => v.trim()).filter(v => v && v !== '—');
+}
+function filtrarAcordos(campo, valor) {
+  if (campo === 'orgao') filtroAtivo = valor;
+  if (campo === 'resp')  filtroResp  = valor;
+  if (campo === 'limpar') { filtroAtivo = 'Todos'; filtroResp = 'Todos'; }
+  renderAcordos(filtroAtivo);
+}
 function renderAcordos(filtro, fonte) {
-  if (fonte !== undefined) fonteAtiva = fonte;
+  if (fonte !== undefined) { fonteAtiva = fonte; filtroResp = 'Todos'; }
   filtroAtivo = filtro || 'Todos';
 
   const ACORDOS_DATA = dadosAcordosAtivos();
@@ -836,19 +888,6 @@ function renderAcordos(filtro, fonte) {
     return;
   }
 
-  const stats = {total:0,concluido:0,andamento:0,atraso:0,naoIniciado:0};
-  // debug: coletar valores únicos de status para diagnóstico
-  const _statusUniq = {};
-  ACORDOS_DATA.forEach(a => {
-    stats.total++;
-    const cls = classifyStatus(a.status);
-    stats[cls]++;
-    const sv = String(a.status||'').trim() || '(vazio)';
-    _statusUniq[sv] = (_statusUniq[sv]||0)+1;
-  });
-  console.log('[PSI-Acordos] Stats:', JSON.stringify(stats));
-  console.log('[PSI-Acordos] Valores únicos de status:', JSON.stringify(_statusUniq));
-
   // Órgãos únicos da fonte ativa (dinâmico)
   const orgaosUniq = ['Todos', ...new Set(
     ACORDOS_DATA.map(a => String(a.nivel||'').trim()).filter(v => v && v !== '—')
@@ -859,7 +898,22 @@ function renderAcordos(filtro, fonte) {
     return String(nivel||'').toUpperCase().includes(filtro.toUpperCase());
   };
 
-  const dados = ACORDOS_DATA.filter(a => matchOrgao(a.nivel, filtroAtivo));
+  const respUniq = [...new Set(ACORDOS_DATA.filter(a => matchOrgao(a.nivel, filtroAtivo)).flatMap(splitResp))]
+    .sort((x,y) => x.localeCompare(y,'pt-BR'));
+  if (filtroResp !== 'Todos' && !respUniq.includes(filtroResp)) filtroResp = 'Todos';
+  const dados = ACORDOS_DATA.filter(a => matchOrgao(a.nivel, filtroAtivo) &&
+    (filtroResp === 'Todos' || splitResp(a).includes(filtroResp)));
+  const stats = {total:0,concluido:0,andamento:0,atraso:0,naoIniciado:0};
+  // debug: coletar valores únicos de status para diagnóstico
+  const _statusUniq = {};
+  dados.forEach(a => {
+    stats.total++;
+    const cls = classifyStatus(a.status);
+    stats[cls]++;
+    const sv = String(a.status||'').trim() || '(vazio)';
+    _statusUniq[sv] = (_statusUniq[sv]||0)+1;
+  });
+
 
   const rows = dados.map((a,i) => {
     const [cls,ic] = pillAcord(a.status);
@@ -888,8 +942,12 @@ function renderAcordos(filtro, fonte) {
 
   // Dropdown órgão (dinâmico)
   const opts = orgaosUniq.map(o =>
-    `<option value="${o}" ${filtroAtivo===o?'selected':''}>${o}</option>`
+    `<option value="${o}" ${filtroAtivo===o?'selected':''}>${o === 'Todos' ? 'Todas' : o}</option>`
   ).join('');
+  const optsResp = ['Todos', ...respUniq].map(o =>
+    `<option value="${o.replace(/"/g,'&quot;')}" ${filtroResp===o?'selected':''}>${o}</option>`
+  ).join('');
+  const temFiltro = filtroAtivo !== 'Todos' || filtroResp !== 'Todos';
 
   document.getElementById('acordos-content').outerHTML = `
   <div id="acordos-content">
@@ -900,21 +958,21 @@ function renderAcordos(filtro, fonte) {
     </div>
 
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Total de acordos</div><div class="kpi-value">${stats.total}</div></div>
-      <div class="kpi-card kpi-green"><div class="kpi-label">Concluídos</div><div class="kpi-value">${stats.concluido}</div><div class="kpi-sub">${pct(stats.concluido/stats.total)}</div></div>
-      <div class="kpi-card kpi-yellow"><div class="kpi-label">Em andamento</div><div class="kpi-value">${stats.andamento}</div><div class="kpi-sub">${pct(stats.andamento/stats.total)}</div></div>
-      <div class="kpi-card kpi-red"><div class="kpi-label">Em atraso</div><div class="kpi-value">${stats.atraso}</div><div class="kpi-sub">${pct(stats.atraso/stats.total)}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Não iniciados</div><div class="kpi-value">${stats.naoIniciado}</div><div class="kpi-sub">${pct(stats.naoIniciado/stats.total)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total de acordos${temFiltro ? ' (filtrados)' : ''}</div><div class="kpi-value">${stats.total}</div></div>
+      <div class="kpi-card kpi-green"><div class="kpi-label">Concluídos</div><div class="kpi-value">${stats.concluido}</div><div class="kpi-sub">${stats.total ? pct(stats.concluido/stats.total) : '—'}</div></div>
+      <div class="kpi-card kpi-yellow"><div class="kpi-label">Em andamento</div><div class="kpi-value">${stats.andamento}</div><div class="kpi-sub">${stats.total ? pct(stats.andamento/stats.total) : '—'}</div></div>
+      <div class="kpi-card kpi-red"><div class="kpi-label">Em atraso</div><div class="kpi-value">${stats.atraso}</div><div class="kpi-sub">${stats.total ? pct(stats.atraso/stats.total) : '—'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Não iniciados</div><div class="kpi-value">${stats.naoIniciado}</div><div class="kpi-sub">${stats.total ? pct(stats.naoIniciado/stats.total) : '—'}</div></div>
     </div>
     <div class="card acord-table">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
         <div class="card-title" style="margin:0">${cfg.label} — ${dados.length} registros</div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <label style="font-size:11px;color:var(--muted);font-weight:600">Filtrar por órgão:</label>
-          <select onchange="renderAcordos(this.value)"
-            style="font-size:12px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer">
-            ${opts}
-          </select>
+        <div class="acord-fbar">
+          <span><label>Secretaria:</label>
+            <select class="acord-sel" onchange="filtrarAcordos('orgao', this.value)">${opts}</select></span>
+          <span><label>Responsável:</label>
+            <select class="acord-sel" onchange="filtrarAcordos('resp', this.value)">${optsResp}</select></span>
+          ${temFiltro ? `<button class="btn-clear" onclick="filtrarAcordos('limpar')">Limpar filtros</button>` : ''}
         </div>
       </div>
       <div style="overflow-x:auto">
@@ -973,17 +1031,51 @@ function renderVisaoGeral(dados) {
   const totalFin = FIN_DATA.totalGeral.total;
   const fin2026  = FIN_DATA.totalGeral.v2026;
 
+  // Execução orçamentária (planilha) — US$ 147,5 mi a cotação fixa
+  const SECS = { interpi:'INTERPI', saf:'SAF', semarh:'SEMARH', seplan:'SEPLAN' };
+  let ex = null;
+  if (_exec) {
+    const rate = Number(_exec.cotacao) > 0 ? Number(_exec.cotacao) : COTACAO_PADRAO;
+    const porSec = Object.keys(SECS).map(k => {
+      const rows = (_exec[k]||[]).filter(r => r.ano <= 2026);
+      const plan = rows.reduce((t,r)=>t+r.plan,0), exe = rows.reduce((t,r)=>t+(r.exec||0),0);
+      return { k, nome:SECS[k], plan, exe, perc: plan ? exe/plan : 0 };
+    });
+    const gasto = porSec.reduce((t,x)=>t+x.exe,0);
+    ex = { rate, porSec, gasto, gastoUSD: gasto/rate, saldoUSD: PROJETO_USD - gasto/rate };
+  }
+
+  // Alertas automáticos
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const parseData = d => { const m = String(d||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if(!m) return null; const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, m[2]-1, m[1]); };
+  const atrasados = todosAcordos.filter(a => classifyStatus(a.status) === 'atraso').length;
+  const vencidos  = todosAcordos.filter(a => { const c = classifyStatus(a.status); const d = parseData(a.prazo); return c !== 'concluido' && c !== 'atraso' && d && d < hoje; }).length;
+  const em30      = todosAcordos.filter(a => { const d = parseData(a.prazo); return classifyStatus(a.status) !== 'concluido' && d && d >= hoje && (d - hoje) <= 30*864e5; }).length;
+  const alertas = [];
+  if (atrasados) alertas.push(['crit','!', `<strong>${atrasados}</strong> acordo(s) marcados como <strong>em atraso</strong>`, 'acordos']);
+  if (vencidos)  alertas.push(['crit','⏰', `<strong>${vencidos}</strong> acordo(s) com prazo vencido e status ainda não atualizado`, 'acordos']);
+  if (em30)      alertas.push(['warn','📅', `<strong>${em30}</strong> acordo(s) vencem nos próximos 30 dias`, 'acordos']);
+  if (indStats.vermelho) alertas.push(['crit','▼', `<strong>${indStats.vermelho}</strong> indicador(es) em situação crítica frente ao ritmo esperado (${pct(esp)})`, 'ind']);
+  if (ex) ex.porSec.filter(x => x.perc < 0.3).forEach(x =>
+    alertas.push(['warn','R$', `<strong>${x.nome}</strong> executou só <strong>${pct(x.perc)}</strong> do planejado 2024–2026`, 'execorc']));
+  if (!alertas.length) alertas.push(['ok','✓','Nenhum ponto de atenção no momento.', null]);
+  const alertHTML = `<div class="alert-box"><div class="alert-title">Pontos de atenção</div>${alertas.map(([c,ic,t,dest]) =>
+    `<div class="alert-item ${c}" ${dest ? `onclick="irPara('${dest}', document.querySelector('.nav-item[onclick*=\\'${dest}\\']'))"` : ''}><span class="a-ic">${ic}</span><span>${t}</span></div>`).join('')}</div>`;
+  const usd = v => 'US$ ' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+
   document.getElementById('vg-content').outerHTML = `
   <div id="vg-content">
+    ${alertHTML}
     <div class="kpi-grid">
       <div class="kpi-card kpi-blue">
-        <div class="kpi-label">Total pago (projeto)</div>
-        <div class="kpi-value" style="font-size:17px">${brl(totalFin)}</div>
-        <div class="kpi-sub">Corte: 30/09/2026</div>
+        <div class="kpi-label">Valor contratado</div>
+        <div class="kpi-value" style="font-size:17px">${usd(PROJETO_USD)}</div>
+        <div class="kpi-sub">${brl(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO))}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Pago em 2026</div>
-        <div class="kpi-value" style="font-size:17px">${brl(fin2026)}</div>
+        <div class="kpi-label">Executado 2024–2026</div>
+        <div class="kpi-value" style="font-size:17px">${ex ? brl(ex.gasto) : brl(totalFin)}</div>
+        <div class="kpi-sub">${ex ? usd(ex.gastoUSD)+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do contratado' : 'Corte: 30/09/2026'}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Indicadores no verde</div>
@@ -1025,7 +1117,11 @@ function renderVisaoGeral(dados) {
       <div class="card">
         <div class="card-title">Execução financeira</div>
         <div class="mini-list">
-          ${FIN_DATA.secretarias.map(s => `
+          ${ex ? ex.porSec.map(x => `
+            <div class="mini-item">
+              <span class="mini-name" style="font-size:11px">${x.nome}</span>
+              <span class="mini-val" style="font-size:11px">${brl(x.exe)} <span style="color:var(--muted);font-weight:400">(${pct(x.perc)})</span></span>
+            </div>`).join('') + `<div style="font-size:10px;color:var(--muted);margin-top:6px">Executado 2024–2026 e % do planejado no período · US$ 1 = ${brl(ex.rate)}</div>` : FIN_DATA.secretarias.map(s => `
             <div class="mini-item">
               <span class="mini-name" style="font-size:11px">${s.nome.split('—')[0].trim()}</span>
               <span class="mini-val" style="font-size:11px">${brl(s.totalPago)}</span>
@@ -1040,7 +1136,7 @@ function renderVisaoGeral(dados) {
 function renderInd(rows) {
   if (!rows) {
     document.getElementById('ind-content').outerHTML =
-      '<div id="ind-content" class="state-box error">Dados de indicadores não disponíveis.<br><small>Verifique o botão 🔍 para ver as chaves da API.</small></div>';
+      '<div id="ind-content" class="state-box error">Dados de indicadores não disponíveis.<br><small>Verifique se a aba está sendo exportada pelo Apps Script.</small></div>';
     return;
   }
   const esp = percEsperado();
@@ -1121,7 +1217,7 @@ function renderInd(rows) {
 function renderProd(rows) {
   if (!rows) {
     document.getElementById('prod-content').outerHTML =
-      '<div id="prod-content" class="state-box error">Dados de produtos críticos não disponíveis.<br><small>Verifique o botão 🔍 para ver as chaves da API.</small></div>';
+      '<div id="prod-content" class="state-box error">Dados de produtos críticos não disponíveis.<br><small>Verifique se a aba está sendo exportada pelo Apps Script.</small></div>';
     return;
   }
   const esp = percEsperado();
@@ -1243,7 +1339,7 @@ function renderProd(rows) {
 function renderAquis(rows) {
   if (!rows) {
     document.getElementById('aquis-content').outerHTML =
-      '<div id="aquis-content" class="state-box error">Dados de aquisições não disponíveis.<br><small>Verifique o botão 🔍 para ver as chaves da API.</small></div>';
+      '<div id="aquis-content" class="state-box error">Dados de aquisições não disponíveis.<br><small>Verifique se a aba está sendo exportada pelo Apps Script.</small></div>';
     return;
   }
   const data = rows.slice(4).filter(r => r[0] && String(r[0]).trim() && String(r[0]).trim() !== 'Categoria de gastos' && String(r[0]).trim() !== 'TOTAL');
@@ -1536,14 +1632,13 @@ let chartOrc = null;
 function renderOrcamento(rows) {
   if (!rows || rows.length < 4) {
     document.getElementById('orcamento-content').outerHTML =
-      '<div id="orcamento-content" class="state-box error">Dados de Orçamento Órgão não disponíveis.<br><small>Verifique o botão 🔍 para ver as chaves da API.</small></div>';
+      '<div id="orcamento-content" class="state-box error">Dados de Orçamento Órgão não disponíveis.<br><small>Verifique se a aba está sendo exportada pelo Apps Script.</small></div>';
     return;
   }
 
   const nrmOrc = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 
   // Log diagnóstico
-  console.log('[ORC DIAG rows0-3]', JSON.stringify(rows.slice(0,4).map(r=>(r||[]).slice(0,20))));
 
   const allData = rows.slice(2).filter(r => r[0] && String(r[0]).trim());
 
@@ -1581,7 +1676,6 @@ function renderOrcamento(rows) {
   let orgMap = detectOrgCols(hdr1);
   if (Object.keys(orgMap).length < 2) orgMap = detectOrgCols(hdr0);
   const detectedOrgs = Object.entries(orgMap).filter(([,ci]) => ci.disp !== null);
-  console.log('[ORC DIAG orgMap]', JSON.stringify(orgMap));
 
   // Fallback fixo se detecção automática falhar
   const fallbackOrgs = [
@@ -1725,7 +1819,7 @@ let chartCistE = null;
 function renderCisternas(rows) {
   if (!rows || rows.length < 3) {
     document.getElementById('cisternas-content').outerHTML =
-      '<div id="cisternas-content" class="state-box error">Dados de Entrega de Cisternas não disponíveis.<br><small>Verifique o botão 🔍 para ver as chaves da API.</small></div>';
+      '<div id="cisternas-content" class="state-box error">Dados de Entrega de Cisternas não disponíveis.<br><small>Verifique se a aba está sendo exportada pelo Apps Script.</small></div>';
     return;
   }
 
@@ -1973,17 +2067,19 @@ async function carregarTudo() {
   renderFin();
 
   // Dispara as 2 APIs em paralelo
-  const [rPSI, rAcordos] = await Promise.allSettled([
+  const [rPSI, rAcordos, rExec] = await Promise.allSettled([
     fetch(API_PSI).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
-    fetch(API_ACORDOS).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    fetch(API_ACORDOS).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+    fetch(API_EXEC).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
   ]);
+  _exec = rExec.status === 'fulfilled' ? rExec.value : null;
+  let _dadosPSI = null;
 
   try {
     // ── Planilha principal ──
     if (rPSI.status === 'fulfilled') {
       const dados = rPSI.value;
       _apiKeys = Object.keys(dados);
-      console.log('[PSI-API] Chaves principais:', _apiKeys);
 
       renderInd(
         findKey(dados, 'INDICADORES')
@@ -2003,7 +2099,7 @@ async function carregarTudo() {
       renderPAP(
         findKey(dados, 'Perfil PAP', 'PERFIL PAP', 'perfil_pap', 'PERFIL_PAP')
       );
-      renderVisaoGeral(dados);
+      _dadosPSI = dados;
     } else {
       console.error('[PSI-API] Falha planilha principal:', rPSI.reason);
       ['ind','prod','aquis','orcamento','cisternas','pap'].forEach(id => {
@@ -2015,7 +2111,6 @@ async function carregarTudo() {
     // ── Planilha de Acordos ──
     if (rAcordos.status === 'fulfilled') {
       const ac = rAcordos.value;
-      console.log('[PSI-API] Chaves acordos:', Object.keys(ac));
 
       const rawMissao26 = findKey(ac,
         'MISSÃO 2026', 'MISSAO 2026',
@@ -2047,6 +2142,7 @@ async function carregarTudo() {
     const primeiraComDados = Object.keys(ACORDOS_FONTES).find(k => ACORDOS_FONTES[k].length > 0);
     if (primeiraComDados) fonteAtiva = primeiraComDados;
     renderAcordos(filtroAtivo);
+    renderVisaoGeral(_dadosPSI);
 
     const now = new Date();
     const ts = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')} · ${now.toLocaleDateString('pt-BR')}`;
