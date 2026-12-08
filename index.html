@@ -271,7 +271,7 @@ function buildBaseline(baseline, data) {
     const meta = META[key];
     const diff = b.atual - b.original;
     const ate27 = ((data && data[key]) || []).filter(r => r.ano <= 2027).reduce((s,r) => s + r.plan, 0);
-    const saldo2829 = b.atual - ate27;
+    const saldo2829 = ((data && data[key]) || []).filter(r => r.ano >= 2028).reduce((s,r) => s + r.plan, 0);
     const isZero = Math.abs(diff) < 0.01;
     const diffColor = isZero ? '#6699aa' : '#b45309';
     const pct = (diff / b.original * 100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
