@@ -97,8 +97,8 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
   <div class="kpi-row" id="kpi-row"></div>
   <div class="kpi-fx" id="kpi-fx"></div>
   <div class="legend">
-    <div class="legend-item"><div class="legend-dot dot-plan"></div> Planejado</div>
-    <div class="legend-item"><div class="legend-dot dot-exec"></div> Executado</div>
+    <div class="legend-item"><div class="legend-dot dot-plan"></div> Planejado acumulado</div>
+    <div class="legend-item"><div class="legend-dot dot-exec"></div> Executado acumulado</div>
   </div>
 
   <!-- BASELINE -->
@@ -177,7 +177,7 @@ function buildCard(key, rows, base) {
 
   card.innerHTML = `
     <div class="card-header">${meta.label}</div>
-    <div class="section-label">Planejado vs. Executado — 2024 a 2026</div>
+    <div class="section-label">Planejado vs. Executado acumulado — 2024 a 2026</div>
     <div class="chart-wrap"><canvas id="chart-${key}"></canvas></div>
     <div class="def-line">Déficit acumulado 2024–2026: <b>${brl(deficit)}</b> (${defPct}% do planejado)</div>
     <div class="section-label">Saldo para os próximos exercícios</div>
@@ -192,23 +192,29 @@ function buildCard(key, rows, base) {
 
   document.getElementById('main-grid').appendChild(card);
 
+  const acc = arr => { let t = 0; return arr.map(v => (t += v)); };
+  const accPlan = acc(rows2426.map(r => r.plan));
+  const accExec = acc(rows2426.map(r => r.exec || 0));
+
   new Chart(document.getElementById(`chart-${key}`), {
     plugins: [ChartDataLabels],
-    type: 'bar',
+    type: 'line',
     data: {
       labels: rows2426.map(r => String(r.ano)),
       datasets: [
         {
-          label: 'Planejado',
-          data: rows2426.map(r => r.plan),
-          backgroundColor: 'rgba(74,144,200,0.80)',
-          borderColor: '#2a70b0', borderWidth:1.5, borderRadius:4,
+          label: 'Planejado acumulado',
+          data: accPlan,
+          borderColor: '#2a70b0', backgroundColor: 'rgba(74,144,200,0.12)',
+          borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#2a70b0',
+          fill: '+1', tension: 0,
         },
         {
-          label: 'Executado',
-          data: rows2426.map(r => r.exec || 0),
-          backgroundColor: 'rgba(76,175,80,0.80)',
-          borderColor: '#2e7d32', borderWidth:1.5, borderRadius:4,
+          label: 'Executado acumulado',
+          data: accExec,
+          borderColor: '#2e7d32', backgroundColor: '#2e7d32',
+          borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#2e7d32',
+          fill: false, tension: 0,
         },
       ]
     },
@@ -218,28 +224,31 @@ function buildCard(key, rows, base) {
       animation: false,
       animations: false,
       transitions: { active: { animation: { duration: 0 } } },
+      layout: { padding: { top: 18, right: 24, left: 8 } },
       plugins: {
         legend: { display:false },
         datalabels: {
-          anchor:'end', align:'end', offset:2,
-          font:{ size:9, weight:'700' }, color:'#223344',
+          align: ctx => ctx.datasetIndex === 0 ? 'top' : 'bottom',
+          offset: 4,
+          font:{ size:9, weight:'700' },
+          color: ctx => ctx.datasetIndex === 0 ? '#1a4f86' : '#1f5e23',
           formatter: v => abbr(v)
         },
         tooltip: {
           callbacks: {
             label: ctx => ` ${ctx.dataset.label}: ${brl(ctx.raw)}`,
-            afterLabel: ctx => {
-              if (ctx.datasetIndex === 1) {
-                const plan = rows2426[ctx.dataIndex].plan;
-                return ` → ${(ctx.raw / plan * 100).toFixed(1)}% do planejado`;
-              }
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              const gap = accPlan[i] - accExec[i];
+              return ` Déficit acumulado: ${brl(gap)} (${(accExec[i]/accPlan[i]*100).toFixed(1)}% executado)`;
             }
           }
         }
       },
       scales: {
-        x: { grid:{ display:false }, ticks:{ font:{ size:11 } } },
+        x: { grid:{ display:false }, ticks:{ font:{ size:11 } }, offset: true },
         y: {
+          beginAtZero: true,
           ticks: {
             font:{ size:10 },
             callback: v => v>=1e6 ? (v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+'Mi' : (v/1e3).toFixed(0)+'K'
