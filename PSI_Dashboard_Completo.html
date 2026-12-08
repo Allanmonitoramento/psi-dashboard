@@ -169,9 +169,14 @@ body {
 }
 
 .panel { display: none; }
-.alert-box { background:#fff; border:1px solid var(--border); border-left:4px solid #c0392b; border-radius:10px; padding:12px 16px; margin-bottom:14px; }
-.alert-box .alert-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#c0392b; margin-bottom:8px; }
-.alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; padding:4px 0; border-top:1px dashed #eee; cursor:pointer; }
+.alert-box { background:#fffaf8; border:1px solid #f3e1dc; border-left:3px solid #e8a598; border-radius:10px; padding:12px 16px; margin-bottom:14px; }
+.alert-box .alert-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#b5543f; margin-bottom:8px; }
+.alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#4a4f57; padding:5px 0; border-top:1px solid #f5ebe8; cursor:pointer; }
+.alert-item strong { font-weight:600; color:#2b2f36; }
+.vg-kpis { grid-template-columns: repeat(5, minmax(0,1fr)); }
+@media (max-width:1100px){ .vg-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+.vg-cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; margin-bottom:14px; align-items:start; }
+@media (max-width:1000px){ .vg-cards { grid-template-columns:1fr; } }
 .alert-item:first-of-type { border-top:none; }
 .alert-item .a-ic { width:18px; text-align:center; }
 .alert-item.warn .a-ic { color:#d68910; } .alert-item.crit .a-ic { color:#c0392b; } .alert-item.ok .a-ic { color:#2e7d32; }
@@ -179,7 +184,7 @@ body {
 .acord-fbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
 .acord-fbar label { font-size:11px; color:var(--muted); font-weight:600; margin-right:4px; }
 .btn-clear { font-size:11px; border:none; background:none; color:#1a5f9e; cursor:pointer; text-decoration:underline; }
-.exec-frame { width:100%; border:none; min-height:2200px; background:transparent; }
+.exec-frame { width:100%; border:none; height:1600px; background:transparent; display:block; }
 body.present .sidebar, body.present .header-actions, body.present .sync-bar { display:none !important; }
 body.present .main { margin-left:0 !important; }
 body.present .panel { display:block !important; page-break-after:always; margin-bottom:28px; }
@@ -207,8 +212,8 @@ body.present .exit-present { display:block; }
   box-shadow: var(--shadow);
 }
 
-.kpi-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
-.kpi-value { font-size: 22px; font-weight: 700; line-height: 1; color: var(--text); }
+.kpi-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-value { font-size: 20px; font-weight: 600; line-height: 1.15; color: var(--text); white-space: nowrap; }
 .kpi-sub { font-size: 11px; color: var(--subtle); margin-top: 4px; }
 
 .kpi-card.kpi-green .kpi-value { color: var(--green); }
@@ -371,14 +376,12 @@ body.present .exit-present { display:block; }
 
   <div class="nav-section">Monitoramento</div>
   <button class="nav-item active" onclick="irPara('visao',this)"><span class="nav-icon">🏠</span> Visão geral</button>
-  <button class="nav-item" onclick="irPara('fin',this)"><span class="nav-icon">📊</span> Financeiro</button>
   <button class="nav-item" onclick="irPara('ind',this)"><span class="nav-icon">✅</span> Indicadores</button>
   <button class="nav-item" onclick="irPara('prod',this)"><span class="nav-icon">📦</span> Produtos críticos</button>
   <button class="nav-item" onclick="irPara('aquis',this)"><span class="nav-icon">🛒</span> Aquisições</button>
 
   <div class="nav-section">Execução</div>
   <button class="nav-item" onclick="irPara('execorc',this)"><span class="nav-icon">📈</span> Execução orçamentária</button>
-  <button class="nav-item" onclick="irPara('orcamento',this)"><span class="nav-icon">🏛️</span> Orçamento Órgão</button>
   <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Entrega de Cisternas</button>
 
   <div class="nav-section">Governança</div>
@@ -411,9 +414,6 @@ body.present .exit-present { display:block; }
     <div class="state-box" id="vg-content">Carregando...</div>
   </div>
 
-  <div id="panel-fin" class="panel">
-    <div class="state-box" id="fin-content">Carregando...</div>
-  </div>
 
   <div id="panel-ind" class="panel">
     <div class="state-box" id="ind-content">Carregando...</div>
@@ -431,9 +431,6 @@ body.present .exit-present { display:block; }
     <iframe class="exec-frame" id="exec-frame" data-src="index.html" title="Execução orçamentária por secretaria"></iframe>
   </div>
 
-  <div id="panel-orcamento" class="panel">
-    <div class="state-box" id="orcamento-content">Carregando...</div>
-  </div>
 
   <div id="panel-cisternas" class="panel">
     <div class="state-box" id="cisternas-content">Carregando...</div>
@@ -639,6 +636,11 @@ function irPara(id, btn) {
     if (!fr.src) fr.src = fr.dataset.src;
   }
 }
+function ajustarFrame() {
+  const fr = document.getElementById('exec-frame');
+  try { const h = fr.contentDocument.documentElement.scrollHeight; if (h > 200) fr.style.height = h + 'px'; } catch(e) {}
+}
+setInterval(ajustarFrame, 1000);
 
 // ── MODO APRESENTAÇÃO ──
 function modoApresentacao() {
@@ -1062,20 +1064,21 @@ function renderVisaoGeral(dados) {
   const alertHTML = `<div class="alert-box"><div class="alert-title">Pontos de atenção</div>${alertas.map(([c,ic,t,dest]) =>
     `<div class="alert-item ${c}" ${dest ? `onclick="irPara('${dest}', document.querySelector('.nav-item[onclick*=\\'${dest}\\']'))"` : ''}><span class="a-ic">${ic}</span><span>${t}</span></div>`).join('')}</div>`;
   const usd = v => 'US$ ' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const mi = (v, cur) => cur + ' ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi';
 
   document.getElementById('vg-content').outerHTML = `
   <div id="vg-content">
     ${alertHTML}
-    <div class="kpi-grid">
+    <div class="kpi-grid vg-kpis">
       <div class="kpi-card kpi-blue">
         <div class="kpi-label">Valor contratado</div>
-        <div class="kpi-value" style="font-size:17px">${usd(PROJETO_USD)}</div>
-        <div class="kpi-sub">${brl(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO))}</div>
+        <div class="kpi-value">${mi(PROJETO_USD,'US$')}</div>
+        <div class="kpi-sub">${mi(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO),'R$')}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Executado 2024–2026</div>
-        <div class="kpi-value" style="font-size:17px">${ex ? brl(ex.gasto) : brl(totalFin)}</div>
-        <div class="kpi-sub">${ex ? usd(ex.gastoUSD)+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do contratado' : 'Corte: 30/09/2026'}</div>
+        <div class="kpi-label">Executado até 2026</div>
+        <div class="kpi-value">${mi(ex ? ex.gasto : totalFin,'R$')}</div>
+        <div class="kpi-sub">${ex ? mi(ex.gastoUSD,'US$')+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do contratado' : 'Corte: 30/09/2026'}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Indicadores no verde</div>
@@ -1093,7 +1096,7 @@ function renderVisaoGeral(dados) {
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px">
+    <div class="vg-cards">
       <div class="card">
         <div class="card-title">Indicadores</div>
         ${indStats.total > 0 ? `
@@ -1115,12 +1118,12 @@ function renderVisaoGeral(dados) {
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Execução financeira</div>
+        <div class="card-title">Execução por secretaria</div>
         <div class="mini-list">
           ${ex ? ex.porSec.map(x => `
             <div class="mini-item">
               <span class="mini-name" style="font-size:11px">${x.nome}</span>
-              <span class="mini-val" style="font-size:11px">${brl(x.exe)} <span style="color:var(--muted);font-weight:400">(${pct(x.perc)})</span></span>
+              <span class="mini-val" style="font-size:11px">${mi(x.exe,'R$')} <span style="color:var(--muted);font-weight:400">(${pct(x.perc)})</span></span>
             </div>`).join('') + `<div style="font-size:10px;color:var(--muted);margin-top:6px">Executado 2024–2026 e % do planejado no período · US$ 1 = ${brl(ex.rate)}</div>` : FIN_DATA.secretarias.map(s => `
             <div class="mini-item">
               <span class="mini-name" style="font-size:11px">${s.nome.split('—')[0].trim()}</span>
@@ -2063,8 +2066,6 @@ async function carregarTudo() {
   document.getElementById('sync-bar').textContent = '⏳ Atualizando dados...';
   document.getElementById('sidebar-sync').textContent = '⏳ Carregando...';
 
-  // Financeiro: dados embutidos (imediato)
-  renderFin();
 
   // Dispara as 2 APIs em paralelo
   const [rPSI, rAcordos, rExec] = await Promise.allSettled([
@@ -2089,9 +2090,6 @@ async function carregarTudo() {
       );
       renderAquis(
         findKey(dados, 'AQUISIÇÕES', 'AQUISICOES')
-      );
-      renderOrcamento(
-        findKey(dados, 'ORÇAMENTO ORGÃO', 'ORÇAMENTO ÓRGÃO', 'ORCAMENTO ORGAO', 'ORÇAMENTO_ORGÃO', 'ORCAMENTO_ORGAO')
       );
       renderCisternas(
         findKey(dados, 'ENTREGA DE CISTERNAS', 'ENTREGA_DE_CISTERNAS')
