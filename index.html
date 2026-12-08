@@ -81,12 +81,15 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
 @keyframes spin { to { transform: rotate(360deg); } }
 #error-msg { text-align:center; color:#cc3300; padding:40px 20px; font-size:0.9rem; }
 html.embed body { background:transparent; padding:4px 0 24px; }
-html.embed h1 { display:none; }
+html.embed h1, html.embed .top-logo { display:none; }
+.top-logo { display:block; height:62px; margin:0 auto 10px; }
 </style>
+<link rel="icon" type="image/png" href="logo-psi.png">
 </head>
 <body>
 <script>if (window.self !== window.top) document.documentElement.classList.add('embed');</script>
 
+<img class="top-logo" src="logo-psi.png" alt="Piauí Sustentável e Inclusivo">
 <h1>Execução Orçamentária por Secretaria</h1>
 <p class="subtitle" id="subtitle">Projeto PSI BR-L1542 &nbsp;|&nbsp; Carregando dados…</p>
 

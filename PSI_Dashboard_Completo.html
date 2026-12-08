@@ -169,6 +169,13 @@ body {
 }
 
 .panel { display: none; }
+.logo-card { background:#fff; border-radius:10px; padding:8px 10px; margin-bottom:12px; text-align:center; }
+.logo-card img { width:100%; max-width:170px; height:auto; display:block; margin:0 auto; }
+.partners { display:flex; align-items:center; justify-content:center; gap:34px; flex-wrap:wrap; padding:18px 0 6px; margin-top:24px; border-top:1px solid var(--border); }
+.partners img { height:34px; width:auto; opacity:.85; }
+.partners .p-lbl { font-size:10px; color:var(--subtle); text-transform:uppercase; letter-spacing:.6px; }
+.present-logo { display:none; }
+body.present .present-logo { display:block; height:56px; margin-bottom:10px; }
 .alert-box { background:#fffaf8; border:1px solid #f3e1dc; border-left:3px solid #e8a598; border-radius:10px; padding:12px 16px; margin-bottom:14px; }
 .alert-box .alert-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#b5543f; margin-bottom:8px; }
 .alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#4a4f57; padding:5px 0; border-top:1px solid #f5ebe8; cursor:pointer; }
@@ -361,6 +368,7 @@ body.present .exit-present { display:block; }
   .ind-row > *:nth-child(2), .ind-row > *:nth-child(3) { display: none; }
 }
 </style>
+<link rel="icon" type="image/png" href="logo-psi.png">
 </head>
 <body>
 
@@ -369,6 +377,7 @@ body.present .exit-present { display:block; }
 
 <aside class="sidebar">
   <div class="sidebar-logo">
+    <div class="logo-card"><img src="logo-psi.png" alt="Piauí Sustentável e Inclusivo"></div>
     <div class="proj-name">PSI — Painel M&A</div>
     <div class="proj-sub">Piauí Sustentável e Inclusivo</div>
     <span class="badge-bid">BR-L1542 · BID/FIDA</span>
@@ -397,6 +406,7 @@ body.present .exit-present { display:block; }
 
   <div class="page-header">
     <div>
+      <img class="present-logo" src="logo-psi.png" alt="PSI">
       <div class="page-title" id="page-title">Visão Geral</div>
       <div class="page-sub">BR-L1542 · Piauí Sustentável e Inclusivo · Execução, indicadores e acordos BID/FIDA</div>
     </div>
@@ -444,6 +454,12 @@ body.present .exit-present { display:block; }
     <div class="state-box" id="acordos-content">Carregando...</div>
   </div>
 
+  <div class="partners">
+    <span class="p-lbl">Realização e financiamento</span>
+    <img src="logo-gov-piaui.png" alt="Governo do Piauí">
+    <img src="logo-bid.png" alt="BID">
+    <img src="logo-fida.png" alt="FIDA">
+  </div>
 </main>
 </div>
 
