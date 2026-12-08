@@ -112,6 +112,8 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
             <th style="padding:9px 16px;text-align:right;font-weight:700;color:#445566;border-bottom:2px solid #e0e8f0;">Planejado Original</th>
             <th style="padding:9px 16px;text-align:right;font-weight:700;color:#445566;border-bottom:2px solid #e0e8f0;">Planejado Ajustado</th>
             <th style="padding:9px 16px;text-align:right;font-weight:700;color:#445566;border-bottom:2px solid #e0e8f0;">Diferença</th>
+            <th style="padding:9px 16px;text-align:right;font-weight:700;color:#445566;border-bottom:2px solid #e0e8f0;">Planejado até 2027</th>
+            <th style="padding:9px 16px;text-align:right;font-weight:700;color:#445566;border-bottom:2px solid #e0e8f0;">Saldo 2028–2029</th>
             <th style="padding:9px 16px;text-align:left;font-weight:700;color:#445566;border-bottom:2px solid #e0e8f0;">Situação</th>
           </tr>
         </thead>
@@ -177,7 +179,7 @@ function buildCard(key, rows, base) {
 
   card.innerHTML = `
     <div class="card-header">${meta.label}</div>
-    <div class="section-label">Planejado vs. Executado acumulado — 2024 a 2026</div>
+    <div class="section-label">Planejado acumulado até 2027 vs. Executado acumulado até 2026</div>
     <div class="chart-wrap"><canvas id="chart-${key}"></canvas></div>
     <div class="def-line">Déficit acumulado 2024–2026: <b>${brl(deficit)}</b> (${defPct}% do planejado)</div>
     <div class="section-label">Saldo para os próximos exercícios</div>
@@ -193,14 +195,15 @@ function buildCard(key, rows, base) {
   document.getElementById('main-grid').appendChild(card);
 
   const acc = arr => { let t = 0; return arr.map(v => (t += v)); };
-  const accPlan = acc(rows2426.map(r => r.plan));
-  const accExec = acc(rows2426.map(r => r.exec || 0));
+  const rows2427 = rows.filter(r => r.ano <= 2027);
+  const accPlan = acc(rows2427.map(r => r.plan));
+  const accExec = acc(rows2426.map(r => r.exec || 0)).concat(rows2427.length > rows2426.length ? [null] : []);
 
   new Chart(document.getElementById(`chart-${key}`), {
     plugins: [ChartDataLabels],
     type: 'line',
     data: {
-      labels: rows2426.map(r => String(r.ano)),
+      labels: rows2427.map(r => String(r.ano)),
       datasets: [
         {
           label: 'Planejado acumulado',
@@ -232,13 +235,14 @@ function buildCard(key, rows, base) {
           offset: 4,
           font:{ size:9, weight:'700' },
           color: ctx => ctx.datasetIndex === 0 ? '#1a4f86' : '#1f5e23',
-          formatter: v => abbr(v)
+          formatter: v => v == null ? null : abbr(v)
         },
         tooltip: {
           callbacks: {
             label: ctx => ` ${ctx.dataset.label}: ${brl(ctx.raw)}`,
             afterBody: items => {
               const i = items[0].dataIndex;
+              if (accExec[i] == null) return ' Exercício futuro — apenas planejado';
               const gap = accPlan[i] - accExec[i];
               return ` Déficit acumulado: ${brl(gap)} (${(accExec[i]/accPlan[i]*100).toFixed(1)}% executado)`;
             }
@@ -260,12 +264,14 @@ function buildCard(key, rows, base) {
   });
 }
 
-function buildBaseline(baseline) {
+function buildBaseline(baseline, data) {
   const tbody = document.getElementById('baseline-tbody');
   tbody.innerHTML = '';
   Object.entries(baseline).forEach(([key, b]) => {
     const meta = META[key];
     const diff = b.atual - b.original;
+    const ate27 = ((data && data[key]) || []).filter(r => r.ano <= 2027).reduce((s,r) => s + r.plan, 0);
+    const saldo2829 = b.atual - ate27;
     const isZero = Math.abs(diff) < 0.01;
     const diffColor = isZero ? '#6699aa' : '#b45309';
     const pct = (diff / b.original * 100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -282,6 +288,8 @@ function buildBaseline(baseline) {
       <td style="padding:10px 16px;text-align:right;color:#334455;">${brl(b.original)}</td>
       <td style="padding:10px 16px;text-align:right;color:#334455;font-weight:${isZero?'400':'700'}">${brl(b.atual)}</td>
       <td style="padding:10px 16px;text-align:right;font-weight:700;color:${diffColor};">${isZero ? '—' : (diff>0?'+':'')+brl(diff)}</td>
+      <td style="padding:10px 16px;text-align:right;color:#1a4f86;font-weight:600;">${brl(ate27)}</td>
+      <td style="padding:10px 16px;text-align:right;color:#b45309;font-weight:600;">${brl(saldo2829)}</td>
       <td style="padding:10px 16px;">${badge}</td>`;
     tbody.appendChild(tr);
   });
@@ -324,7 +332,7 @@ fetch(API_URL)
     document.getElementById('loading').style.display = 'none';
     document.getElementById('content').style.display = 'block';
 
-    if (data.baseline) buildBaseline(data.baseline);
+    if (data.baseline) buildBaseline(data.baseline, data);
     buildKPIs(data);
     ['interpi','saf','semarh','seplan'].forEach(k => {
       if (data[k]) buildCard(k, data[k], (data.baseline||{})[k]);
