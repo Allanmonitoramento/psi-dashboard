@@ -946,7 +946,8 @@ function renderAcordos(filtro, fonte) {
   });
 
 
-  const rows = dados.map((a,i) => {
+  const abertos = dados.filter(a => classifyStatus(a.status) !== 'concluido');
+  const rows = abertos.map((a,i) => {
     const [cls,ic] = pillAcord(a.status);
     const respStr = [a.respUse, a.respUcp].filter(v => v && v !== '—').join(' / ') || a.resp || '—';
     return `<tr>
@@ -1023,7 +1024,7 @@ function renderAcordos(filtro, fonte) {
     <div class="org-grid">${orgCards}</div>
     <div class="card acord-table">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-        <div class="card-title" style="margin:0">${cfg.label} — ${dados.length} registros</div>
+        <div class="card-title" style="margin:0">${cfg.label} — ${abertos.length} acordos em aberto${stats.concluido ? `<span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--subtle);margin-left:8px">(${stats.concluido} concluído${stats.concluido>1?'s':''} contabilizado${stats.concluido>1?'s':''} acima e fora da lista)</span>` : ''}</div>
         <div class="acord-fbar">
           <span><label>Secretaria:</label>
             <select class="acord-sel" onchange="filtrarAcordos('orgao', this.value)">${opts}</select></span>
@@ -1046,7 +1047,7 @@ function renderAcordos(filtro, fonte) {
             <th>Observação</th>
             <th>Indicador</th>
           </tr></thead>
-          <tbody>${rows}</tbody>
+          <tbody>${rows || `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px">Nenhum acordo em aberto para este filtro.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
