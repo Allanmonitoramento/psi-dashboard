@@ -181,6 +181,10 @@ body {
 .org-bar { display:flex; height:7px; border-radius:4px; overflow:hidden; background:#f0f2f5; margin-bottom:8px; }
 .org-bar span { display:block; height:100%; }
 .org-nums { display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; font-size:11px; color:#5a6670; }
+.btn-dl { font-size:11px; padding:5px 10px; border:1px solid #f0c9c9; background:#fff7f7; color:#a33b3b; border-radius:6px; cursor:pointer; font-family:inherit; }
+.btn-dl:hover { background:#fdeeee; }
+.org-dl { display:block; width:100%; margin:8px 0 0; font-size:10.5px; padding:3px 0; border:1px dashed #efc2c2; background:#fffafa; color:#a33b3b; border-radius:5px; cursor:pointer; font-family:inherit; }
+.org-dl:hover { background:#fdeeee; }
 .org-nums i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; vertical-align:middle; }
 .logo-card { background:transparent; padding:0 0 6px; margin-bottom:10px; text-align:center; }
 .logo-card img { width:100%; max-width:170px; height:auto; display:block; margin:0 auto; }
@@ -890,6 +894,49 @@ function splitResp(a) {
     .flatMap(v => String(v||'').split(/\s*(?:\/|;|,|\se\s)\s*/))
     .map(v => v.trim()).filter(v => v && v !== '—');
 }
+// ── Download dos acordos atrasados (CSV para Excel) ──
+function prazoData(d) {
+  const m = String(d||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (!m) return null;
+  const y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+  return new Date(y, m[2]-1, m[1]);
+}
+function situacaoAtraso(a) {
+  const c = classifyStatus(a.status);
+  if (c === 'concluido') return null;
+  if (c === 'atraso') return 'Em atraso';
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const d = prazoData(a.prazo);
+  return d && d < hoje ? 'Prazo vencido' : null;
+}
+function baixarAtrasados(orgao) {
+  const alvo = orgao || filtroAtivo;
+  const lista = dadosAcordosAtivos()
+    .filter(a => alvo === 'Todos' || String(a.nivel||'').toUpperCase().includes(alvo.toUpperCase()))
+    .filter(a => filtroResp === 'Todos' || splitResp(a).includes(filtroResp))
+    .map(a => ({ a, sit: situacaoAtraso(a) }))
+    .filter(x => x.sit)
+    .sort((x,y) => String(x.a.nivel||'').localeCompare(String(y.a.nivel||''),'pt-BR') || (prazoData(x.a.prazo)||0) - (prazoData(y.a.prazo)||0));
+  if (!lista.length) { alert('Nenhum acordo atrasado para este filtro.'); return; }
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const esc = v => '"' + String(v ?? '').replace(/"/g,'""').replace(/\s+/g,' ').trim() + '"';
+  const cab = ['Órgão','Setor','Atividade / Acordo','Responsável USE','Responsável UCP','Início','Prazo final','Dias de atraso','Status na planilha','Situação','Observação'];
+  const linhas = lista.map(({a, sit}) => {
+    const d = prazoData(a.prazo);
+    const dias = d ? Math.max(0, Math.round((hoje - d)/864e5)) : '';
+    return [a.nivel, a.setor, a.atividade, a.respUse, a.respUcp, a.inicio, a.prazo, dias, a.status, sit, a.obs || a.evidencia].map(esc).join(';');
+  });
+  const csv = '\ufeff' + cab.map(esc).join(';') + '\n' + linhas.join('\n');
+  const nomeAba = (FONTES_CONFIG[fonteAtiva] && FONTES_CONFIG[fonteAtiva].label) || 'Acordos';
+  const slug = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
+  const dt = hoje.toLocaleDateString('pt-BR').replace(/\//g,'-');
+  const nome = `Acordos_atrasados_${slug(nomeAba)}_${alvo === 'Todos' ? 'todos_orgaos' : slug(alvo)}${filtroResp !== 'Todos' ? '_' + slug(filtroResp) : ''}_${dt}.csv`;
+  const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  const link = document.createElement('a'); link.href = url; link.download = nome;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function filtrarAcordos(campo, valor) {
   if (campo === 'orgao') filtroAtivo = valor;
   if (campo === 'resp')  filtroResp  = valor;
@@ -990,6 +1037,7 @@ function renderAcordos(filtro, fonte) {
   });
   const orgCards = Object.entries(porOrgao).sort((x,y) => y[1].total - x[1].total).map(([o, st]) => {
     const w = k => (st[k]/st.total*100).toFixed(1);
+    const nAtr = ACORDOS_DATA.filter(a => String(a.nivel||'').trim() === o && (filtroResp === 'Todos' || splitResp(a).includes(filtroResp)) && situacaoAtraso(a)).length;
     const sel = filtroAtivo !== 'Todos' && o.toUpperCase().includes(filtroAtivo.toUpperCase());
     return `<div class="org-card ${sel?'sel':''}" onclick="filtrarAcordos('orgao', ${sel ? "'Todos'" : `'${o.replace(/'/g,"\\'")}'`})" title="Clique para filtrar a tabela">
       <div class="org-head"><span class="org-name">${o}</span><span class="org-total">${st.total}</span></div>
@@ -1002,6 +1050,7 @@ function renderAcordos(filtro, fonte) {
         <span><i style="background:#f1a5a5"></i>${st.atraso} atraso</span>
         <span><i style="background:#d9dee5"></i>${st.naoIniciado} não inic.</span>
       </div>
+      ${nAtr ? `<button class="org-dl" onclick="event.stopPropagation(); baixarAtrasados('${o.replace(/'/g,"\\'")}')">⬇ Baixar ${nAtr} atrasado${nAtr>1?'s':''}</button>` : ''}
     </div>`;
   }).join('');
 
@@ -1031,6 +1080,7 @@ function renderAcordos(filtro, fonte) {
           <span><label>Responsável:</label>
             <select class="acord-sel" onchange="filtrarAcordos('resp', this.value)">${optsResp}</select></span>
           ${temFiltro ? `<button class="btn-clear" onclick="filtrarAcordos('limpar')">Limpar filtros</button>` : ''}
+          <button class="btn-dl" onclick="baixarAtrasados()" title="Baixa planilha (CSV/Excel) com os acordos em atraso ou com prazo vencido, ordenados por órgão">⬇ Baixar atrasados${filtroAtivo !== 'Todos' ? ' — ' + filtroAtivo : ' (todos os órgãos)'}</button>
         </div>
       </div>
       <div style="overflow-x:auto">
