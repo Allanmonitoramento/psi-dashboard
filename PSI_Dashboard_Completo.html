@@ -170,6 +170,18 @@ body {
 }
 
 .panel { display: none; }
+.org-sec-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin:4px 0 8px; }
+.org-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; margin-bottom:16px; }
+.org-card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px 14px; cursor:pointer; transition:border-color .15s; }
+.org-card:hover { border-color:#b9d3c6; }
+.org-card.sel { border-color:#4caf7a; background:#f6fbf8; }
+.org-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+.org-name { font-size:13px; font-weight:600; color:#134f5c; }
+.org-total { font-size:20px; font-weight:600; color:var(--text); }
+.org-bar { display:flex; height:7px; border-radius:4px; overflow:hidden; background:#f0f2f5; margin-bottom:8px; }
+.org-bar span { display:block; height:100%; }
+.org-nums { display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; font-size:11px; color:#5a6670; }
+.org-nums i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; vertical-align:middle; }
 .logo-card { background:transparent; padding:0 0 6px; margin-bottom:10px; text-align:center; }
 .logo-card img { width:100%; max-width:170px; height:auto; display:block; margin:0 auto; }
 .partners { display:flex; align-items:center; justify-content:center; gap:34px; flex-wrap:wrap; padding:18px 0 6px; margin-top:24px; border-top:1px solid var(--border); }
@@ -968,6 +980,30 @@ function renderAcordos(filtro, fonte) {
   ).join('');
   const temFiltro = filtroAtivo !== 'Todos' || filtroResp !== 'Todos';
 
+  // Resumo por órgão (respeita o filtro de responsável)
+  const porOrgao = {};
+  ACORDOS_DATA.filter(a => filtroResp === 'Todos' || splitResp(a).includes(filtroResp)).forEach(a => {
+    const o = String(a.nivel||'').trim() || 'Sem órgão';
+    const st = porOrgao[o] || (porOrgao[o] = {total:0,concluido:0,andamento:0,atraso:0,naoIniciado:0});
+    st.total++; st[classifyStatus(a.status)]++;
+  });
+  const orgCards = Object.entries(porOrgao).sort((x,y) => y[1].total - x[1].total).map(([o, st]) => {
+    const w = k => (st[k]/st.total*100).toFixed(1);
+    const sel = filtroAtivo !== 'Todos' && o.toUpperCase().includes(filtroAtivo.toUpperCase());
+    return `<div class="org-card ${sel?'sel':''}" onclick="filtrarAcordos('orgao', ${sel ? "'Todos'" : `'${o.replace(/'/g,"\\'")}'`})" title="Clique para filtrar a tabela">
+      <div class="org-head"><span class="org-name">${o}</span><span class="org-total">${st.total}</span></div>
+      <div class="org-bar">
+        <span style="width:${w('concluido')}%;background:#8fd3a8"></span><span style="width:${w('andamento')}%;background:#f5d38a"></span><span style="width:${w('atraso')}%;background:#f1a5a5"></span><span style="width:${w('naoIniciado')}%;background:#d9dee5"></span>
+      </div>
+      <div class="org-nums">
+        <span><i style="background:#8fd3a8"></i>${st.concluido} concl.</span>
+        <span><i style="background:#f5d38a"></i>${st.andamento} andam.</span>
+        <span><i style="background:#f1a5a5"></i>${st.atraso} atraso</span>
+        <span><i style="background:#d9dee5"></i>${st.naoIniciado} não inic.</span>
+      </div>
+    </div>`;
+  }).join('');
+
   document.getElementById('acordos-content').outerHTML = `
   <div id="acordos-content">
     <!-- Seletor de fonte/aba -->
@@ -983,6 +1019,8 @@ function renderAcordos(filtro, fonte) {
       <div class="kpi-card kpi-red"><div class="kpi-label">Em atraso</div><div class="kpi-value">${stats.atraso}</div><div class="kpi-sub">${stats.total ? pct(stats.atraso/stats.total) : '—'}</div></div>
       <div class="kpi-card"><div class="kpi-label">Não iniciados</div><div class="kpi-value">${stats.naoIniciado}</div><div class="kpi-sub">${stats.total ? pct(stats.naoIniciado/stats.total) : '—'}</div></div>
     </div>
+    <div class="org-sec-title">Acordos por órgão${filtroResp !== 'Todos' ? ` — responsável: ${filtroResp}` : ''}</div>
+    <div class="org-grid">${orgCards}</div>
     <div class="card acord-table">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
         <div class="card-title" style="margin:0">${cfg.label} — ${dados.length} registros</div>
