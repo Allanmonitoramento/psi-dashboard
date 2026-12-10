@@ -1403,15 +1403,22 @@ function renderAquis(rows) {
   }
   const data = rows.slice(4).filter(r => r[0] && String(r[0]).trim() && String(r[0]).trim() !== 'Categoria de gastos' && String(r[0]).trim() !== 'TOTAL');
   const totRow = rows.find(r => String(r[0]||'').trim() === 'TOTAL');
-  const fmt = v => {
-    const n = parseFloat(String(v||'0').replace(/[^\d,]/g,'').replace(',','.'));
-    return (!isNaN(n) && n > 0) ? brl(n) : '—';
+  // Converte número (JSON) ou texto BR ("R$ 1.234,56") em número
+  const num = v => {
+    if (typeof v === 'number') return v;
+    let t = String(v||'').replace(/R\$\s*/i,'').trim();
+    if (!t || t === '-') return 0;
+    if (t.includes(',')) t = t.replace(/\./g,'').replace(',','.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g,'');
+    const n = parseFloat(t.replace(/[^\d.\-]/g,''));
+    return isNaN(n) ? 0 : n;
   };
-  const maxE = Math.max(...data.map(r => parseFloat(String(r[1]||'0').replace(/[^\d,]/g,'').replace(',','.')) || 0));
+  const fmt = v => { const n = num(v); return n > 0 ? brl(n) : '—'; };
+  const maxE = Math.max(...data.map(r => num(r[1])));
   const bars = data.map(r => {
     const cat  = String(r[0]||'').trim();
-    const exec = parseFloat(String(r[1]||'0').replace(/[^\d,]/g,'').replace(',','.')) || 0;
-    const prev = parseFloat(String(r[2]||'0').replace(/[^\d,]/g,'').replace(',','.')) || 0;
+    const exec = num(r[1]);
+    const prev = num(r[2]);
     const w    = maxE > 0 ? (exec/maxE*100).toFixed(0) : 0;
     return `<div style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px">
