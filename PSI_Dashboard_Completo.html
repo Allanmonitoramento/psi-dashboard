@@ -1218,19 +1218,19 @@ function renderVisaoGeral(dados) {
   <div id="vg-content">
     <div class="kpi-grid vg-kpis">
       <div class="kpi-card kpi-blue">
-        <div class="kpi-label">Valor contratado</div>
+        <div class="kpi-label">Valor total do projeto</div>
         <div class="kpi-value">${mi(PROJETO_USD,'US$')}</div>
         <div class="kpi-sub">${mi(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO),'R$')}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Valor comprometido</div>
+        <div class="kpi-label">Valor em contratos</div>
         <div class="kpi-value">${comprUSD !== null ? mi(comprUSD,'US$') : '—'}</div>
-        <div class="kpi-sub">${comprUSD !== null ? mi(comprUSD * (ex ? ex.rate : COTACAO_PADRAO),'R$') + ' · ' + pct(comprUSD/PROJETO_USD) + ' do contratado' : 'aba FINANCEIRO não encontrada'}</div>
+        <div class="kpi-sub">${comprUSD !== null ? mi(comprUSD * (ex ? ex.rate : COTACAO_PADRAO),'R$') + ' · ' + pct(comprUSD/PROJETO_USD) + ' do valor do projeto' : 'aba FINANCEIRO não encontrada'}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Executado até 2026</div>
         <div class="kpi-value">${ex ? mi(ex.gastoUSD,'US$') : mi(totalFin,'R$')}</div>
-        <div class="kpi-sub">${ex ? mi(ex.gasto,'R$')+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do contratado' : 'Corte: 30/09/2026'}</div>
+        <div class="kpi-sub">${ex ? mi(ex.gasto,'R$')+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do valor do projeto' : 'Corte: 30/09/2026'}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Indicadores no verde</div>
