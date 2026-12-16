@@ -210,7 +210,7 @@ function buildCard(key, rows, base) {
     <div class="tri">
       <div class="tri-box plan27"><div class="t-lbl">Planejado 2027</div><div class="t-val">${brl(plan27)}</div><div class="t-sub">planejado para o exercício</div></div>
       <div class="tri-box exec"><div class="t-lbl">Executado até o período</div><div class="t-val">${brl(totalExec)}</div><div class="t-sub">soma de 2024 a 2026</div></div>
-      <div class="tri-box semplan"><div class="t-lbl">Saldo sem planejamento</div><div class="t-val">${brl(semPlan)}</div><div class="t-sub">ajustado − exec. − 2027</div></div>
+      <div class="tri-box semplan"><div class="t-lbl">Saldo não comprometido</div><div class="t-val">${brl(semPlan)}</div><div class="t-sub">ajustado − exec. − 2027</div></div>
     </div>`;
 
   document.getElementById('main-grid').appendChild(card);
