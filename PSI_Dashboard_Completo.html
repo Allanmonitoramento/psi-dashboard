@@ -172,10 +172,10 @@ body {
 .panel { display: none; }
 .pc-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border); }
 .pc-cell { text-align:center; padding:6px 4px; border-radius:8px; background:#f8fafc; }
-.pc-cell.pc-27 { background:#fdf5f9; }
+.pc-cell.pc-27 { background:#eef4fb; }
 .pc-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:3px; }
 .pc-val { font-size:14px; font-weight:700; color:var(--text); }
-.pc-27 .pc-val { color:#a8426f; }
+.pc-27 .pc-val { color:#1a5f9e; }
 .pc-barlbl { display:flex; justify-content:space-between; gap:8px; font-size:10px; color:var(--muted); margin-bottom:4px; }
 .pc-obs { border-top:1px solid var(--border); padding-top:8px; margin-top:auto; }
 .pc-obs-btn { font-size:11px; border:none; background:none; color:#1a5f9e; cursor:pointer; padding:0; font-family:inherit; }
@@ -1462,7 +1462,7 @@ function renderProd(rows) {
       <div><span class="pc-dot" style="background:#7cc49a"></span><strong>${n26ok}</strong> atingiram a meta do POA 2026</div>
       <div><span class="pc-dot" style="background:#f0c36b"></span><strong>${n26abaixo}</strong> abaixo da meta 2026</div>
       ${n26sem ? `<div><span class="pc-dot" style="background:#d9dee5"></span><strong>${n26sem}</strong> sem executado 2026 informado</div>` : ''}
-      <div><span class="pc-dot" style="background:#e07aa8"></span><strong>${n27}</strong> de ${total} com meta POA 2027 definida</div>
+      <div><span class="pc-dot" style="background:#8fb6e0"></span><strong>${n27}</strong> de ${total} com meta POA 2027 definida</div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">
       ${cards || '<div class="state-box">Nenhum produto crítico encontrado.</div>'}
