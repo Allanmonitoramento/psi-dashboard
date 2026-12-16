@@ -90,6 +90,15 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
 html.embed body { background:transparent; padding:4px 0 24px; }
 html.embed h1, html.embed .top-logo { display:none; }
 .top-logo { display:block; height:62px; margin:0 auto 10px; }
+.tri { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 14px 16px; }
+.tri-box { border-radius:10px; padding:11px 12px; background:#f8fafc; border:1px solid #e9eef4; }
+.tri-box .t-lbl { min-height:2.3em; line-height:1.15; font-size:0.66rem; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#6b7c8f; }
+.tri-box .t-val { font-size:0.95rem; font-weight:700; color:#1f2d3d; margin-top:5px; white-space:nowrap; }
+.tri-box .t-sub { font-size:0.65rem; color:#97a6b4; margin-top:3px; }
+.tri-box.plan27 { background:#fdf5f9; border-color:#f3dde8; } .tri-box.plan27 .t-val { color:#a8426f; }
+.tri-box.exec { background:#f3f9f4; border-color:#dcecdf; } .tri-box.exec .t-val { color:#2b6e31; }
+.tri-box.semplan { background:#f4f7fb; border-color:#dfe7f1; } .tri-box.semplan .t-val { color:#1a4f86; }
+@media (max-width:640px){ .tri { grid-template-columns:1fr; } }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
@@ -172,6 +181,8 @@ function buildCard(key, rows, base) {
   const totalAtual = base && base.atual ? base.atual : rows.reduce((s,r) => s + r.plan, 0);
   const saldo      = totalAtual - totalExec;
   const futTotal   = futRows.reduce((s,r) => s + r.plan, 0);
+  const plan27     = (rows.find(r => r.ano === 2027) || {plan:0}).plan;
+  const semPlan    = totalAtual - totalExec - plan27;
   const difDist    = saldo - futTotal;
   const distNote   = Math.abs(difDist) < 1
     ? 'Saldo integralmente distribuído entre 2027 e 2029'
@@ -196,17 +207,11 @@ function buildCard(key, rows, base) {
       <div class="legend-item"><div class="legend-dot" style="background:#e07aa8"></div> Planejado no ano</div>
     </div>
     <div class="chart-wrap"><canvas id="chart-${key}"></canvas></div>
-    <div class="def-line">Déficit acumulado 2024–2026: <b>${brl(deficit)}</b> (${defPct}% do planejado)</div>
-    <div class="section-label">Saldo para os próximos exercícios</div>
-    <div class="saldo-box">
-      <div class="srow"><span>Planejado ajustado da secretaria</span><span>${brl(totalAtual)}</span></div>
-      <div class="srow"><span>(−) Já executado de 2024 a 2026</span><span>${brl(totalExec)}</span></div>
-      <div class="srow total"><span>(=) Saldo a executar de 2027 a 2029</span><span>${brl(saldo)}</span></div>
-    </div>
-    <div class="contra"><span>Contrapartida do órgão (20% do planejado ajustado)</span><b>${brl(totalAtual * 0.2)}</b></div>
-    <div class="section-label">Previsto — exercícios futuros</div>
-    <div class="future-row">${futHTML}</div>
-    <div class="dist-note">${distNote}</div>`;
+    <div class="tri">
+      <div class="tri-box plan27"><div class="t-lbl">Planejado 2027</div><div class="t-val">${brl(plan27)}</div><div class="t-sub">planejado para o exercício</div></div>
+      <div class="tri-box exec"><div class="t-lbl">Executado até o período</div><div class="t-val">${brl(totalExec)}</div><div class="t-sub">soma de 2024 a 2026</div></div>
+      <div class="tri-box semplan"><div class="t-lbl">Saldo sem planejamento</div><div class="t-val">${brl(semPlan)}</div><div class="t-sub">ajustado − exec. − 2027</div></div>
+    </div>`;
 
   document.getElementById('main-grid').appendChild(card);
 
