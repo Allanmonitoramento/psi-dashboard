@@ -170,6 +170,20 @@ body {
 }
 
 .panel { display: none; }
+.pc-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+.pc-cell { text-align:center; padding:6px 4px; border-radius:8px; background:#f8fafc; }
+.pc-cell.pc-27 { background:#fdf5f9; }
+.pc-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:3px; }
+.pc-val { font-size:14px; font-weight:700; color:var(--text); }
+.pc-27 .pc-val { color:#a8426f; }
+.pc-barlbl { display:flex; justify-content:space-between; gap:8px; font-size:10px; color:var(--muted); margin-bottom:4px; }
+.pc-obs { border-top:1px solid var(--border); padding-top:8px; margin-top:auto; }
+.pc-obs-btn { font-size:11px; border:none; background:none; color:#1a5f9e; cursor:pointer; padding:0; font-family:inherit; }
+.pc-obs-btn:hover { text-decoration:underline; }
+.pc-obs-txt { font-size:11px; color:var(--muted); line-height:1.5; margin-top:6px; background:#fafbfc; border-radius:6px; padding:8px 10px; }
+.pc-sum { display:flex; flex-wrap:wrap; gap:8px 22px; font-size:12px; color:#4a5560; background:#fff; border:1px solid var(--border); border-radius:10px; padding:10px 16px; margin-bottom:14px; }
+.pc-sum strong { font-weight:600; color:var(--text); }
+.pc-dot { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; vertical-align:middle; }
 .org-sec-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin:4px 0 8px; }
 .org-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; margin-bottom:16px; }
 .org-card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px 14px; cursor:pointer; transition:border-color .15s; }
@@ -1332,8 +1346,17 @@ function renderProd(rows) {
   const esp = percEsperado();
   const data = rows.slice(3).filter(r => r[0] && String(r[0]).trim() && r[0] !== '#');
 
+  // Localiza colunas pelo cabeçalho (com posição padrão como reserva)
+  const nrm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const hdr = rows.slice(0, 4).find(r => r.some(c => /executado 2026|poa 2027|observ/.test(nrm(c)))) || [];
+  const colP = (re, def) => { const i = hdr.findIndex(c => re.test(nrm(c))); return i >= 0 ? i : def; };
+  const iObs   = colP(/observ/, 12);
+  const iEx26  = colP(/executado 2026|realizado 2026/, 13);
+  const iPoa27 = colP(/poa 2027|meta 2027/, 14);
+  const vazio = v => v === null || v === undefined || String(v).trim() === '';
+
   // Conta status para KPI summary
-  let nV=0,nA=0,nR=0,nG=0;
+  let nV=0,nA=0,nR=0,nG=0, n26ok=0, n26abaixo=0, n26sem=0, n27=0;
 
   const svgRing = (pct, color, size=80) => {
     const r = (size/2) - 7;
@@ -1358,7 +1381,13 @@ function renderProd(rows) {
     const metaPOA = num(String(r[4]||'').replace(/\./g,''));
     const metaFin = num(String(r[5]||'').replace(/\./g,''));
     const real    = num(String(r[6]||'').replace(/\./g,''));
-    const obs     = r[12]||'';
+    const obs     = String(r[iObs]||'').trim();
+    const ex26    = vazio(r[iEx26]) ? null : num(String(r[iEx26]).replace(/\./g,''));
+    const poa27   = vazio(r[iPoa27]) ? null : num(String(r[iPoa27]).replace(/\./g,''));
+    const p26     = (ex26 !== null && metaPOA && metaPOA > 0) ? ex26/metaPOA : null;
+    if (p26 === null) n26sem++; else if (p26 >= 1) n26ok++; else n26abaixo++;
+    if (poa27 !== null && poa27 > 0) n27++;
+    const obsId   = 'obs-' + Math.random().toString(36).slice(2,9);
     const espRaw  = parseFloat(String(r[9]||'').replace('%','').replace(',','.'));
     const espU    = !isNaN(espRaw) && espRaw > 0 ? espRaw/100 : esp;
     const pPOA = (real !== null && metaPOA && metaPOA > 0) ? real/metaPOA : null;
@@ -1370,7 +1399,8 @@ function renderProd(rows) {
     if(sc==='green') nV++; else if(sc==='yellow') nA++; else if(sc==='red') nR++; else nG++;
 
     const pFinPct = pFin !== null ? (pFin*100).toFixed(1) : null;
-    const pPOAPct = pPOA !== null ? (pPOA*100).toFixed(1) : null;
+    const p26Pct  = p26 !== null ? (p26*100).toFixed(1) : null;
+    const fmtN    = v => (v !== null && v !== undefined && !isNaN(v)) ? Number(v).toLocaleString('pt-BR') : '—';
     const maxBar  = metaFin || metaPOA || 1;
 
     return `
@@ -1394,36 +1424,26 @@ function renderProd(rows) {
       </div>
       <!-- Métricas -->
       <div style="padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:10px">
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
-          <div style="text-align:center">
-            <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Realizado</div>
-            <div style="font-size:14px;font-weight:700;color:var(--text)">${real!==null?real.toLocaleString('pt-BR'):'—'}</div>
-          </div>
-          <div style="text-align:center;border-left:1px solid var(--border)">
-            <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Meta POA</div>
-            <div style="font-size:14px;font-weight:700;color:var(--text)">${metaPOA?metaPOA.toLocaleString('pt-BR'):'—'}</div>
-          </div>
-          <div style="text-align:center;border-left:1px solid var(--border)">
-            <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">Meta Final</div>
-            <div style="font-size:14px;font-weight:700;color:var(--text)">${metaFin?metaFin.toLocaleString('pt-BR'):'—'}</div>
-          </div>
+        <div class="pc-grid">
+          <div class="pc-cell"><div class="pc-lbl">Planejado 2026</div><div class="pc-val">${fmtN(metaPOA||null)}</div></div>
+          <div class="pc-cell"><div class="pc-lbl">Executado 2026</div><div class="pc-val">${fmtN(ex26)}</div></div>
+          <div class="pc-cell pc-27"><div class="pc-lbl">Meta POA 2027</div><div class="pc-val">${fmtN(poa27)}</div></div>
         </div>
         <div>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:4px">
-            <span>% Meta POA 2026</span><strong style="color:${color}">${pPOAPct!==null?pPOAPct+'%':'—'}</strong>
-          </div>
-          ${miniBar(real||0, metaPOA||0, color)}
+          <div class="pc-barlbl"><span>Execução do POA 2026</span><strong style="color:${p26===null?'var(--muted)':(p26>=1?'#0e7c4a':'#d49000')}">${p26Pct!==null?p26Pct+'%':'aguardando dado'}</strong></div>
+          ${miniBar(ex26||0, metaPOA||0, p26!==null&&p26>=1?'#7cc49a':'#f0c36b')}
         </div>
         <div>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:4px">
-            <span>% Meta Final</span><strong style="color:${color}">${pFinPct!==null?pFinPct+'%':'—'}</strong>
-          </div>
+          <div class="pc-barlbl"><span>Meta final · acumulado ${fmtN(real)} de ${fmtN(metaFin||null)}</span><strong style="color:${color}">${pFinPct!==null?pFinPct+'%':'—'}</strong></div>
           ${miniBar(real||0, metaFin||0, color)}
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding-top:4px">
+        <div class="pc-barlbl" style="padding-top:2px">
           <span>Ritmo esperado</span><strong>${(espU*100).toFixed(1)}%</strong>
         </div>
-        ${obs?`<div style="font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;line-height:1.5">${obs}</div>`:''}
+        ${obs ? `<div class="pc-obs">
+          <button class="pc-obs-btn" onclick="const e=document.getElementById('${obsId}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar observação':'📝 Ver observação'">📝 Ver observação</button>
+          <div id="${obsId}" class="pc-obs-txt" hidden>${obs.replace(/\n/g,'<br>')}</div>
+        </div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -1437,6 +1457,12 @@ function renderProd(rows) {
       <div class="kpi-card kpi-yellow"><div class="kpi-label">Em andamento</div><div class="kpi-value">${nA}</div><div class="kpi-sub">${total?pct(nA/total):''}</div></div>
       <div class="kpi-card kpi-red"><div class="kpi-label">Crítico</div><div class="kpi-value">${nR}</div><div class="kpi-sub">${total?pct(nR/total):''}</div></div>
       <div class="kpi-card"><div class="kpi-label">Ritmo esperado</div><div class="kpi-value">${pct(esp)}</div></div>
+    </div>
+    <div class="pc-sum">
+      <div><span class="pc-dot" style="background:#7cc49a"></span><strong>${n26ok}</strong> atingiram a meta do POA 2026</div>
+      <div><span class="pc-dot" style="background:#f0c36b"></span><strong>${n26abaixo}</strong> abaixo da meta 2026</div>
+      ${n26sem ? `<div><span class="pc-dot" style="background:#d9dee5"></span><strong>${n26sem}</strong> sem executado 2026 informado</div>` : ''}
+      <div><span class="pc-dot" style="background:#e07aa8"></span><strong>${n27}</strong> de ${total} com meta POA 2027 definida</div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">
       ${cards || '<div class="state-box">Nenhum produto crítico encontrado.</div>'}
