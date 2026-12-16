@@ -118,15 +118,22 @@ html.embed h1, html.embed .top-logo { display:none; }
 .rk-legend { font-weight:400; font-size:0.76rem; color:#5a6b7c; display:flex; align-items:center; gap:6px; }
 .rk-ref-ico { display:inline-block; width:2px; height:14px; background:#1a3a5c; }
 .rk-body { padding:14px 20px 12px; }
-.rk-row { display:grid; grid-template-columns:90px 1fr 64px 92px 170px; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
+.rk-row { display:grid; grid-template-columns:80px minmax(140px,1fr) 58px 86px 92px 82px 82px; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
 .rk-name { font-weight:700; font-size:0.85rem; }
 .rk-track { position:relative; height:12px; border-radius:6px; background:#eef1f5; }
 .rk-fill { position:absolute; left:0; top:0; bottom:0; border-radius:6px; }
 .rk-ref { position:absolute; top:-4px; bottom:-4px; width:2px; background:#1a3a5c; opacity:.7; }
 .rk-pct { font-weight:700; font-size:0.9rem; color:#1f2d3d; text-align:right; }
-.rk-val { font-size:0.72rem; color:#7a8899; text-align:right; white-space:nowrap; }
+.rk-num { font-size:0.78rem; color:#4a5a6a; text-align:right; white-space:nowrap; }
+.rk-strong { font-weight:700; color:#1f2d3d; }
+.rk-th { border-bottom:1px solid #e6ebf1; padding-top:0; }
+.rk-th span { font-size:0.64rem; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#8a99a8; white-space:normal; line-height:1.2; }
+.rk-stack-wrap { margin-top:14px; }
+.rk-stack-lbl { font-size:0.7rem; color:#6b7c8f; margin:8px 0 4px; }
+.rk-stack { display:flex; height:20px; border-radius:6px; overflow:hidden; background:#eef1f5; }
+.rk-stack span { display:flex; align-items:center; justify-content:center; font-size:0.66rem; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; opacity:.82; }
 .rk-note { font-size:0.68rem; color:#97a6b4; margin-top:8px; }
-@media (max-width:760px){ .rk-row { grid-template-columns:70px 1fr 56px; } .rk-row .rt-badge, .rk-val { display:none; } }
+@media (max-width:860px){ .rk-row { grid-template-columns:70px 1fr 56px 70px; } .rk-row .rt-badge, .rk-row > span:nth-child(5), .rk-row > span:nth-child(6), .rk-th > span:nth-child(4) { display:none; } }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
@@ -356,10 +363,14 @@ function buildRitmoComp(data) {
   const lista = Object.keys(META).filter(k => data[k]).map(k => {
     const rows = data[k].filter(r => r.ano <= 2026);
     const plan = rows.reduce((s,r)=>s+r.plan,0), exe = rows.reduce((s,r)=>s+(r.exec||0),0);
-    return { k, nome: META[k].label, accent: META[k].accent, plan, exe, r: plan ? exe/plan : 0 };
-  }).sort((a,b) => b.r - a.r);
+    const aj = ((data.baseline||{})[k]||{}).atual || data[k].reduce((s,r)=>s+r.plan,0);
+    return { k, nome: META[k].label, accent: META[k].accent, plan, exe, aj, def: Math.max(plan-exe,0), r: plan ? exe/plan : 0 };
+  }).sort((a,b) => b.aj - a.aj);
   const P = lista.reduce((s,x)=>s+x.plan,0), E = lista.reduce((s,x)=>s+x.exe,0);
+  const AJ = lista.reduce((s,x)=>s+x.aj,0), D = lista.reduce((s,x)=>s+x.def,0);
   const geral = P ? E/P : 0;
+  lista.forEach(x => { x.pOrc = AJ ? x.aj/AJ : 0; x.pDef = D ? x.def/D : 0; });
+  const pilha = (campo) => lista.map(x => `<span title="${x.nome}: ${pctBR(x[campo])}" style="width:${(x[campo]*100).toFixed(2)}%;background:${x.accent}">${x[campo] >= 0.08 ? x.nome + ' ' + pctBR(x[campo]) : ''}</span>`).join('');
   const linhas = lista.map(x => {
     const st = situacaoRitmo(x.r);
     return `<div class="rk-row">
@@ -370,7 +381,9 @@ function buildRitmoComp(data) {
       </div>
       <span class="rk-pct">${pctBR(x.r)}</span>
       <span class="rt-badge ${st.cls}">● ${st.txt}</span>
-      <span class="rk-val">${abbrR(x.exe)} de ${abbrR(x.plan)}</span>
+      <span class="rk-num">${abbrR(x.def)}</span>
+      <span class="rk-num">${pctBR(x.pOrc)}</span>
+      <span class="rk-num rk-strong">${pctBR(x.pDef)}</span>
     </div>`;
   }).join('');
   document.getElementById('ritmo-comp').innerHTML = `
@@ -378,8 +391,16 @@ function buildRitmoComp(data) {
       <span>Ritmo de execução por órgão — executado ÷ planejado acumulado 2024–2026</span>
       <span class="rk-legend"><span class="rk-ref-ico"></span> Projeto como um todo: <b>${pctBR(geral)}</b></span>
     </div>
-    <div class="rk-body">${linhas}
-      <div class="rk-note">Faixas: <b>Adequado</b> ≥ 80% · <b>Atenção</b> 50–79% · <b>Crítico</b> &lt; 50%</div>
+    <div class="rk-body">
+      <div class="rk-row rk-th"><span>Órgão</span><span>Executado ÷ planejado 2024–2026</span><span style="text-align:right">Ritmo</span><span>Situação</span><span class="rk-num">Déficit R$</span><span class="rk-num">Peso no orçamento</span><span class="rk-num">Peso no déficit</span></div>
+      ${linhas}
+      <div class="rk-stack-wrap">
+        <div class="rk-stack-lbl">Participação no orçamento do projeto (planejado ajustado ${abbrR(AJ)})</div>
+        <div class="rk-stack">${pilha('pOrc')}</div>
+        <div class="rk-stack-lbl">Participação no déficit do projeto (${abbrR(D)} não executados até 2026)</div>
+        <div class="rk-stack">${pilha('pDef')}</div>
+      </div>
+      <div class="rk-note">Ordenado pelo peso no orçamento. Faixas: <b>Adequado</b> ≥ 80% · <b>Atenção</b> 50–79% · <b>Crítico</b> &lt; 50%</div>
     </div>`;
 }
 
