@@ -683,7 +683,7 @@ function irPara(id, btn) {
   document.getElementById('page-title').textContent = TITLES[id] || id;
   if (id === 'execorc') {
     const fr = document.getElementById('exec-frame');
-    if (!fr.src) fr.src = fr.dataset.src;
+    if (!fr.src) fr.src = fr.dataset.src + '?v=' + Date.now();
   }
 }
 function ajustarFrame() {
@@ -696,7 +696,7 @@ setInterval(ajustarFrame, 1000);
 function modoApresentacao() {
   document.body.classList.add('present');
   const fr = document.getElementById('exec-frame');
-  if (!fr.src) fr.src = fr.dataset.src;
+  if (!fr.src) fr.src = fr.dataset.src + '?v=' + Date.now();
   window.scrollTo(0,0);
 }
 function sairApresentacao() { document.body.classList.remove('present'); }
