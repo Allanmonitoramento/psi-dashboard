@@ -1200,8 +1200,8 @@ function renderVisaoGeral(dados) {
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Executado até 2026</div>
-        <div class="kpi-value">${mi(ex ? ex.gasto : totalFin,'R$')}</div>
-        <div class="kpi-sub">${ex ? mi(ex.gastoUSD,'US$')+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do contratado' : 'Corte: 30/09/2026'}</div>
+        <div class="kpi-value">${ex ? mi(ex.gastoUSD,'US$') : mi(totalFin,'R$')}</div>
+        <div class="kpi-sub">${ex ? mi(ex.gasto,'R$')+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do contratado' : 'Corte: 30/09/2026'}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Indicadores no verde</div>
