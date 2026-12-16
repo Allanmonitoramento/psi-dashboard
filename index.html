@@ -354,7 +354,7 @@ function buildKPIs(data) {
     <div class="kpi"><div class="k-lbl">Valor contratado</div>
       <div class="k-brl">${usd(PROJETO_USD)}</div><div class="k-usd">${brl(PROJETO_USD*rate)}</div><div class="k-pct">Valor do contrato BR-L1542</div></div>
     <div class="kpi exec"><div class="k-lbl">Total executado (2024–2026)</div>
-      <div class="k-brl">${brl(gasto)}</div><div class="k-usd">${usd(gastoUSD)}</div><div class="k-pct">${pct(gastoUSD/PROJETO_USD*100)}% do valor contratado</div></div>
+      <div class="k-brl">${usd(gastoUSD)}</div><div class="k-usd">${brl(gasto)}</div><div class="k-pct">${pct(gastoUSD/PROJETO_USD*100)}% do valor contratado</div></div>
     <div class="kpi saldo"><div class="k-lbl">Saldo disponível</div>
       <div class="k-brl">${usd(saldoUSD)}</div><div class="k-usd">${brl(saldoUSD*rate)}</div><div class="k-pct">${pct(saldoUSD/PROJETO_USD*100)}% do valor contratado</div></div>`;
   document.getElementById('kpi-fx').innerHTML = `Cotação fixa adotada no painel: US$ 1,00 = ${brl(rate)}`;
