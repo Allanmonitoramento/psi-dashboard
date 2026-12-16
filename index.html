@@ -109,6 +109,8 @@ html.embed h1, html.embed .top-logo { display:none; }
 .rt-of { font-size:0.7rem; color:#8a99a8; }
 .rt-def { font-size:0.72rem; color:#7a8899; margin-top:5px; }
 .rt-def b { color:#b5543f; font-weight:600; }
+.rt-def b.n { color:#3d4f5c; }
+.rt-row b.rt-big { color:#b5443f; }
 .rt-badge { font-size:0.68rem; font-weight:600; padding:2px 9px; border-radius:12px; white-space:nowrap; }
 .rt-badge.ok { background:#e9f6ee; color:#2b7a4b; }
 .rt-badge.warn { background:#fdf4e0; color:#a87412; }
@@ -118,7 +120,7 @@ html.embed h1, html.embed .top-logo { display:none; }
 .rk-legend { font-weight:400; font-size:0.76rem; color:#5a6b7c; display:flex; align-items:center; gap:6px; }
 .rk-ref-ico { display:inline-block; width:2px; height:14px; background:#1a3a5c; }
 .rk-body { padding:14px 20px 12px; }
-.rk-row { display:grid; grid-template-columns:80px minmax(140px,1fr) 58px 86px 92px 82px 82px; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
+.rk-row { display:grid; grid-template-columns:76px minmax(120px,1fr) 92px 92px 88px 84px 84px 78px; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
 .rk-name { font-weight:700; font-size:0.85rem; }
 .rk-track { position:relative; height:12px; border-radius:6px; background:#eef1f5; }
 .rk-fill { position:absolute; left:0; top:0; bottom:0; border-radius:6px; }
@@ -126,6 +128,7 @@ html.embed h1, html.embed .top-logo { display:none; }
 .rk-pct { font-weight:700; font-size:0.9rem; color:#1f2d3d; text-align:right; }
 .rk-num { font-size:0.78rem; color:#4a5a6a; text-align:right; white-space:nowrap; }
 .rk-strong { font-weight:700; color:#1f2d3d; }
+.rk-def { color:#b5443f; }
 .rk-th { border-bottom:1px solid #e6ebf1; padding-top:0; }
 .rk-th span { font-size:0.64rem; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#8a99a8; white-space:normal; line-height:1.2; }
 .rk-stack-wrap { margin-top:14px; }
@@ -248,14 +251,14 @@ function buildCard(key, rows, base) {
     <div class="chart-wrap"><canvas id="chart-${key}"></canvas></div>
     <div class="rt-strip">
       <div class="rt-top">
-        <span class="rt-lbl">Ritmo de execução 2024–2026</span>
+        <span class="rt-lbl">Déficit de execução até 2026</span>
         <span class="rt-badge ${sitR.cls}">● ${sitR.txt}</span>
       </div>
       <div class="rt-row">
         <div class="rt-bar"><span style="width:${Math.min(ritmo*100,100).toFixed(1)}%;background:${sitR.cor}"></span></div>
-        <b>${pctBR(ritmo)}</b><span class="rt-of">do planejado</span>
+        <b class="rt-big">${pctBR(1 - ritmo)}</b><span class="rt-of">de déficit</span>
       </div>
-      <div class="rt-def">Déficit: <b>${pctBR(1 - ritmo)}</b> (${abbrR(totalPlan - totalExec)}) · executado ${abbrR(totalExec)} de ${abbrR(totalPlan)} planejados</div>
+      <div class="rt-def">Planejado até 2026 <b class="n">${abbrR(totalPlan)}</b> · executado <b class="n">${abbrR(totalExec)}</b> · faltou executar <b>${abbrR(totalPlan - totalExec)}</b></div>
     </div>
     <div class="tri">
       <div class="tri-box plan27"><div class="t-lbl">Planejado 2027</div><div class="t-val">${brl(plan27)}</div><div class="t-sub">planejado para o exercício</div></div>
@@ -379,28 +382,27 @@ function buildRitmoComp(data) {
         <span class="rk-fill" style="width:${Math.min(x.r*100,100).toFixed(1)}%;background:${st.cor}"></span>
         <span class="rk-ref" style="left:${Math.min(geral*100,100).toFixed(1)}%"></span>
       </div>
-      <span class="rk-pct">${pctBR(x.r)}</span>
-      <span class="rt-badge ${st.cls}">● ${st.txt}</span>
+      <span class="rk-num">${abbrR(x.plan)}</span>
+      <span class="rk-num">${abbrR(x.exe)}</span>
       <span class="rk-num">${abbrR(x.def)}</span>
+      <span class="rk-pct rk-def">${pctBR(1 - x.r)}</span>
+      <span class="rt-badge ${st.cls}">● ${st.txt}</span>
       <span class="rk-num">${pctBR(x.pOrc)}</span>
-      <span class="rk-num rk-strong">${pctBR(x.pDef)}</span>
     </div>`;
   }).join('');
   document.getElementById('ritmo-comp').innerHTML = `
     <div class="rk-head">
-      <span>Ritmo de execução por órgão — executado ÷ planejado acumulado 2024–2026</span>
-      <span class="rk-legend"><span class="rk-ref-ico"></span> Projeto como um todo: <b>${pctBR(geral)}</b></span>
+      <span>Déficit de execução por órgão — planejado × executado acumulado até 2026</span>
+      <span class="rk-legend"><span class="rk-ref-ico"></span> Projeto como um todo: executado <b>${pctBR(geral)}</b> · déficit <b>${pctBR(1-geral)}</b></span>
     </div>
     <div class="rk-body">
-      <div class="rk-row rk-th"><span>Órgão</span><span>Executado ÷ planejado 2024–2026</span><span style="text-align:right">Ritmo</span><span>Situação</span><span class="rk-num">Déficit R$</span><span class="rk-num">Peso no orçamento</span><span class="rk-num">Peso no déficit</span></div>
+      <div class="rk-row rk-th"><span>Órgão</span><span>Parte executada do planejado até 2026 (traço = média do projeto)</span><span class="rk-num">Planejado até 2026</span><span class="rk-num">Executado até 2026</span><span class="rk-num">Déficit R$</span><span class="rk-num">Déficit de execução</span><span>Situação</span><span class="rk-num">Peso no orçamento</span></div>
       ${linhas}
       <div class="rk-stack-wrap">
         <div class="rk-stack-lbl">Participação no orçamento do projeto (planejado ajustado ${abbrR(AJ)})</div>
         <div class="rk-stack">${pilha('pOrc')}</div>
-        <div class="rk-stack-lbl">Participação no déficit do projeto (${abbrR(D)} não executados até 2026)</div>
-        <div class="rk-stack">${pilha('pDef')}</div>
       </div>
-      <div class="rk-note">Ordenado pelo peso no orçamento. Faixas: <b>Adequado</b> ≥ 80% · <b>Atenção</b> 50–79% · <b>Crítico</b> &lt; 50%</div>
+      <div class="rk-note">Ordenado pelo peso no orçamento. Déficit de execução = 1 − (executado ÷ planejado acumulado até 2026). Situação pelo déficit: <b>Adequado</b> até 20% · <b>Atenção</b> 20–50% · <b>Crítico</b> acima de 50%</div>
     </div>`;
 }
 
