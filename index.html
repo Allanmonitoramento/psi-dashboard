@@ -398,11 +398,7 @@ function buildRitmoComp(data) {
     <div class="rk-body">
       <div class="rk-row rk-th"><span>Órgão</span><span>Parte executada do planejado até 2026 (traço = média do projeto)</span><span class="rk-num">Planejado até 2026</span><span class="rk-num">Executado até 2026</span><span class="rk-num">Déficit R$</span><span class="rk-num">Déficit de execução</span><span>Situação</span><span class="rk-num">Peso no orçamento</span></div>
       ${linhas}
-      <div class="rk-stack-wrap">
-        <div class="rk-stack-lbl">Participação no orçamento do projeto (planejado ajustado ${abbrR(AJ)})</div>
-        <div class="rk-stack">${pilha('pOrc')}</div>
-      </div>
-      <div class="rk-note">Ordenado pelo peso no orçamento. Déficit de execução = 1 − (executado ÷ planejado acumulado até 2026). Situação pelo déficit: <b>Adequado</b> até 20% · <b>Atenção</b> 20–50% · <b>Crítico</b> acima de 50%</div>
+      <div class="rk-note">Situação: <b>Adequado</b> até 20% · <b>Atenção</b> 20–50% · <b>Crítico</b> acima de 50%</div>
     </div>`;
 }
 
