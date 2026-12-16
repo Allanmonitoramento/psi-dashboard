@@ -211,7 +211,10 @@ body.present .present-logo { display:block; height:56px; margin-bottom:10px; }
 .alert-box .alert-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#b5543f; margin-bottom:8px; }
 .alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#4a4f57; padding:5px 0; border-top:1px solid #f5ebe8; cursor:pointer; }
 .alert-item strong { font-weight:600; color:#2b2f36; }
-.vg-kpis { grid-template-columns: repeat(5, minmax(0,1fr)); }
+.vg-kpis { grid-template-columns: repeat(6, minmax(0,1fr)); }
+.kpi-card.kpi-pace { border-color:#f0dcc0; background:#fffaf3; }
+.kpi-card.kpi-pace .kpi-value { color:#b45309; }
+.kpi-pace .kpi-sub { white-space:normal; line-height:1.3; }
 @media (max-width:1100px){ .vg-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 .vg-cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; margin-bottom:14px; align-items:start; }
 @media (max-width:1000px){ .vg-cards { grid-template-columns:1fr; } }
@@ -417,7 +420,7 @@ body.present .exit-present { display:block; }
   <div class="nav-section">Monitoramento</div>
   <button class="nav-item active" onclick="irPara('visao',this)"><span class="nav-icon">🏠</span> Visão geral</button>
   <button class="nav-item" onclick="irPara('ind',this)"><span class="nav-icon">✅</span> Indicadores</button>
-  <button class="nav-item" onclick="irPara('prod',this)"><span class="nav-icon">📦</span> Produtos críticos</button>
+  <button class="nav-item" onclick="irPara('prod',this)"><span class="nav-icon">🎯</span> Meta Física</button>
   <button class="nav-item" onclick="irPara('aquis',this)"><span class="nav-icon">🛒</span> Aquisições</button>
 
   <div class="nav-section">Execução</div>
@@ -668,7 +671,7 @@ let chartFin = null;
 ══════════════════════════════════════════════════ */
 const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
-  prod:'Produtos Críticos', aquis:'Aquisições',
+  prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
   pap:'Perfil PAP', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
@@ -1164,7 +1167,8 @@ function renderVisaoGeral(dados) {
       return { k, nome:SECS[k], plan, exe, perc: plan ? exe/plan : 0 };
     });
     const gasto = porSec.reduce((t,x)=>t+x.exe,0);
-    ex = { rate, porSec, gasto, gastoUSD: gasto/rate, saldoUSD: PROJETO_USD - gasto/rate };
+    const plan2426 = porSec.reduce((t,x)=>t+x.plan,0);
+    ex = { rate, porSec, gasto, plan2426, ritmoFin: plan2426 ? gasto/plan2426 : 0, gastoUSD: gasto/rate, saldoUSD: PROJETO_USD - gasto/rate };
   }
 
   // Alertas automáticos
@@ -1212,6 +1216,11 @@ function renderVisaoGeral(dados) {
         <div class="kpi-label">Ritmo esperado</div>
         <div class="kpi-value">${pct(esp)}</div>
         <div class="kpi-sub">nov/23 → nov/29</div>
+      </div>
+      <div class="kpi-card kpi-pace" title="Executado ÷ planejado das 4 secretarias, 2024 a 2026">
+        <div class="kpi-label">Ritmo financeiro atual</div>
+        <div class="kpi-value">${ex ? pct(ex.ritmoFin) : '—'}</div>
+        <div class="kpi-sub">${ex ? `${((esp - ex.ritmoFin)*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} p.p. ${ex.ritmoFin < esp ? 'abaixo' : 'acima'} do esperado` : 'aguardando dados'}</div>
       </div>
     </div>
 
@@ -1357,6 +1366,7 @@ function renderProd(rows) {
 
   // Conta status para KPI summary
   let nV=0,nA=0,nR=0,nG=0, n26ok=0, n26abaixo=0, n26sem=0, n27=0;
+  const ritmos = [];
 
   const svgRing = (pct, color, size=80) => {
     const r = (size/2) - 7;
@@ -1387,6 +1397,7 @@ function renderProd(rows) {
     const p26     = (ex26 !== null && metaPOA && metaPOA > 0) ? ex26/metaPOA : null;
     if (p26 === null) n26sem++; else if (p26 >= 1) n26ok++; else n26abaixo++;
     if (poa27 !== null && poa27 > 0) n27++;
+    if (real !== null && metaFin && metaFin > 0) ritmos.push(Math.min(real/metaFin, 1));
     const obsId   = 'obs-' + Math.random().toString(36).slice(2,9);
     const espRaw  = parseFloat(String(r[9]||'').replace('%','').replace(',','.'));
     const espU    = !isNaN(espRaw) && espRaw > 0 ? espRaw/100 : esp;
@@ -1449,6 +1460,7 @@ function renderProd(rows) {
   }).join('');
 
   const total = nV+nA+nR+nG;
+  const ritmoFis = ritmos.length ? ritmos.reduce((a,b)=>a+b,0)/ritmos.length : 0;
   document.getElementById('prod-content').outerHTML = `
   <div id="prod-content">
     <div class="kpi-grid">
@@ -1457,6 +1469,8 @@ function renderProd(rows) {
       <div class="kpi-card kpi-yellow"><div class="kpi-label">Em andamento</div><div class="kpi-value">${nA}</div><div class="kpi-sub">${total?pct(nA/total):''}</div></div>
       <div class="kpi-card kpi-red"><div class="kpi-label">Crítico</div><div class="kpi-value">${nR}</div><div class="kpi-sub">${total?pct(nR/total):''}</div></div>
       <div class="kpi-card"><div class="kpi-label">Ritmo esperado</div><div class="kpi-value">${pct(esp)}</div></div>
+      <div class="kpi-card kpi-pace" title="Média, entre os produtos, do acumulado ÷ meta final"><div class="kpi-label">Ritmo físico atual</div><div class="kpi-value">${ritmos.length ? pct(ritmoFis) : '—'}</div>
+        <div class="kpi-sub">${ritmos.length ? `${((esp - ritmoFis)*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} p.p. ${ritmoFis < esp ? 'abaixo' : 'acima'} do esperado` : 'sem dados'}</div></div>
     </div>
     <div class="pc-sum">
       <div><span class="pc-dot" style="background:#7cc49a"></span><strong>${n26ok}</strong> atingiram a meta do POA 2026</div>
