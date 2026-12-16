@@ -99,6 +99,34 @@ html.embed h1, html.embed .top-logo { display:none; }
 .tri-box.exec { background:#f3f9f4; border-color:#dcecdf; } .tri-box.exec .t-val { color:#2b6e31; }
 .tri-box.semplan { background:#f4f7fb; border-color:#dfe7f1; } .tri-box.semplan .t-val { color:#1a4f86; }
 @media (max-width:640px){ .tri { grid-template-columns:1fr; } }
+.rt-strip { margin:0 14px 12px; padding:10px 14px; border-radius:10px; background:#fbfcfd; border:1px solid #edf1f5; }
+.rt-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.rt-lbl { font-size:0.68rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:#6b7c8f; }
+.rt-row { display:flex; align-items:center; gap:10px; }
+.rt-bar { flex:1; height:8px; border-radius:4px; background:#eef1f5; overflow:hidden; }
+.rt-bar span { display:block; height:100%; border-radius:4px; }
+.rt-row b { font-size:1rem; color:#1f2d3d; }
+.rt-of { font-size:0.7rem; color:#8a99a8; }
+.rt-def { font-size:0.72rem; color:#7a8899; margin-top:5px; }
+.rt-def b { color:#b5543f; font-weight:600; }
+.rt-badge { font-size:0.68rem; font-weight:600; padding:2px 9px; border-radius:12px; white-space:nowrap; }
+.rt-badge.ok { background:#e9f6ee; color:#2b7a4b; }
+.rt-badge.warn { background:#fdf4e0; color:#a87412; }
+.rt-badge.crit { background:#fdecec; color:#b5443f; }
+.rk-card { max-width:1400px; margin:0 auto 22px; background:#fff; border:1px solid #e6ebf1; border-radius:12px; overflow:hidden; }
+.rk-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:12px 20px; background:#f1f5fa; border-bottom:1px solid #e6ebf1; font-size:0.85rem; font-weight:600; color:#1a3a5c; }
+.rk-legend { font-weight:400; font-size:0.76rem; color:#5a6b7c; display:flex; align-items:center; gap:6px; }
+.rk-ref-ico { display:inline-block; width:2px; height:14px; background:#1a3a5c; }
+.rk-body { padding:14px 20px 12px; }
+.rk-row { display:grid; grid-template-columns:90px 1fr 64px 92px 170px; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
+.rk-name { font-weight:700; font-size:0.85rem; }
+.rk-track { position:relative; height:12px; border-radius:6px; background:#eef1f5; }
+.rk-fill { position:absolute; left:0; top:0; bottom:0; border-radius:6px; }
+.rk-ref { position:absolute; top:-4px; bottom:-4px; width:2px; background:#1a3a5c; opacity:.7; }
+.rk-pct { font-weight:700; font-size:0.9rem; color:#1f2d3d; text-align:right; }
+.rk-val { font-size:0.72rem; color:#7a8899; text-align:right; white-space:nowrap; }
+.rk-note { font-size:0.68rem; color:#97a6b4; margin-top:8px; }
+@media (max-width:760px){ .rk-row { grid-template-columns:70px 1fr 56px; } .rk-row .rt-badge, .rk-val { display:none; } }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
@@ -141,6 +169,8 @@ html.embed h1, html.embed .top-logo { display:none; }
     </div>
   </div>
 
+  <div class="rk-card" id="ritmo-comp"></div>
+
   <div class="grid" id="main-grid"></div>
 </div>
 
@@ -176,6 +206,8 @@ function buildCard(key, rows, base) {
 
   const totalPlan = rows2426.reduce((s,r) => s + r.plan, 0);
   const totalExec = rows2426.reduce((s,r) => s + (r.exec || 0), 0);
+  const ritmo = totalPlan ? totalExec / totalPlan : 0;
+  const sitR = situacaoRitmo(ritmo);
   const deficit   = totalPlan - totalExec;
   const defPct    = (deficit / totalPlan * 100).toFixed(1);
   const totalAtual = base && base.atual ? base.atual : rows.reduce((s,r) => s + r.plan, 0);
@@ -207,6 +239,17 @@ function buildCard(key, rows, base) {
       <div class="legend-item"><div class="legend-dot" style="background:#e07aa8"></div> Planejado no ano</div>
     </div>
     <div class="chart-wrap"><canvas id="chart-${key}"></canvas></div>
+    <div class="rt-strip">
+      <div class="rt-top">
+        <span class="rt-lbl">Ritmo de execução 2024–2026</span>
+        <span class="rt-badge ${sitR.cls}">● ${sitR.txt}</span>
+      </div>
+      <div class="rt-row">
+        <div class="rt-bar"><span style="width:${Math.min(ritmo*100,100).toFixed(1)}%;background:${sitR.cor}"></span></div>
+        <b>${pctBR(ritmo)}</b><span class="rt-of">do planejado</span>
+      </div>
+      <div class="rt-def">Déficit: <b>${pctBR(1 - ritmo)}</b> (${abbrR(totalPlan - totalExec)}) · executado ${abbrR(totalExec)} de ${abbrR(totalPlan)} planejados</div>
+    </div>
     <div class="tri">
       <div class="tri-box plan27"><div class="t-lbl">Planejado 2027</div><div class="t-val">${brl(plan27)}</div><div class="t-sub">planejado para o exercício</div></div>
       <div class="tri-box exec"><div class="t-lbl">Executado até o período</div><div class="t-val">${brl(totalExec)}</div><div class="t-sub">soma de 2024 a 2026</div></div>
@@ -302,6 +345,44 @@ function buildCard(key, rows, base) {
   });
 }
 
+function pctBR(v) { return (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + '%'; }
+function abbrR(v) { return 'R$ ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi'; }
+function situacaoRitmo(r) {
+  if (r >= 0.8) return { cls:'ok',   txt:'Adequado', cor:'#7cc49a' };
+  if (r >= 0.5) return { cls:'warn', txt:'Atenção',  cor:'#f0c36b' };
+  return            { cls:'crit', txt:'Crítico',  cor:'#ec9a9a' };
+}
+function buildRitmoComp(data) {
+  const lista = Object.keys(META).filter(k => data[k]).map(k => {
+    const rows = data[k].filter(r => r.ano <= 2026);
+    const plan = rows.reduce((s,r)=>s+r.plan,0), exe = rows.reduce((s,r)=>s+(r.exec||0),0);
+    return { k, nome: META[k].label, accent: META[k].accent, plan, exe, r: plan ? exe/plan : 0 };
+  }).sort((a,b) => b.r - a.r);
+  const P = lista.reduce((s,x)=>s+x.plan,0), E = lista.reduce((s,x)=>s+x.exe,0);
+  const geral = P ? E/P : 0;
+  const linhas = lista.map(x => {
+    const st = situacaoRitmo(x.r);
+    return `<div class="rk-row">
+      <span class="rk-name" style="color:${x.accent}">${x.nome}</span>
+      <div class="rk-track">
+        <span class="rk-fill" style="width:${Math.min(x.r*100,100).toFixed(1)}%;background:${st.cor}"></span>
+        <span class="rk-ref" style="left:${Math.min(geral*100,100).toFixed(1)}%"></span>
+      </div>
+      <span class="rk-pct">${pctBR(x.r)}</span>
+      <span class="rt-badge ${st.cls}">● ${st.txt}</span>
+      <span class="rk-val">${abbrR(x.exe)} de ${abbrR(x.plan)}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('ritmo-comp').innerHTML = `
+    <div class="rk-head">
+      <span>Ritmo de execução por órgão — executado ÷ planejado acumulado 2024–2026</span>
+      <span class="rk-legend"><span class="rk-ref-ico"></span> Projeto como um todo: <b>${pctBR(geral)}</b></span>
+    </div>
+    <div class="rk-body">${linhas}
+      <div class="rk-note">Faixas: <b>Adequado</b> ≥ 80% · <b>Atenção</b> 50–79% · <b>Crítico</b> &lt; 50%</div>
+    </div>`;
+}
+
 function buildBaseline(baseline, data) {
   const tbody = document.getElementById('baseline-tbody');
   tbody.innerHTML = '';
@@ -373,6 +454,7 @@ fetch(API_URL)
 
     if (data.baseline) buildBaseline(data.baseline, data);
     buildKPIs(data);
+    buildRitmoComp(data);
     ['interpi','saf','semarh','seplan'].forEach(k => {
       if (data[k]) buildCard(k, data[k], (data.baseline||{})[k]);
     });
