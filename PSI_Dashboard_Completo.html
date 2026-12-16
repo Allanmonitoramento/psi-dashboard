@@ -1534,7 +1534,14 @@ function renderAquis(rows) {
     const n = parseFloat(t.replace(/[^\d.\-]/g,''));
     return isNaN(n) ? 0 : n;
   };
-  const fmt = v => { const n = num(v); return n > 0 ? brl(n) : '—'; };
+  const fmt = v => {
+    const n = num(v); if (!(n > 0)) return '—';
+    const f = (x, d) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    if (n >= 1e9) return 'R$ ' + f(n/1e9, 2) + ' bi';
+    if (n >= 1e6) return 'R$ ' + f(n/1e6, 1) + ' mi';
+    if (n >= 1e3) return 'R$ ' + f(n/1e3, 0) + ' mil';
+    return 'R$ ' + f(n, 0);
+  };
   const maxE = Math.max(...data.map(r => num(r[1])));
   const bars = data.map(r => {
     const cat  = String(r[0]||'').trim();
