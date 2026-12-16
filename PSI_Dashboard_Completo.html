@@ -170,6 +170,19 @@ body {
 }
 
 .panel { display: none; }
+.pc-meta { margin-top:8px; display:grid; gap:2px; }
+.pc-meta div { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); }
+.pc-meta b { color:var(--text); font-weight:600; }
+.pc-meta .pc-esp b { color:var(--muted); font-weight:500; }
+.pc-years { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pc-year { background:#f8fafc; border:1px solid #edf1f5; border-radius:10px; padding:10px 12px; }
+.pc-year:last-child { background:#f4f8fd; border-color:#e1eaf5; }
+.pc-year-t { font-size:12px; font-weight:700; color:#1a3a5c; margin-bottom:6px; }
+.pc-year-r { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); padding:1px 0; }
+.pc-year-r b { font-size:13px; color:var(--text); font-weight:700; }
+.pc-year-bar { height:5px; background:#e8eef5; border-radius:3px; overflow:hidden; margin:8px 0 4px; }
+.pc-year-bar span { display:block; height:100%; border-radius:3px; }
+.pc-year-p { font-size:10.5px; font-weight:600; }
 .pc-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border); }
 .pc-cell { text-align:center; padding:6px 4px; border-radius:8px; background:#f8fafc; }
 .pc-cell.pc-27 { background:#eef4fb; }
@@ -1361,7 +1374,8 @@ function renderProd(rows) {
   const colP = (re, def) => { const i = hdr.findIndex(c => re.test(nrm(c))); return i >= 0 ? i : def; };
   const iObs   = colP(/observ/, 12);
   const iEx26  = colP(/executado 2026|realizado 2026/, 13);
-  const iPoa27 = colP(/poa 2027|meta 2027/, 14);
+  const iPoa27 = colP(/poa 2027|meta 2027|planejado 2027/, 14);
+  const iEx27  = colP(/executado 2027|realizado 2027/, 15);
   const vazio = v => v === null || v === undefined || String(v).trim() === '';
 
   // Conta status para KPI summary
@@ -1394,6 +1408,8 @@ function renderProd(rows) {
     const obs     = String(r[iObs]||'').trim();
     const ex26    = vazio(r[iEx26]) ? null : num(String(r[iEx26]).replace(/\./g,''));
     const poa27   = vazio(r[iPoa27]) ? null : num(String(r[iPoa27]).replace(/\./g,''));
+    const ex27    = vazio(r[iEx27]) ? null : num(String(r[iEx27]).replace(/\./g,''));
+    const p27     = (ex27 !== null && poa27 && poa27 > 0) ? ex27/poa27 : null;
     const p26     = (ex26 !== null && metaPOA && metaPOA > 0) ? ex26/metaPOA : null;
     if (p26 === null) n26sem++; else if (p26 >= 1) n26ok++; else n26abaixo++;
     if (poa27 !== null && poa27 > 0) n27++;
@@ -1431,25 +1447,24 @@ function renderProd(rows) {
           <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:${color};background:${color}18;padding:3px 10px;border-radius:20px">
             <span style="width:6px;height:6px;border-radius:50%;background:${color};display:inline-block"></span>${label}
           </span>
+          <div class="pc-meta">
+            <div><span>Meta final do projeto</span><b>${fmtN(metaFin||null)}</b></div>
+            <div><span>Acumulado até hoje</span><b>${fmtN(real)}</b></div>
+            <div class="pc-esp"><span>Esperado para a data</span><b>${(espU*100).toFixed(1)}%</b></div>
+          </div>
         </div>
       </div>
       <!-- Métricas -->
       <div style="padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:10px">
-        <div class="pc-grid">
-          <div class="pc-cell"><div class="pc-lbl">Planejado 2026</div><div class="pc-val">${fmtN(metaPOA||null)}</div></div>
-          <div class="pc-cell"><div class="pc-lbl">Executado 2026</div><div class="pc-val">${fmtN(ex26)}</div></div>
-          <div class="pc-cell pc-27"><div class="pc-lbl">Meta POA 2027</div><div class="pc-val">${fmtN(poa27)}</div></div>
-        </div>
-        <div>
-          <div class="pc-barlbl"><span>Execução do POA 2026</span><strong style="color:${p26===null?'var(--muted)':(p26>=1?'#0e7c4a':'#d49000')}">${p26Pct!==null?p26Pct+'%':'aguardando dado'}</strong></div>
-          ${miniBar(ex26||0, metaPOA||0, p26!==null&&p26>=1?'#7cc49a':'#f0c36b')}
-        </div>
-        <div>
-          <div class="pc-barlbl"><span>Meta final · acumulado ${fmtN(real)} de ${fmtN(metaFin||null)}</span><strong style="color:${color}">${pFinPct!==null?pFinPct+'%':'—'}</strong></div>
-          ${miniBar(real||0, metaFin||0, color)}
-        </div>
-        <div class="pc-barlbl" style="padding-top:2px">
-          <span>Ritmo esperado</span><strong>${(espU*100).toFixed(1)}%</strong>
+        <div class="pc-years">
+          ${[['2026', metaPOA||null, ex26, p26], ['2027', poa27, ex27, p27]].map(([ano, pl, exv, pp]) => `
+          <div class="pc-year">
+            <div class="pc-year-t">${ano}</div>
+            <div class="pc-year-r"><span>Planejado</span><b>${fmtN(pl)}</b></div>
+            <div class="pc-year-r"><span>Executado</span><b>${fmtN(exv)}</b></div>
+            <div class="pc-year-bar"><span style="width:${pp!==null?Math.min(pp*100,100).toFixed(0):0}%;background:${pp!==null&&pp>=1?'#7cc49a':'#f0c36b'}"></span></div>
+            <div class="pc-year-p" style="color:${pp===null?'var(--subtle)':(pp>=1?'#0e7c4a':'#b07a10')}">${pp!==null?(pp*100).toFixed(1).replace('.',',')+'% executado':'aguardando execução'}</div>
+          </div>`).join('')}
         </div>
         ${obs ? `<div class="pc-obs">
           <button class="pc-obs-btn" onclick="const e=document.getElementById('${obsId}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar observação':'📝 Ver observação'">📝 Ver observação</button>
