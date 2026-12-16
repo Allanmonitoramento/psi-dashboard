@@ -193,6 +193,7 @@ function buildCard(key, rows, base) {
     <div class="legend in-card">
       <div class="legend-item"><div class="legend-dot dot-plan"></div> Planejado acumulado</div>
       <div class="legend-item"><div class="legend-dot dot-exec"></div> Executado acumulado</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e07aa8"></div> Planejado no ano</div>
     </div>
     <div class="chart-wrap"><canvas id="chart-${key}"></canvas></div>
     <div class="def-line">Déficit acumulado 2024–2026: <b>${brl(deficit)}</b> (${defPct}% do planejado)</div>
@@ -234,6 +235,13 @@ function buildCard(key, rows, base) {
           borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#2e7d32',
           fill: false, tension: 0,
         },
+        {
+          label: 'Planejado no ano',
+          data: rows2427.map(r => r.plan),
+          borderColor: '#e07aa8', backgroundColor: '#e07aa8',
+          borderWidth: 2, borderDash: [5, 4], pointRadius: 3.5, pointBackgroundColor: '#e07aa8',
+          fill: false, tension: 0,
+        },
       ]
     },
     options: {
@@ -246,10 +254,20 @@ function buildCard(key, rows, base) {
       plugins: {
         legend: { display:false },
         datalabels: {
-          align: ctx => ctx.datasetIndex === 0 ? 'top' : 'bottom',
+          align: ctx => {
+            const i = ctx.dataIndex, ex = accExec[i], top = Math.max(...accPlan);
+            const perto = i > 0 && ex != null && Math.abs(rows2427[i].plan - ex) < top * 0.15;
+            if (ctx.datasetIndex === 1) return perto ? 'right' : 'bottom';
+            if (ctx.datasetIndex !== 2) return 'top';
+            return perto ? 'left' : 'right';
+          },
+          offset: ctx => ctx.datasetIndex === 2 ? 6 : 4,
+          backgroundColor: ctx => ctx.datasetIndex === 2 ? 'rgba(255,255,255,0.9)' : null,
+          borderRadius: 3, padding: ctx => ctx.datasetIndex === 2 ? { top:1, bottom:1, left:3, right:3 } : 0,
+          display: ctx => !(ctx.datasetIndex === 2 && ctx.dataIndex === 0),
           offset: 4,
           font:{ size:9, weight:'700' },
-          color: ctx => ctx.datasetIndex === 0 ? '#1a4f86' : '#1f5e23',
+          color: ctx => ['#1a4f86','#1f5e23','#b4477a'][ctx.datasetIndex],
           formatter: v => v == null ? null : abbr(v)
         },
         tooltip: {
