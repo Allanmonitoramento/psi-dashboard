@@ -237,6 +237,17 @@ body {
 .pct-ter-h { display:flex; justify-content:space-between; font-size:12.5px; font-weight:600; color:#134f5c; }
 .pct-ter-h b { font-size:18px; color:var(--text); }
 .pct-ter-s { font-size:10.5px; color:var(--muted); margin:2px 0 6px; }
+.pct-segs { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+.pct-seg { background:#f8fafc; border-radius:10px; padding:10px 12px; }
+.pct-seg b { display:block; font-size:24px; color:#134f5c; line-height:1.1; }
+.pct-seg span { font-size:12px; font-weight:600; color:var(--text); display:block; }
+.pct-seg small { font-size:10.5px; color:var(--muted); }
+.pct-stack { display:flex; height:14px; border-radius:7px; overflow:hidden; background:#eef1f5; margin:4px 0 12px; }
+.pct-stack span { display:block; height:100%; }
+.pct-acs { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:12px; color:#4a5560; }
+.pct-acs i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; }
+.pct-acs b { color:var(--text); } .pct-acs small { color:var(--muted); margin-left:4px; }
+.pct-nums small { color:var(--subtle); font-size:10px; }
 .pct-chip { display:inline-block; font-size:10px; font-weight:600; padding:1px 7px; border-radius:9px; border:1px solid; margin:0 3px 3px 0; white-space:nowrap; }
 .pct-empty { font-size:12px; color:var(--muted); }
 .bf-note { font-size:10.5px; color:var(--subtle); margin-top:12px; }
@@ -991,12 +1002,21 @@ function parsePCT(rows) {
   const col = re => H.findIndex(h => re.test(h));
   const c = {
     com: col(/comunidad/), mun: col(/munic/), ter: col(/territ/),
-    pol: col(/politic|acao|acoes|beneficio|programa|intervenc/),
-    mul: col(/mulher/), jov: col(/jove/), fam: col(/famil/), org: col(/orgao|responsav|secretaria/)
+    pol: col(/politic|programa|intervenc/),
+    mul: col(/mulher/), jov: col(/jove/), fam: col(/famil.*benefic|^total de famil|famil/), org: col(/orgao|responsav|secretaria/),
+    seg: col(/segmento/), quil: col(/quilombol/), ind: col(/indigen/), prev: col(/famil.*previst/),
+    aTot: col(/^acoes \(|acoes exceto|^acoes$/), aCon: col(/acoes conclu/), aAnd: col(/acoes em andamento|acoes andamento/), aPrev: col(/acoes previst/), aAtr: col(/acoes atrasad/)
   };
   const usados = new Set(Object.values(c).filter(i => i >= 0));
   // colunas extras marcadas com X/sim/número viram "políticas"
-  const extras = H.map((h, i) => ({ h: rows[hi][i], i })).filter(o => o.h && !usados.has(o.i) && !/^(n|no|n°|nº|#|item|obs|observ|lat|long|uf|codigo|cod)/.test(nt(o.h)));
+  const nomePol = h => { const t = nt(h);
+    if (/cisterna|\bpn\b/.test(t)) return 'Cisternas / PN';
+    if (/regulariza/.test(t)) return 'Regularização fundiária';
+    if (/\bcar\b/.test(t)) return 'CAR';
+    return String(h).replace(/\s*(conclu[ií]d[oa]s?)\s*$/i,'').trim(); };
+  const extras = H.map((h, i) => ({ h: rows[hi][i], i })).filter(o => o.h && !usados.has(o.i)
+    && !/^(n|no|n°|nº|#|item|obs|observ|lat|long|uf|codigo|cod)\b/.test(nt(o.h))
+    && (/benefici.*(cisterna|pn)/.test(nt(o.h)) || !/\b(total|previst\w*|acoes|acao|segmento)\b|benefici/.test(nt(o.h))));
   const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/\./g,'').replace(',','.').replace(/[^\d.]/g,'')); return isNaN(n) ? 0 : n; };
   const txt = (r, i) => i >= 0 ? String(r[i] ?? '').replace(/\s+/g,' ').trim() : '';
   const lista = [];
@@ -1005,10 +1025,12 @@ function parsePCT(rows) {
     if (!nome || /^(total|atualiz|fonte|obs)/i.test(nome)) return;
     if (!txt(r, c.mun) && !txt(r, c.ter)) return;
     let pols = txt(r, c.pol) ? txt(r, c.pol).split(/\s*(?:[,;\/+]|\se\s)\s*/).filter(Boolean) : [];
-    extras.forEach(o => { const v = nt(r[o.i]); if (v && v !== '0' && v !== 'nao' && v !== '-' && (v === 'x' || v === 'sim' || num(r[o.i]) > 0)) pols.push(String(o.h).trim()); });
+    extras.forEach(o => { const v = nt(r[o.i]); if (v && v !== '0' && v !== 'nao' && v !== '-' && (v === 'x' || v === 'sim' || num(r[o.i]) > 0)) pols.push(nomePol(o.h)); });
     pols = [...new Set(pols.map(p => p.charAt(0).toUpperCase() + p.slice(1)))];
     lista.push({ nome, mun: txt(r, c.mun), ter: txt(r, c.ter), org: txt(r, c.org), pols,
-      mul: num(r[c.mul]), jov: num(r[c.jov]), fam: c.fam >= 0 ? num(r[c.fam]) : null });
+      mul: num(r[c.mul]), jov: num(r[c.jov]), fam: c.fam >= 0 ? num(r[c.fam]) : null,
+      seg: txt(r, c.seg), quil: num(r[c.quil]), ind: num(r[c.ind]), prev: c.prev >= 0 ? num(r[c.prev]) : null,
+      aTot: num(r[c.aTot]), aCon: num(r[c.aCon]), aAnd: num(r[c.aAnd]), aPrev: num(r[c.aPrev]), aAtr: num(r[c.aAtr]) });
   });
   return lista;
 }
@@ -1035,6 +1057,12 @@ function renderPCT(rows) {
   const paleta = ['#1a5f9e','#2e7d32','#b45309','#6a1b9a','#b4477a','#134f5c','#8a6d1d','#3d5a80'];
   const corPol = {}; pols.forEach(([p], i) => corPol[p] = paleta[i % paleta.length]);
   const multi = all.filter(x => x.pols.length >= 2).length;
+  const atend = all.filter(x => (x.fam || 0) > 0 || (x.aCon || 0) > 0).length;
+  const temPrev = all.some(x => x.prev);
+  const segs = {}; all.forEach(x => { const k = x.seg || 'Não especificado'; segs[k] = segs[k] || { n:0, fam:0 }; segs[k].n++; segs[k].fam += x.fam || 0; });
+  const A = { tot: soma(all,'aTot'), con: soma(all,'aCon'), and: soma(all,'aAnd'), prev: soma(all,'aPrev'), atr: soma(all,'aAtr') };
+  const temAcoes = A.tot > 0;
+  const pA = v => A.tot ? (v / A.tot * 100) : 0;
   // territórios
   const ters = uniq(all.map(x => x.ter)).map(t => {
     const its = all.filter(x => x.ter === t);
@@ -1046,13 +1074,31 @@ function renderPCT(rows) {
     <div class="pct-hero">
       <div class="pct-hero-t">🌿 O PSI nas comunidades tradicionais</div>
       <div class="pct-nums">
-        <div><b>${fN(all.length)}</b><span>comunidades atendidas</span></div>
+        <div><b>${fN(atend)}</b><span>comunidades atendidas<br><small>de ${fN(all.length)} no PSI</small></span></div>
         <div><b>${fN(uniq(all.map(x => x.mun)).length)}</b><span>municípios</span></div>
         <div><b>${fN(uniq(all.map(x => x.ter)).length)}</b><span>territórios</span></div>
-        ${temFam ? `<div><b>${fN(soma(all,'fam'))}</b><span>famílias</span></div>` : ''}
+        ${temFam ? `<div><b>${fN(soma(all,'fam'))}</b><span>famílias atendidas${temPrev ? `<br><small>${(soma(all,'fam')/Math.max(1,soma(all,'prev'))*100).toFixed(0)}% das ${fN(soma(all,'prev'))} previstas</small>` : ''}</span></div>` : ''}
         <div><b>${fN(soma(all,'mul'))}</b><span>mulheres</span></div>
         <div><b>${fN(soma(all,'jov'))}</b><span>jovens</span></div>
       </div>
+    </div>
+
+    <div class="pct-row2">
+      <div class="card">
+        <div class="card-title">Quem são as comunidades</div>
+        <div class="pct-segs">${Object.entries(segs).sort((a,b) => b[1].n - a[1].n).map(([k, v]) => `<div class="pct-seg"><b>${v.n}</b><span>${k}</span><small>${fN(v.fam)} famílias</small></div>`).join('')}</div>
+        ${(soma(all,'quil') || soma(all,'ind')) ? `<div class="pct-int" style="background:#fdf6ec;color:#8a5a12">👥 <b>${fN(soma(all,'quil'))}</b> quilombolas e <b>${fN(soma(all,'ind'))}</b> indígenas entre os beneficiários.</div>` : ''}
+      </div>
+      ${temAcoes ? `<div class="card">
+        <div class="card-title">Ações nas comunidades (${fN(A.tot)})</div>
+        <div class="pct-stack"><span style="width:${pA(A.con)}%;background:#8fd3a8" title="Concluídas"></span><span style="width:${pA(A.and)}%;background:#9cc2e6" title="Em andamento"></span><span style="width:${pA(A.prev)}%;background:#d9dee5" title="Previstas"></span><span style="width:${pA(A.atr)}%;background:#f1a5a5" title="Atrasadas"></span></div>
+        <div class="pct-acs">
+          <div><i style="background:#8fd3a8"></i><b>${fN(A.con)}</b> concluídas <small>${pA(A.con).toFixed(0)}%</small></div>
+          <div><i style="background:#9cc2e6"></i><b>${fN(A.and)}</b> em andamento <small>${pA(A.and).toFixed(0)}%</small></div>
+          <div><i style="background:#d9dee5"></i><b>${fN(A.prev)}</b> previstas <small>${pA(A.prev).toFixed(0)}%</small></div>
+          <div><i style="background:#f1a5a5"></i><b>${fN(A.atr)}</b> atrasadas <small>${pA(A.atr).toFixed(0)}%</small></div>
+        </div>
+      </div>` : ''}
     </div>
 
     <div class="pct-row2">
