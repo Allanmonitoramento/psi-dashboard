@@ -170,6 +170,34 @@ body {
 }
 
 .panel { display: none; }
+.bf-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+.bf-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+.bf-head { display:flex; justify-content:space-between; align-items:center; }
+.bf-cat { font-size:10.5px; font-weight:700; padding:2px 9px; border-radius:10px; }
+.bf-org { font-size:10.5px; font-weight:600; color:var(--muted); }
+.bf-title { font-size:13px; font-weight:600; color:var(--text); line-height:1.35; }
+.bf-cod { font-size:10.5px; color:var(--subtle); margin-top:-4px; }
+.bf-nums { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.bf-nums div { background:#f8fafc; border-radius:8px; padding:6px 8px; text-align:center; }
+.bf-nums span { display:block; font-size:9px; text-transform:uppercase; letter-spacing:.3px; color:var(--muted); line-height:1.2; min-height:2.2em; }
+.bf-nums b { font-size:15px; color:var(--text); }
+.bf-nums .bf-exec { background:#f3f9f4; } .bf-nums .bf-exec b { color:#2b6e31; }
+.bf-barlbl { display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); }
+.bf-barlbl b { color:var(--text); }
+.bf-bar { height:6px; background:#eef1f5; border-radius:3px; overflow:hidden; margin-top:-4px; }
+.bf-bar span { display:block; height:100%; opacity:.75; }
+.bf-anos { display:flex; align-items:flex-end; gap:12px; padding-top:4px; border-top:1px solid var(--border); }
+.bf-ano { text-align:center; }
+.bf-cols { display:flex; align-items:flex-end; gap:3px; height:44px; }
+.bf-cols span { width:12px; border-radius:2px 2px 0 0; min-height:1px; }
+.bf-pa { background:#d5dde7; }
+.bf-ex { opacity:.75; }
+.bf-a { font-size:9.5px; color:var(--muted); margin-top:3px; }
+.bf-st { margin-left:auto; font-size:10.5px; font-weight:600; padding:5px 10px; border-radius:8px; text-align:right; line-height:1.3; }
+.bf-st small { display:block; font-weight:400; font-size:9.5px; opacity:.85; }
+.bf-leg { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-left:auto; }
+.bf-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; }
+.bf-note { font-size:10.5px; color:var(--subtle); margin-top:12px; }
 .pc-meta { margin-top:8px; display:grid; gap:2px; }
 .pc-meta div { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); }
 .pc-meta b { color:var(--text); font-weight:600; }
@@ -440,6 +468,7 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('execorc',this)"><span class="nav-icon">📈</span> Execução orçamentária</button>
   <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Entrega de Cisternas</button>
   <button class="nav-item" onclick="irPara('pap',this)"><span class="nav-icon">👥</span> Perfil PAP</button>
+  <button class="nav-item" onclick="irPara('benef',this)"><span class="nav-icon">🧑‍🌾</span> Beneficiários</button>
 
   <div class="nav-section">Governança</div>
   <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
@@ -491,6 +520,10 @@ body.present .exit-present { display:block; }
 
   <div id="panel-cisternas" class="panel">
     <div class="state-box" id="cisternas-content">Carregando...</div>
+  </div>
+
+  <div id="panel-benef" class="panel">
+    <div class="state-box" id="benef-content">Carregando...</div>
   </div>
 
   <div id="panel-pap" class="panel">
@@ -686,7 +719,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
-  pap:'Perfil PAP', acordos:'Acordos', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários (PMR)', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -704,6 +737,111 @@ function ajustarFrame() {
   try { const h = fr.contentDocument.documentElement.scrollHeight; if (h > 200) fr.style.height = h + 'px'; } catch(e) {}
 }
 setInterval(ajustarFrame, 1000);
+
+// ── BENEFICIÁRIOS (aba PMR: linhas P / P(a) / A por indicador) ──
+let _benef = null, _benefOrg = 'Todos', _benefCat = 'Todos';
+function parsePMR(rows) {
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const tipoDe = v => { const t = nt(v).replace(/\s/g,''); return t === 'p' ? 'P' : (t === 'p(a)' || t === 'pa') ? 'Pa' : t === 'a' ? 'A' : null; };
+  // coluna do tipo = coluna onde mais aparecem P / P(a) / A
+  const cont = {};
+  rows.forEach(r => r.forEach((c, i) => { if (tipoDe(c)) cont[i] = (cont[i]||0) + 1; }));
+  const iT = +Object.keys(cont).sort((a,b) => cont[b]-cont[a])[0];
+  if (isNaN(iT)) return [];
+  // colunas de ano (cabeçalhos com 20xx) e coluna "Fim do projeto"
+  let anos = {}, iFim = null;
+  rows.forEach(r => r.forEach((c, i) => {
+    const t = nt(c);
+    if (i > iT && /fim do projeto/.test(t)) iFim = i;
+    else if (i > iT) { const m = t.match(/20(2[3-9]|3\d)\b(?!.*20\d\d)/); if (m && t.length <= 12) anos[i] = +('20' + m[1]); }
+  }));
+  const num = v => { if (typeof v === 'number') return v; const t = String(v ?? '').replace(/\./g,'').replace(',','.').replace(/[^\d.\-]/g,''); const n = parseFloat(t); return isNaN(n) ? null : n; };
+  const out = []; let cur = null;
+  const txt = (r, i) => String(r[i] ?? '').replace(/\s+/g,' ').trim();
+  rows.forEach(r => {
+    const tp = tipoDe(r[iT]);
+    if (!tp) { cur = null; return; }
+    const novoTexto = cur && cur.desc && txt(r, iT - 3) && txt(r, iT - 3) !== cur.desc;
+    if (tp === 'P' || !cur || cur[tp] || novoTexto) {
+      cur = { cod:'', desc:'', unid:'', org:'', P:null, Pa:null, A:null };
+      out.push(cur);
+    }
+    for (let i = 0; i < iT; i++) {
+      const t = txt(r, i); if (!t) continue;
+      if (i === iT - 1 && !cur.org) cur.org = t;
+      else if (i === iT - 2 && !cur.unid) cur.unid = t;
+      else if (i === iT - 3 && !cur.desc) cur.desc = t;
+      else if (i <= iT - 4 && !cur.cod) cur.cod = t;
+    }
+    const porAno = {}; Object.entries(anos).forEach(([i, a]) => { const n = num(r[i]); if (n !== null) porAno[a] = n; });
+    cur[tp] = { porAno, fim: iFim !== null ? num(r[iFim]) : null };
+  });
+  const catDe = x => {
+    const t = nt(x.desc + ' ' + x.unid);
+    if (/tradicion|quilombol|indigen|\bpct\b/.test(t)) return 'PCT';
+    if (/jove/.test(t)) return 'Jovens';
+    if (/mulher/.test(t)) return 'Mulheres';
+    if (/famil/.test(t)) return 'Famílias';
+    if (/pessoa|produtor|agricult|tecnic|benefici|participant/.test(t)) return 'Pessoas';
+    return null;
+  };
+  return out.filter(x => x.desc && (x.A || x.Pa)).map(x => {
+    const ate = (o, lim) => o ? Object.entries(o.porAno).filter(([a]) => +a <= lim).reduce((s,[,v]) => s + v, 0) : null;
+    const meta = x.P ? (x.P.fim ?? Object.values(x.P.porAno).reduce((s,v)=>s+v,0)) : (x.Pa ? (x.Pa.fim ?? null) : null);
+    return { ...x, cat: catDe(x), meta, plan26: ate(x.Pa, 2026), exec26: ate(x.A, 2026),
+             serie: [2024,2025,2026].map(a => ({ a, pa: x.Pa ? (x.Pa.porAno[a] ?? null) : null, ex: x.A ? (x.A.porAno[a] ?? null) : null })) };
+  }).filter(x => x.cat);
+}
+function filtrarBenef(campo, v) { if (campo === 'org') _benefOrg = v; else _benefCat = v; renderBenef(); }
+function renderBenef(rows) {
+  const box = document.getElementById('benef-content'); if (!box) return;
+  if (rows !== undefined) {
+    if (!rows || !rows.length) { box.outerHTML = '<div id="benef-content" class="state-box error">Aba PMR não encontrada.<br><small>Verifique se ela está na planilha PSI_Monitoramento_Semanal.</small></div>'; return; }
+    _benef = parsePMR(rows);
+  }
+  if (!_benef || !_benef.length) { box.innerHTML = 'Nenhum indicador de beneficiários encontrado na aba PMR.'; return; }
+  const fN = v => (v === null || v === undefined) ? '—' : Math.round(v).toLocaleString('pt-BR');
+  const fP = v => (v === null || !isFinite(v)) ? '—' : (v*100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}) + '%';
+  const orgs = ['Todos', ...new Set(_benef.map(x => x.org).filter(Boolean))];
+  const cats = ['Todos', ...['Famílias','Mulheres','Jovens','PCT','Pessoas'].filter(c => _benef.some(x => x.cat === c))];
+  const lista = _benef.filter(x => (_benefOrg === 'Todos' || x.org === _benefOrg) && (_benefCat === 'Todos' || x.cat === _benefCat));
+  const corCat = { 'Famílias':'#1a5f9e', 'Mulheres':'#b4477a', 'Jovens':'#2e7d32', 'PCT':'#b45309', 'Pessoas':'#5a6b7c' };
+  const cards = lista.map(x => {
+    const pMeta = x.meta ? (x.exec26 || 0) / x.meta : null;
+    const pPlan = x.plan26 ? (x.exec26 || 0) / x.plan26 : null;
+    const maxS = Math.max(1, ...x.serie.flatMap(s => [s.pa||0, s.ex||0]));
+    const st = pPlan === null ? ['—','#8a99a8','#eef1f5'] : pPlan >= 1 ? ['Acima do planejado','#2b7a4b','#e9f6ee'] : pPlan >= 0.8 ? ['Próximo do planejado','#a87412','#fdf4e0'] : ['Abaixo do planejado','#b5443f','#fdecec'];
+    return `<div class="bf-card">
+      <div class="bf-head">
+        <span class="bf-cat" style="color:${corCat[x.cat]};background:${corCat[x.cat]}14">${x.cat}</span>
+        <span class="bf-org">${x.org || ''}</span>
+      </div>
+      <div class="bf-title">${x.desc}</div>
+      <div class="bf-cod">${x.cod}${x.unid ? ' · ' + x.unid : ''}</div>
+      <div class="bf-nums">
+        <div><span>Meta do projeto</span><b>${fN(x.meta)}</b></div>
+        <div><span>Planejado até 2026</span><b>${fN(x.plan26)}</b></div>
+        <div class="bf-exec"><span>Executado até 2026</span><b>${fN(x.exec26)}</b></div>
+      </div>
+      <div class="bf-barlbl"><span>Avanço sobre a meta do projeto</span><b>${fP(pMeta)}</b></div>
+      <div class="bf-bar"><span style="width:${pMeta !== null ? Math.min(pMeta*100,100).toFixed(0) : 0}%;background:${corCat[x.cat]}"></span></div>
+      <div class="bf-anos">${x.serie.map(s => `<div class="bf-ano">
+          <div class="bf-cols"><span class="bf-pa" style="height:${((s.pa||0)/maxS*100).toFixed(0)}%" title="Planejado ${s.a}: ${fN(s.pa)}"></span><span class="bf-ex" style="height:${((s.ex||0)/maxS*100).toFixed(0)}%;background:${corCat[x.cat]}" title="Executado ${s.a}: ${fN(s.ex)}"></span></div>
+          <div class="bf-a">${s.a}</div></div>`).join('')}
+        <div class="bf-st" style="color:${st[1]};background:${st[2]}">${st[0]}<small>${pPlan !== null ? fP(pPlan) + ' do planejado' : ''}</small></div>
+      </div>
+    </div>`;
+  }).join('');
+  const sel = (arr, atual, campo, rot) => `<span><label>${rot}:</label><select class="acord-sel" onchange="filtrarBenef('${campo}', this.value)">${arr.map(o => `<option value="${o}" ${o===atual?'selected':''}>${o === 'Todos' ? 'Todos' : o}</option>`).join('')}</select></span>`;
+  box.outerHTML = `<div id="benef-content">
+    <div class="card" style="margin-bottom:14px">
+      <div class="acord-fbar">${sel(orgs, _benefOrg, 'org', 'Órgão')}${sel(cats, _benefCat, 'cat', 'Público')}
+        <span class="bf-leg"><i class="bf-pa"></i> Planejado no ano P(a) <i style="background:#7a8899"></i> Executado no ano A</span></div>
+    </div>
+    <div class="bf-grid">${cards || '<div class="state-box">Nenhum indicador para este filtro.</div>'}</div>
+    <div class="bf-note">Fonte: aba PMR (PSI_Monitoramento_Semanal). Meta do projeto = linha P (fim do projeto) · Planejado = soma de P(a) até 2026 · Executado = soma de A até 2026 (2023/2024 contado como 2024).</div>
+  </div>`;
+}
 
 // ── MODO APRESENTAÇÃO ──
 function modoApresentacao() {
@@ -2293,6 +2431,7 @@ async function carregarTudo() {
       renderPAP(
         findKey(dados, 'Perfil PAP', 'PERFIL PAP', 'perfil_pap', 'PERFIL_PAP')
       );
+      try { renderBenef(findKey(dados, 'PMR', 'pmr')); } catch (e) { console.error('[PMR]', e); }
       _dadosPSI = dados;
     } else {
       console.error('[PSI-API] Falha planilha principal:', rPSI.reason);
