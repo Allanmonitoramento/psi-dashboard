@@ -217,7 +217,7 @@ body {
 .bc-comp small { display:block; color:var(--subtle); font-size:10px; }
 .page-upd { font-size:11.5px; color:#2c6e5a; margin-top:4px; }
 .page-upd span { color:var(--subtle); font-size:10.5px; }
-.pct-hero { background:linear-gradient(135deg,#f3f9f4 0%,#fdf6ec 100%); border:1px solid #e3ede4; border-radius:14px; padding:20px 24px; margin-bottom:14px; }
+.pct-hero { background:#f6faf7; border:1px solid #e3ede4; border-radius:14px; padding:20px 24px; margin-bottom:14px; }
 .pct-hero-t { font-size:13px; font-weight:700; color:#2c6e5a; margin-bottom:12px; }
 .pct-nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; }
 .pct-nums div { background:#ffffffcc; border-radius:10px; padding:12px 14px; }
@@ -225,7 +225,7 @@ body {
 .pct-nums span { font-size:11px; color:var(--muted); }
 .pct-row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
 @media (max-width:1000px){ .pct-row2 { grid-template-columns:1fr; } }
-.pct-pol { display:grid; grid-template-columns:150px 1fr 34px 34px; align-items:center; gap:10px; padding:6px 0; cursor:pointer; font-size:12px; }
+.pct-pol { display:grid; grid-template-columns:170px 1fr 34px; align-items:center; gap:10px; padding:6px 0; cursor:pointer; font-size:12px; }
 .pct-pol:hover .pct-pol-n { text-decoration:underline; }
 .pct-pol-bar { height:10px; background:#eef1f5; border-radius:5px; overflow:hidden; }
 .pct-pol-bar span { display:block; height:100%; opacity:.7; border-radius:5px; }
@@ -237,6 +237,20 @@ body {
 .pct-ter-h { display:flex; justify-content:space-between; font-size:12.5px; font-weight:600; color:#134f5c; }
 .pct-ter-h b { font-size:18px; color:var(--text); }
 .pct-ter-s { font-size:10.5px; color:var(--muted); margin:2px 0 6px; }
+.pct-nums i { font-style:normal; font-size:18px; display:block; margin-bottom:4px; }
+.pct-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.pct-tile { background:#f6faf7; border:1px solid #e3ede4; border-radius:10px; padding:12px; text-align:center; }
+.pct-tile b { display:block; font-size:26px; color:#2c6e5a; line-height:1.1; }
+.pct-tile span { display:block; font-size:11.5px; font-weight:600; color:var(--text); margin-top:4px; line-height:1.25; }
+.pct-tile small { font-size:10px; color:var(--subtle); }
+.comp-btn { font-size:13px; font-weight:600; color:#1a5f9e; background:none; border:none; cursor:pointer; padding:2px 0; font-family:inherit; }
+.comp-btn:hover { text-decoration:underline; }
+.pct-segline { margin-top:10px; font-size:12px; color:#5a6b70; }
+.pct-pol-bar span { background:#7fb59a !important; }
+.pct-foot { margin-top:10px; font-size:11.5px; color:var(--muted); }
+.pct-acbig b { font-size:30px; color:#2b7a4b; margin-right:8px; }
+.pct-acbig span { font-size:12px; color:var(--muted); }
+.pct-listbtn { font-size:13px; }
 .pct-segs { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
 .pct-seg { background:#f8fafc; border-radius:10px; padding:10px 12px; }
 .pct-seg b { display:block; font-size:24px; color:#134f5c; line-height:1.1; }
@@ -244,7 +258,7 @@ body {
 .pct-seg small { font-size:10.5px; color:var(--muted); }
 .pct-stack { display:flex; height:14px; border-radius:7px; overflow:hidden; background:#eef1f5; margin:4px 0 12px; }
 .pct-stack span { display:block; height:100%; }
-.pct-acs { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:12px; color:#4a5560; }
+.pct-acs { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:#4a5560; }
 .pct-acs i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; }
 .pct-acs b { color:var(--text); } .pct-acs small { color:var(--muted); margin-left:4px; }
 .pct-nums small { color:var(--subtle); font-size:10px; }
@@ -1034,7 +1048,8 @@ function parsePCT(rows) {
   });
   return lista;
 }
-function filtrarPCT(k, v) { _pctF[k] = v; renderPCT(); }
+let _pctAberta = false;
+function filtrarPCT(k, v) { _pctF[k] = v; _pctAberta = true; renderPCT(); }
 function renderPCT(rows) {
   const box = document.getElementById('pct-content'); if (!box) return;
   if (rows !== undefined) {
@@ -1070,69 +1085,54 @@ function renderPCT(rows) {
   }).sort((a,b) => b.n - a.n);
   const chip = p => `<span class="pct-chip" style="color:${corPol[p] || '#5a6b7c'};background:${(corPol[p] || '#5a6b7c')}14;border-color:${(corPol[p] || '#5a6b7c')}33">${p}</span>`;
   const sel = (k, arr, rot, todos) => `<span><label>${rot}:</label><select class="acord-sel" onchange="filtrarPCT('${k}', this.value)">${[todos, ...arr].map(o => `<option ${o === f[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></span>`;
+  const segTxt = Object.entries(segs).filter(([k]) => !/especific/i.test(k)).sort((a,b) => b[1].n - a[1].n).map(([k,v]) => `${v.n} ${k.toLowerCase()}`).join(' · ');
   box.outerHTML = `<div id="pct-content">
     <div class="pct-hero">
-      <div class="pct-hero-t">🌿 O PSI nas comunidades tradicionais</div>
       <div class="pct-nums">
-        <div><b>${fN(atend)}</b><span>comunidades atendidas<br><small>de ${fN(all.length)} no PSI</small></span></div>
-        <div><b>${fN(uniq(all.map(x => x.mun)).length)}</b><span>municípios</span></div>
-        <div><b>${fN(uniq(all.map(x => x.ter)).length)}</b><span>territórios</span></div>
-        ${temFam ? `<div><b>${fN(soma(all,'fam'))}</b><span>famílias atendidas${temPrev ? `<br><small>${(soma(all,'fam')/Math.max(1,soma(all,'prev'))*100).toFixed(0)}% das ${fN(soma(all,'prev'))} previstas</small>` : ''}</span></div>` : ''}
-        <div><b>${fN(soma(all,'mul'))}</b><span>mulheres</span></div>
-        <div><b>${fN(soma(all,'jov'))}</b><span>jovens</span></div>
+        <div><i>🌿</i><b>${fN(atend)}</b><span>comunidades atendidas</span></div>
+        <div><i>🏠</i><b>${fN(soma(all,'fam'))}</b><span>famílias${temPrev ? ` · ${(soma(all,'fam')/Math.max(1,soma(all,'prev'))*100).toFixed(0)}% das previstas` : ''}</span></div>
+        <div><i>👩</i><b>${fN(soma(all,'mul'))}</b><span>mulheres</span></div>
+        <div><i>🧑</i><b>${fN(soma(all,'jov'))}</b><span>jovens</span></div>
+        <div><i>📍</i><b>${fN(uniq(all.map(x => x.mun)).length)}</b><span>municípios</span></div>
+        <div><i>🗺️</i><b>${fN(uniq(all.map(x => x.ter)).length)}</b><span>territórios</span></div>
       </div>
+      ${segTxt ? `<div class="pct-segline">${segTxt}</div>` : ''}
     </div>
 
     <div class="pct-row2">
       <div class="card">
-        <div class="card-title">Quem são as comunidades</div>
-        <div class="pct-segs">${Object.entries(segs).sort((a,b) => b[1].n - a[1].n).map(([k, v]) => `<div class="pct-seg"><b>${v.n}</b><span>${k}</span><small>${fN(v.fam)} famílias</small></div>`).join('')}</div>
-        ${(soma(all,'quil') || soma(all,'ind')) ? `<div class="pct-int" style="background:#fdf6ec;color:#8a5a12">👥 <b>${fN(soma(all,'quil'))}</b> quilombolas e <b>${fN(soma(all,'ind'))}</b> indígenas entre os beneficiários.</div>` : ''}
+        <div class="card-title">Políticas nas comunidades</div>
+        <div class="pct-tiles">${pols.map(([p, n]) => `<div class="pct-tile"><b>${n}</b><span>${p}</span><small>comunidades</small></div>`).join('') || '<div class="pct-empty">Sem colunas de política identificadas.</div>'}</div>
+        <div class="pct-foot">${multi} comunidades recebem duas ou mais políticas</div>
       </div>
       ${temAcoes ? `<div class="card">
-        <div class="card-title">Ações nas comunidades (${fN(A.tot)})</div>
-        <div class="pct-stack"><span style="width:${pA(A.con)}%;background:#8fd3a8" title="Concluídas"></span><span style="width:${pA(A.and)}%;background:#9cc2e6" title="Em andamento"></span><span style="width:${pA(A.prev)}%;background:#d9dee5" title="Previstas"></span><span style="width:${pA(A.atr)}%;background:#f1a5a5" title="Atrasadas"></span></div>
+        <div class="card-title">Ações</div>
+        <div class="pct-acbig"><b>${fN(A.con)}</b><span>de ${fN(A.tot)} concluídas · ${pA(A.con).toFixed(0)}%</span></div>
+        <div class="pct-stack"><span style="width:${pA(A.con)}%;background:#8fd3a8"></span><span style="width:${pA(A.and)}%;background:#b7d3ee"></span><span style="width:${pA(A.prev)}%;background:#e3e7ec"></span><span style="width:${pA(A.atr)}%;background:#f1a5a5"></span></div>
         <div class="pct-acs">
-          <div><i style="background:#8fd3a8"></i><b>${fN(A.con)}</b> concluídas <small>${pA(A.con).toFixed(0)}%</small></div>
-          <div><i style="background:#9cc2e6"></i><b>${fN(A.and)}</b> em andamento <small>${pA(A.and).toFixed(0)}%</small></div>
-          <div><i style="background:#d9dee5"></i><b>${fN(A.prev)}</b> previstas <small>${pA(A.prev).toFixed(0)}%</small></div>
-          <div><i style="background:#f1a5a5"></i><b>${fN(A.atr)}</b> atrasadas <small>${pA(A.atr).toFixed(0)}%</small></div>
+          <span><i style="background:#8fd3a8"></i>Concluídas ${fN(A.con)}</span>
+          <span><i style="background:#b7d3ee"></i>Em andamento ${fN(A.and)}</span>
+          <span><i style="background:#e3e7ec"></i>Previstas ${fN(A.prev)}</span>
+          ${A.atr ? `<span><i style="background:#f1a5a5"></i>Atrasadas ${fN(A.atr)}</span>` : ''}
         </div>
       </div>` : ''}
     </div>
 
-    <div class="pct-row2">
-      <div class="card">
-        <div class="card-title">Políticas que chegam às comunidades</div>
-        ${pols.map(([p, n]) => `<div class="pct-pol" onclick="filtrarPCT('pol','${p.replace(/'/g,"\\'")}')" title="Filtrar a lista por esta política">
-          <span class="pct-pol-n">${p}</span>
-          <div class="pct-pol-bar"><span style="width:${(n/maxP*100).toFixed(0)}%;background:${corPol[p]}"></span></div>
-          <b>${n}</b><small>${(n/all.length*100).toFixed(0)}%</small></div>`).join('') || '<div class="pct-empty">Sem coluna de política identificada.</div>'}
-        <div class="pct-int">🔗 <b>${multi}</b> comunidade${multi === 1 ? '' : 's'} (${(multi/all.length*100).toFixed(0)}%) recebe${multi === 1 ? '' : 'm'} <b>duas ou mais políticas</b> ao mesmo tempo.</div>
-      </div>
-      <div class="card">
-        <div class="card-title">Por território</div>
-        <div class="pct-ters">${ters.map(t => `<div class="pct-ter" onclick="filtrarPCT('terr','${t.t.replace(/'/g,"\\'")}')">
-          <div class="pct-ter-h"><span>${t.t || 'Sem território'}</span><b>${t.n}</b></div>
-          <div class="pct-ter-s">${t.mun} município${t.mun === 1 ? '' : 's'} · ${fN(t.mul)} mulheres · ${fN(t.jov)} jovens</div>
-          <div class="pct-ter-c">${t.pols.map(chip).join('')}</div>
-        </div>`).join('')}</div>
-      </div>
-    </div>
-
     <div class="card">
-      <div class="acord-fbar" style="margin-bottom:12px">
-        ${sel('terr', uniq(all.map(x => x.ter)).sort(), 'Território', 'Todos')}
-        ${sel('mun', uniq(all.map(x => x.mun)).sort(), 'Município', 'Todos')}
-        ${sel('pol', pols.map(p => p[0]), 'Política', 'Todas')}
-        <span><input class="acord-sel" placeholder="Buscar comunidade…" value="${f.q}" onchange="filtrarPCT('q', this.value)"></span>
-        ${(f.terr !== 'Todos' || f.mun !== 'Todos' || f.pol !== 'Todas' || f.q) ? `<button class="btn-clear" onclick="_pctF={terr:'Todos',mun:'Todos',pol:'Todas',q:''};renderPCT()">Limpar filtros</button>` : ''}
-        <span style="margin-left:auto;font-size:11px;color:var(--muted)">${lista.length} de ${all.length} comunidades</span>
+      <button class="comp-btn pct-listbtn" onclick="const e=document.getElementById('pct-lista');e.hidden=!e.hidden;this.textContent=(e.hidden?'▸ Ver':'▾ Ocultar')+' lista de comunidades (${all.length})'">${_pctAberta ? '▾ Ocultar' : '▸ Ver'} lista de comunidades (${all.length})</button>
+      <div id="pct-lista" ${_pctAberta ? '' : 'hidden'}>
+        <div class="acord-fbar" style="margin:12px 0">
+          ${sel('terr', uniq(all.map(x => x.ter)).sort(), 'Território', 'Todos')}
+          ${sel('mun', uniq(all.map(x => x.mun)).sort(), 'Município', 'Todos')}
+          ${sel('pol', pols.map(p => p[0]), 'Política', 'Todas')}
+          <span><input class="acord-sel" placeholder="Buscar comunidade…" value="${f.q}" onchange="filtrarPCT('q', this.value)"></span>
+          <span style="margin-left:auto;font-size:11px;color:var(--muted)">${lista.length} de ${all.length}</span>
+        </div>
+        <div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th>Comunidade</th><th>Município</th><th>Território</th><th>Políticas</th><th style="text-align:right">Famílias</th><th style="text-align:right">Mulheres</th><th style="text-align:right">Jovens</th></tr></thead>
+          <tbody>${lista.map(x => `<tr><td style="font-weight:600">${x.nome}</td><td>${x.mun}</td><td>${x.ter}</td><td style="color:var(--muted);font-size:11px">${x.pols.join(', ') || '—'}</td><td style="text-align:right">${fN(x.fam)}</td><td style="text-align:right">${fN(x.mul)}</td><td style="text-align:right">${fN(x.jov)}</td></tr>`).join('')}</tbody>
+        </table></div>
       </div>
-      <div style="overflow-x:auto"><table class="tbl">
-        <thead><tr><th>Comunidade</th><th>Município</th><th>Território</th><th>Políticas recebidas</th>${temFam ? '<th style="text-align:right">Famílias</th>' : ''}<th style="text-align:right">Mulheres</th><th style="text-align:right">Jovens</th></tr></thead>
-        <tbody>${lista.map(x => `<tr><td style="font-weight:600">${x.nome}</td><td>${x.mun}</td><td>${x.ter}</td><td>${x.pols.map(chip).join(' ') || '—'}</td>${temFam ? `<td style="text-align:right">${fN(x.fam)}</td>` : ''}<td style="text-align:right">${fN(x.mul)}</td><td style="text-align:right">${fN(x.jov)}</td></tr>`).join('')}</tbody>
-      </table></div>
     </div>
   </div>`;
 }
