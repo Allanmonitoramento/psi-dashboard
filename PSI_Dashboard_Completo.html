@@ -215,6 +215,30 @@ body {
 .bc-comp { font-size:11px; border-top:1px solid var(--border); padding-top:6px; }
 .bc-comp div { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1px dashed #eef1f5; }
 .bc-comp small { display:block; color:var(--subtle); font-size:10px; }
+.page-upd { font-size:11.5px; color:#2c6e5a; margin-top:4px; }
+.page-upd span { color:var(--subtle); font-size:10.5px; }
+.pct-hero { background:linear-gradient(135deg,#f3f9f4 0%,#fdf6ec 100%); border:1px solid #e3ede4; border-radius:14px; padding:20px 24px; margin-bottom:14px; }
+.pct-hero-t { font-size:13px; font-weight:700; color:#2c6e5a; margin-bottom:12px; }
+.pct-nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; }
+.pct-nums div { background:#ffffffcc; border-radius:10px; padding:12px 14px; }
+.pct-nums b { display:block; font-size:28px; font-weight:700; color:#134f5c; line-height:1.1; }
+.pct-nums span { font-size:11px; color:var(--muted); }
+.pct-row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+@media (max-width:1000px){ .pct-row2 { grid-template-columns:1fr; } }
+.pct-pol { display:grid; grid-template-columns:150px 1fr 34px 34px; align-items:center; gap:10px; padding:6px 0; cursor:pointer; font-size:12px; }
+.pct-pol:hover .pct-pol-n { text-decoration:underline; }
+.pct-pol-bar { height:10px; background:#eef1f5; border-radius:5px; overflow:hidden; }
+.pct-pol-bar span { display:block; height:100%; opacity:.7; border-radius:5px; }
+.pct-pol b { text-align:right; } .pct-pol small { color:var(--muted); text-align:right; }
+.pct-int { margin-top:12px; font-size:12px; color:#2c6e5a; background:#f3f9f4; border-radius:8px; padding:8px 12px; }
+.pct-ters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+.pct-ter { border:1px solid var(--border); border-radius:10px; padding:10px 12px; cursor:pointer; }
+.pct-ter:hover { border-color:#b9d3c6; background:#fafcfb; }
+.pct-ter-h { display:flex; justify-content:space-between; font-size:12.5px; font-weight:600; color:#134f5c; }
+.pct-ter-h b { font-size:18px; color:var(--text); }
+.pct-ter-s { font-size:10.5px; color:var(--muted); margin:2px 0 6px; }
+.pct-chip { display:inline-block; font-size:10px; font-weight:600; padding:1px 7px; border-radius:9px; border:1px solid; margin:0 3px 3px 0; white-space:nowrap; }
+.pct-empty { font-size:12px; color:var(--muted); }
 .bf-note { font-size:10.5px; color:var(--subtle); margin-top:12px; }
 .pc-meta { margin-top:8px; display:grid; gap:2px; }
 .pc-meta div { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); }
@@ -487,6 +511,7 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Entrega de Cisternas</button>
   <button class="nav-item" onclick="irPara('pap',this)"><span class="nav-icon">👥</span> Perfil PAP</button>
   <button class="nav-item" onclick="irPara('benef',this)"><span class="nav-icon">🧑‍🌾</span> Beneficiários</button>
+  <button class="nav-item" onclick="irPara('pct',this)"><span class="nav-icon">🌿</span> Comunidades Tradicionais</button>
 
   <div class="nav-section">Governança</div>
   <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
@@ -503,6 +528,7 @@ body.present .exit-present { display:block; }
       <img class="present-logo" src="logo-psi.png" alt="PSI">
       <div class="page-title" id="page-title">Visão Geral</div>
       <div class="page-sub">BR-L1542 · Piauí Sustentável e Inclusivo · Execução, indicadores e acordos BID/FIDA</div>
+      <div class="page-upd" id="page-upd"></div>
     </div>
     <div class="header-actions">
       <span class="pill pill-blue">Monitoramento &amp; Avaliação</span>
@@ -538,6 +564,10 @@ body.present .exit-present { display:block; }
 
   <div id="panel-cisternas" class="panel">
     <div class="state-box" id="cisternas-content">Carregando...</div>
+  </div>
+
+  <div id="panel-pct" class="panel">
+    <div class="state-box" id="pct-content">Carregando...</div>
   </div>
 
   <div id="panel-benef" class="panel">
@@ -737,7 +767,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', acordos:'Acordos', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -745,6 +775,7 @@ function irPara(id, btn) {
   document.getElementById('panel-'+id).classList.add('active');
   if (btn) btn.classList.add('active');
   document.getElementById('page-title').textContent = TITLES[id] || id;
+  mostrarAtualizacao(id);
   if (id === 'execorc') {
     const fr = document.getElementById('exec-frame');
     if (!fr.src) fr.src = fr.dataset.src + '?v=' + Date.now();
@@ -905,6 +936,158 @@ function renderBenefConsol() {
   box.outerHTML = `<div id="benef-content">
     <div class="bc-grid">${blocos}</div>
     <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P).</div>
+  </div>`;
+}
+
+// ── DATAS DE ATUALIZAÇÃO (procura rótulo "atualiz…" ou a última data no final de cada aba) ──
+const _datasAba = {};
+const ABA_DO_PAINEL = { ind:'INDICADORES', prod:'PMR', benef:'PMR', aquis:'AQUISIÇÕES', cisternas:'ENTREGA DE CISTERNAS', pap:'PERFIL PAP', pct:'PCT', visao:'FINANCEIRO' };
+function dataDaAba(rows) {
+  if (!rows || !rows.length) return null;
+  const fmt = v => {
+    if (v instanceof Date) return v.toLocaleDateString('pt-BR');
+    const t = String(v ?? '').trim();
+    let m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3].length === 2 ? '20' + m[3] : m[3]}`;
+    m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    return null;
+  };
+  // 1) célula com "atualiz" → data na mesma célula, ao lado ou abaixo
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i] || [];
+    for (let j = 0; j < r.length; j++) {
+      if (/atualiz/i.test(String(r[j] ?? ''))) {
+        const cand = [r[j], r[j+1], r[j+2], (rows[i+1]||[])[j], (rows[i+1]||[])[j+1]];
+        for (const c of cand) { const d = fmt(c); if (d) return d; }
+      }
+    }
+  }
+  // 2) última data encontrada nas 8 últimas linhas
+  for (let i = rows.length - 1; i >= Math.max(0, rows.length - 8); i--) {
+    const r = rows[i] || [];
+    for (let j = r.length - 1; j >= 0; j--) { const d = fmt(r[j]); if (d) return d; }
+  }
+  return null;
+}
+function registrarDatas(dados) {
+  if (!dados) return;
+  const nt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_\s]+/g,' ').trim();
+  Object.keys(dados).forEach(k => { const d = dataDaAba(dados[k]); if (d) _datasAba[nt(k)] = d; });
+}
+function mostrarAtualizacao(id) {
+  const el = document.getElementById('page-upd'); if (!el) return;
+  const nt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_\s]+/g,' ').trim();
+  const aba = ABA_DO_PAINEL[id];
+  const d = aba ? _datasAba[nt(aba)] : null;
+  el.innerHTML = d ? `🗓️ Informações atualizadas em <b>${d}</b> <span>(aba ${aba} da planilha)</span>` : '';
+}
+
+// ── COMUNIDADES TRADICIONAIS (aba PCT) ──
+let _pct = null, _pctF = { terr:'Todos', mun:'Todos', pol:'Todas', q:'' };
+function parsePCT(rows) {
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const hi = rows.findIndex(r => r.some(c => /comunidad/.test(nt(c))) && r.some(c => /munic|territ/.test(nt(c))));
+  if (hi < 0) return null;
+  const H = rows[hi].map(nt);
+  const col = re => H.findIndex(h => re.test(h));
+  const c = {
+    com: col(/comunidad/), mun: col(/munic/), ter: col(/territ/),
+    pol: col(/politic|acao|acoes|beneficio|programa|intervenc/),
+    mul: col(/mulher/), jov: col(/jove/), fam: col(/famil/), org: col(/orgao|responsav|secretaria/)
+  };
+  const usados = new Set(Object.values(c).filter(i => i >= 0));
+  // colunas extras marcadas com X/sim/número viram "políticas"
+  const extras = H.map((h, i) => ({ h: rows[hi][i], i })).filter(o => o.h && !usados.has(o.i) && !/^(n|no|n°|nº|#|item|obs|observ|lat|long|uf|codigo|cod)/.test(nt(o.h)));
+  const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/\./g,'').replace(',','.').replace(/[^\d.]/g,'')); return isNaN(n) ? 0 : n; };
+  const txt = (r, i) => i >= 0 ? String(r[i] ?? '').replace(/\s+/g,' ').trim() : '';
+  const lista = [];
+  rows.slice(hi + 1).forEach(r => {
+    const nome = txt(r, c.com);
+    if (!nome || /^(total|atualiz|fonte|obs)/i.test(nome)) return;
+    if (!txt(r, c.mun) && !txt(r, c.ter)) return;
+    let pols = txt(r, c.pol) ? txt(r, c.pol).split(/\s*(?:[,;\/+]|\se\s)\s*/).filter(Boolean) : [];
+    extras.forEach(o => { const v = nt(r[o.i]); if (v && v !== '0' && v !== 'nao' && v !== '-' && (v === 'x' || v === 'sim' || num(r[o.i]) > 0)) pols.push(String(o.h).trim()); });
+    pols = [...new Set(pols.map(p => p.charAt(0).toUpperCase() + p.slice(1)))];
+    lista.push({ nome, mun: txt(r, c.mun), ter: txt(r, c.ter), org: txt(r, c.org), pols,
+      mul: num(r[c.mul]), jov: num(r[c.jov]), fam: c.fam >= 0 ? num(r[c.fam]) : null });
+  });
+  return lista;
+}
+function filtrarPCT(k, v) { _pctF[k] = v; renderPCT(); }
+function renderPCT(rows) {
+  const box = document.getElementById('pct-content'); if (!box) return;
+  if (rows !== undefined) {
+    _pct = rows && rows.length ? parsePCT(rows) : null;
+    if (!_pct) { box.outerHTML = '<div id="pct-content" class="state-box error">Não encontrei a aba PCT ou o cabeçalho com "Comunidade" e "Município/Território".<br><small>Confira se a aba se chama PCT e se tem uma linha de cabeçalho.</small></div>'; return; }
+  }
+  if (!_pct || !_pct.length) { box.innerHTML = 'Nenhuma comunidade na aba PCT.'; return; }
+  const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
+  const all = _pct;
+  const f = _pctF;
+  const lista = all.filter(x => (f.terr === 'Todos' || x.ter === f.terr) && (f.mun === 'Todos' || x.mun === f.mun)
+    && (f.pol === 'Todas' || x.pols.includes(f.pol)) && (!f.q || x.nome.toLowerCase().includes(f.q.toLowerCase())));
+  const uniq = arr => [...new Set(arr.filter(Boolean))];
+  const soma = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
+  const temFam = all.some(x => x.fam);
+  // políticas
+  const polCount = {}; all.forEach(x => x.pols.forEach(p => polCount[p] = (polCount[p] || 0) + 1));
+  const pols = Object.entries(polCount).sort((a,b) => b[1] - a[1]);
+  const maxP = Math.max(1, ...pols.map(p => p[1]));
+  const paleta = ['#1a5f9e','#2e7d32','#b45309','#6a1b9a','#b4477a','#134f5c','#8a6d1d','#3d5a80'];
+  const corPol = {}; pols.forEach(([p], i) => corPol[p] = paleta[i % paleta.length]);
+  const multi = all.filter(x => x.pols.length >= 2).length;
+  // territórios
+  const ters = uniq(all.map(x => x.ter)).map(t => {
+    const its = all.filter(x => x.ter === t);
+    return { t, n: its.length, mun: uniq(its.map(x => x.mun)).length, mul: soma(its,'mul'), jov: soma(its,'jov'), pols: uniq(its.flatMap(x => x.pols)) };
+  }).sort((a,b) => b.n - a.n);
+  const chip = p => `<span class="pct-chip" style="color:${corPol[p] || '#5a6b7c'};background:${(corPol[p] || '#5a6b7c')}14;border-color:${(corPol[p] || '#5a6b7c')}33">${p}</span>`;
+  const sel = (k, arr, rot, todos) => `<span><label>${rot}:</label><select class="acord-sel" onchange="filtrarPCT('${k}', this.value)">${[todos, ...arr].map(o => `<option ${o === f[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></span>`;
+  box.outerHTML = `<div id="pct-content">
+    <div class="pct-hero">
+      <div class="pct-hero-t">🌿 O PSI nas comunidades tradicionais</div>
+      <div class="pct-nums">
+        <div><b>${fN(all.length)}</b><span>comunidades atendidas</span></div>
+        <div><b>${fN(uniq(all.map(x => x.mun)).length)}</b><span>municípios</span></div>
+        <div><b>${fN(uniq(all.map(x => x.ter)).length)}</b><span>territórios</span></div>
+        ${temFam ? `<div><b>${fN(soma(all,'fam'))}</b><span>famílias</span></div>` : ''}
+        <div><b>${fN(soma(all,'mul'))}</b><span>mulheres</span></div>
+        <div><b>${fN(soma(all,'jov'))}</b><span>jovens</span></div>
+      </div>
+    </div>
+
+    <div class="pct-row2">
+      <div class="card">
+        <div class="card-title">Políticas que chegam às comunidades</div>
+        ${pols.map(([p, n]) => `<div class="pct-pol" onclick="filtrarPCT('pol','${p.replace(/'/g,"\\'")}')" title="Filtrar a lista por esta política">
+          <span class="pct-pol-n">${p}</span>
+          <div class="pct-pol-bar"><span style="width:${(n/maxP*100).toFixed(0)}%;background:${corPol[p]}"></span></div>
+          <b>${n}</b><small>${(n/all.length*100).toFixed(0)}%</small></div>`).join('') || '<div class="pct-empty">Sem coluna de política identificada.</div>'}
+        <div class="pct-int">🔗 <b>${multi}</b> comunidade${multi === 1 ? '' : 's'} (${(multi/all.length*100).toFixed(0)}%) recebe${multi === 1 ? '' : 'm'} <b>duas ou mais políticas</b> ao mesmo tempo.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Por território</div>
+        <div class="pct-ters">${ters.map(t => `<div class="pct-ter" onclick="filtrarPCT('terr','${t.t.replace(/'/g,"\\'")}')">
+          <div class="pct-ter-h"><span>${t.t || 'Sem território'}</span><b>${t.n}</b></div>
+          <div class="pct-ter-s">${t.mun} município${t.mun === 1 ? '' : 's'} · ${fN(t.mul)} mulheres · ${fN(t.jov)} jovens</div>
+          <div class="pct-ter-c">${t.pols.map(chip).join('')}</div>
+        </div>`).join('')}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="acord-fbar" style="margin-bottom:12px">
+        ${sel('terr', uniq(all.map(x => x.ter)).sort(), 'Território', 'Todos')}
+        ${sel('mun', uniq(all.map(x => x.mun)).sort(), 'Município', 'Todos')}
+        ${sel('pol', pols.map(p => p[0]), 'Política', 'Todas')}
+        <span><input class="acord-sel" placeholder="Buscar comunidade…" value="${f.q}" onchange="filtrarPCT('q', this.value)"></span>
+        ${(f.terr !== 'Todos' || f.mun !== 'Todos' || f.pol !== 'Todas' || f.q) ? `<button class="btn-clear" onclick="_pctF={terr:'Todos',mun:'Todos',pol:'Todas',q:''};renderPCT()">Limpar filtros</button>` : ''}
+        <span style="margin-left:auto;font-size:11px;color:var(--muted)">${lista.length} de ${all.length} comunidades</span>
+      </div>
+      <div style="overflow-x:auto"><table class="tbl">
+        <thead><tr><th>Comunidade</th><th>Município</th><th>Território</th><th>Políticas recebidas</th>${temFam ? '<th style="text-align:right">Famílias</th>' : ''}<th style="text-align:right">Mulheres</th><th style="text-align:right">Jovens</th></tr></thead>
+        <tbody>${lista.map(x => `<tr><td style="font-weight:600">${x.nome}</td><td>${x.mun}</td><td>${x.ter}</td><td>${x.pols.map(chip).join(' ') || '—'}</td>${temFam ? `<td style="text-align:right">${fN(x.fam)}</td>` : ''}<td style="text-align:right">${fN(x.mul)}</td><td style="text-align:right">${fN(x.jov)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
   </div>`;
 }
 
@@ -2484,6 +2667,9 @@ async function carregarTudo() {
       renderInd(
         findKey(dados, 'INDICADORES')
       );
+      registrarDatas(dados);
+      { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
+      try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
       catch (e) { console.error('[PMR]', e); }
       renderAquis(
