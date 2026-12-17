@@ -253,9 +253,10 @@ function renderComp(key) {
   if (!_orcOrg) return;
   const cols = _orcOrg.map[key];
   if (!cols || cols.disp == null) { box.innerHTML = '<div class="comp-msg">Órgão não encontrado na aba ORÇAMENTO ORGÃO.</div>'; return; }
-  const usd = v => 'US$ ' + (v >= 1e6 ? (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' mi'
-                                : v >= 1e3 ? (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0}) + ' mil' : v.toLocaleString('pt-BR',{maximumFractionDigits:0}));
-  const val = v => v > 0 ? usd(v) : '—';
+  const TAXA = (window._cotacao > 0 ? window._cotacao : 5.50);
+  const reais = v => { v = v * TAXA; return 'R$ ' + (v >= 1e6 ? (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' mi'
+                                : v >= 1e3 ? (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0}) + ' mil' : v.toLocaleString('pt-BR',{maximumFractionDigits:0})); };
+  const val = v => v > 0 ? reais(v) : '—';
   let tot = { d:0, c:0, e:0 };
   const linhas = _orcOrg.linhas.map(L => {
     const d = numUS(L.r[cols.disp]), c = numUS(L.r[cols.comp]), e = cols.exec != null ? numUS(L.r[cols.exec]) : 0;
@@ -274,7 +275,7 @@ function renderComp(key) {
     <thead><tr><th>Componente / subcomponente</th><th>Disponível</th><th>Comprometido</th><th>Executado</th><th>Saldo não comprometido</th><th>% comprometido</th></tr></thead>
     <tbody>${linhas}</tbody>
     <tfoot><tr><td>Total do órgão</td><td>${val(tot.d)}</td><td>${val(tot.c)}</td><td>${val(tot.e)}</td><td>${val(tot.d - tot.c)}</td><td>${(pT*100).toFixed(1).replace('.',',')}%</td></tr></tfoot>
-  </table></div><div class="comp-msg">Fonte: aba ORÇAMENTO ORGÃO (PSI_Monitoramento_Semanal), valores em US$. Saldo não comprometido = disponível − comprometido.</div>`
+  </table></div><div class="comp-msg">Fonte: aba ORÇAMENTO ORGÃO (PSI_Monitoramento_Semanal), valores convertidos de US$ para R$ à cotação fixa de ${'R$ ' + TAXA.toLocaleString('pt-BR',{minimumFractionDigits:2})}. Saldo não comprometido = disponível − comprometido.</div>`
   : '<div class="comp-msg">Sem valores para este órgão na aba ORÇAMENTO ORGÃO.</div>';
 }
 function toggleComp(key, btn) {
@@ -548,6 +549,7 @@ const COTACAO_PADRAO = 5.50; // usada se a planilha não informar a cotação
 
 function buildKPIs(data) {
   const rate = Number(data.cotacao) > 0 ? Number(data.cotacao) : COTACAO_PADRAO;
+  window._cotacao = rate;
   let gasto = 0;
   ['interpi','saf','semarh','seplan'].forEach(k => {
     gasto += (data[k]||[]).filter(r=>r.ano<=2026).reduce((s,r)=>s+(r.exec||0),0);
