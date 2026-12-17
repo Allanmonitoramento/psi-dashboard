@@ -197,6 +197,24 @@ body {
 .bf-st small { display:block; font-weight:400; font-size:9.5px; opacity:.85; }
 .bf-leg { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-left:auto; }
 .bf-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; }
+.bc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+.bc-card { background:#fff; border:1px solid var(--border); border-top:3px solid var(--c); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:6px; }
+.bc-top { display:flex; align-items:center; gap:8px; }
+.bc-ic { font-size:18px; }
+.bc-t { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+.bc-big { font-size:34px; font-weight:700; color:var(--c); line-height:1.1; margin-top:4px; }
+.bc-sub { font-size:11.5px; color:var(--muted); }
+.bc-bar { height:7px; background:#eef1f5; border-radius:4px; overflow:hidden; margin-top:6px; }
+.bc-bar span { display:block; height:100%; background:var(--c); opacity:.7; }
+.bc-pm { font-size:11px; color:var(--text); font-weight:600; }
+.bc-anos { display:flex; gap:14px; align-items:flex-end; height:70px; margin:8px 0 4px; padding-top:6px; border-top:1px solid var(--border); }
+.bc-anos div { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; flex:1; }
+.bc-anos span { width:22px; background:var(--c); opacity:.55; border-radius:3px 3px 0 0; min-height:2px; }
+.bc-anos small { font-size:9.5px; color:var(--muted); margin-top:3px; }
+.bc-anos b { font-size:10px; color:var(--text); font-weight:600; }
+.bc-comp { font-size:11px; border-top:1px solid var(--border); padding-top:6px; }
+.bc-comp div { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1px dashed #eef1f5; }
+.bc-comp small { display:block; color:var(--subtle); font-size:10px; }
 .bf-note { font-size:10.5px; color:var(--subtle); margin-top:12px; }
 .pc-meta { margin-top:8px; display:grid; gap:2px; }
 .pc-meta div { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); }
@@ -719,7 +737,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários (PMR)', acordos:'Acordos', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -790,22 +808,31 @@ function parsePMR(rows) {
     const meta = x.P ? (x.P.fim ?? Object.values(x.P.porAno).reduce((s,v)=>s+v,0)) : (x.Pa ? (x.Pa.fim ?? null) : null);
     return { ...x, cat: catDe(x), meta, plan26: ate(x.Pa, 2026), exec26: ate(x.A, 2026),
              serie: [2024,2025,2026].map(a => ({ a, pa: x.Pa ? (x.Pa.porAno[a] ?? null) : null, ex: x.A ? (x.A.porAno[a] ?? null) : null })) };
-  }).filter(x => x.cat);
+  }).map(x => {
+    const t = nt(x.desc + ' ' + x.unid);
+    x.tags = [];
+    if (/mulher/.test(t)) x.tags.push('Mulheres');
+    if (/jove/.test(t)) x.tags.push('Jovens');
+    if (/tradicion|quilombol|indigen|\bpct\b/.test(t)) x.tags.push('PCT');
+    if (/famil/.test(t)) x.tags.push('Famílias');
+    if (!x.cat) x.cat = 'Produto';
+    return x;
+  });
 }
-function filtrarBenef(campo, v) { if (campo === 'org') _benefOrg = v; else _benefCat = v; renderBenef(); }
-function renderBenef(rows) {
-  const box = document.getElementById('benef-content'); if (!box) return;
+function filtrarBenef(campo, v) { if (campo === 'org') _benefOrg = v; else _benefCat = v; renderMetaPMR(); }
+function renderMetaPMR(rows) {
+  const box = document.getElementById('prod-content'); if (!box) return;
   if (rows !== undefined) {
-    if (!rows || !rows.length) { box.outerHTML = '<div id="benef-content" class="state-box error">Aba PMR não encontrada.<br><small>Verifique se ela está na planilha PSI_Monitoramento_Semanal.</small></div>'; return; }
+    if (!rows || !rows.length) { box.outerHTML = '<div id="prod-content" class="state-box error">Aba PMR não encontrada.<br><small>Verifique se ela está na planilha PSI_Monitoramento_Semanal.</small></div>'; return; }
     _benef = parsePMR(rows);
   }
-  if (!_benef || !_benef.length) { box.innerHTML = 'Nenhum indicador de beneficiários encontrado na aba PMR.'; return; }
+  if (!_benef || !_benef.length) { box.innerHTML = 'Nenhum indicador encontrado na aba PMR.'; return; }
   const fN = v => (v === null || v === undefined) ? '—' : Math.round(v).toLocaleString('pt-BR');
   const fP = v => (v === null || !isFinite(v)) ? '—' : (v*100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}) + '%';
   const orgs = ['Todos', ...new Set(_benef.map(x => x.org).filter(Boolean))];
-  const cats = ['Todos', ...['Famílias','Mulheres','Jovens','PCT','Pessoas'].filter(c => _benef.some(x => x.cat === c))];
+  const cats = ['Todos', ...['Produto','Famílias','Mulheres','Jovens','PCT','Pessoas'].filter(c => _benef.some(x => x.cat === c))];
   const lista = _benef.filter(x => (_benefOrg === 'Todos' || x.org === _benefOrg) && (_benefCat === 'Todos' || x.cat === _benefCat));
-  const corCat = { 'Famílias':'#1a5f9e', 'Mulheres':'#b4477a', 'Jovens':'#2e7d32', 'PCT':'#b45309', 'Pessoas':'#5a6b7c' };
+  const corCat = { 'Produto':'#134f5c', 'Famílias':'#1a5f9e', 'Mulheres':'#b4477a', 'Jovens':'#2e7d32', 'PCT':'#b45309', 'Pessoas':'#5a6b7c' };
   const cards = lista.map(x => {
     const pMeta = x.meta ? (x.exec26 || 0) / x.meta : null;
     const pPlan = x.plan26 ? (x.exec26 || 0) / x.plan26 : null;
@@ -833,13 +860,51 @@ function renderBenef(rows) {
     </div>`;
   }).join('');
   const sel = (arr, atual, campo, rot) => `<span><label>${rot}:</label><select class="acord-sel" onchange="filtrarBenef('${campo}', this.value)">${arr.map(o => `<option value="${o}" ${o===atual?'selected':''}>${o === 'Todos' ? 'Todos' : o}</option>`).join('')}</select></span>`;
-  box.outerHTML = `<div id="benef-content">
+  box.outerHTML = `<div id="prod-content">
     <div class="card" style="margin-bottom:14px">
-      <div class="acord-fbar">${sel(orgs, _benefOrg, 'org', 'Órgão')}${sel(cats, _benefCat, 'cat', 'Público')}
+      <div class="acord-fbar">${sel(orgs, _benefOrg, 'org', 'Órgão')}${sel(cats, _benefCat, 'cat', 'Tipo')}
         <span class="bf-leg"><i class="bf-pa"></i> Planejado no ano P(a) <i style="background:#7a8899"></i> Executado no ano A</span></div>
     </div>
     <div class="bf-grid">${cards || '<div class="state-box">Nenhum indicador para este filtro.</div>'}</div>
-    <div class="bf-note">Fonte: aba PMR (PSI_Monitoramento_Semanal). Meta do projeto = linha P (fim do projeto) · Planejado = soma de P(a) até 2026 · Executado = soma de A até 2026 (2023/2024 contado como 2024).</div>
+    <div class="bf-note">Fonte: aba PMR (PSI_Monitoramento_Semanal), todos os produtos com linhas P / P(a) / A. Meta do projeto = linha P (fim do projeto) · Planejado = soma de P(a) até 2026 · Executado = soma de A até 2026 (2023/2024 contado como 2024).</div>
+  </div>`;
+}
+
+function renderBenefConsol() {
+  const box = document.getElementById('benef-content'); if (!box) return;
+  if (!_benef || !_benef.length) { box.outerHTML = '<div id="benef-content" class="state-box error">Aba PMR não encontrada ou sem indicadores de beneficiários.</div>'; return; }
+  const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
+  const fP = v => (v*100).toLocaleString('pt-BR',{maximumFractionDigits:0}) + '%';
+  const grupos = [
+    { k:'Famílias', t:'Famílias atendidas', cor:'#1a5f9e', ic:'🏠' },
+    { k:'Mulheres', t:'Mulheres atendidas', cor:'#b4477a', ic:'👩‍🌾' },
+    { k:'Jovens',   t:'Jovens atendidos',   cor:'#2e7d32', ic:'🧑‍🌾' },
+    { k:'PCT',      t:'Povos e comunidades tradicionais', cor:'#b45309', ic:'🌿' },
+  ];
+  const blocos = grupos.map(g => {
+    const its = _benef.filter(x => x.tags && x.tags.includes(g.k));
+    if (!its.length) return '';
+    const ex = its.reduce((s,x) => s + (x.exec26 || 0), 0);
+    const comMeta = its.filter(x => x.meta);
+    const meta = comMeta.reduce((s,x) => s + x.meta, 0);
+    const exM = comMeta.reduce((s,x) => s + (x.exec26 || 0), 0);
+    const pm = meta ? exM / meta : null;
+    const anos = [2024,2025,2026].map(a => ({ a, v: its.reduce((s,x) => s + ((x.serie.find(z => z.a === a) || {}).ex || 0), 0) }));
+    const mx = Math.max(1, ...anos.map(z => z.v));
+    const id = 'bc-' + g.k.replace(/\W/g,'');
+    return `<div class="bc-card" style="--c:${g.cor}">
+      <div class="bc-top"><span class="bc-ic">${g.ic}</span><span class="bc-t">${g.t}</span></div>
+      <div class="bc-big">${fN(ex)}</div>
+      <div class="bc-sub">atendidos até 2026${meta ? ` · meta ${fN(meta)}` : ''}</div>
+      ${pm !== null ? `<div class="bc-bar"><span style="width:${Math.min(pm*100,100).toFixed(0)}%"></span></div><div class="bc-pm">${fP(pm)} da meta do projeto</div>` : '<div class="bc-pm">sem meta definida no PMR</div>'}
+      <div class="bc-anos">${anos.map(z => `<div><span style="height:${(z.v/mx*100).toFixed(0)}%" title="${z.a}: ${fN(z.v)}"></span><small>${z.a}</small><b>${fN(z.v)}</b></div>`).join('')}</div>
+      <button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');e.hidden=!e.hidden;this.textContent=e.hidden?'▸ Ver composição (${its.length})':'▾ Ocultar composição'">▸ Ver composição (${its.length})</button>
+      <div id="${id}" class="bc-comp" hidden>${its.map(x => `<div><span>${x.desc}<small>${x.org || ''}</small></span><b>${fN(x.exec26)}</b></div>`).join('')}</div>
+    </div>`;
+  }).join('');
+  box.outerHTML = `<div id="benef-content">
+    <div class="bc-grid">${blocos}</div>
+    <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P).</div>
   </div>`;
 }
 
@@ -2419,9 +2484,8 @@ async function carregarTudo() {
       renderInd(
         findKey(dados, 'INDICADORES')
       );
-      renderProd(
-        findKey(dados, 'PRODUTOS_CRÍTICOS', 'PRODUTOS CRÍTICOS', 'PRODUTOS_CRITICOS', 'PRODUTOS CRITICOS')
-      );
+      try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
+      catch (e) { console.error('[PMR]', e); }
       renderAquis(
         findKey(dados, 'AQUISIÇÕES', 'AQUISICOES')
       );
@@ -2431,7 +2495,6 @@ async function carregarTudo() {
       renderPAP(
         findKey(dados, 'Perfil PAP', 'PERFIL PAP', 'perfil_pap', 'PERFIL_PAP')
       );
-      try { renderBenef(findKey(dados, 'PMR', 'pmr')); } catch (e) { console.error('[PMR]', e); }
       _dadosPSI = dados;
     } else {
       console.error('[PSI-API] Falha planilha principal:', rPSI.reason);
