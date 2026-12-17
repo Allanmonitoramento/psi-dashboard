@@ -57,9 +57,10 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
 .plan-fut .lbl  { font-size:0.7rem; font-weight:700; color:#336699; text-transform:uppercase; letter-spacing:0.04em; }
 .plan-fut .val  { font-size:0.82rem; font-weight:700; color:#1a3a5c; margin-top:3px; }
 .plan-fut .note { font-size:0.65rem; color:#7799bb; }
-.kpi-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:1100px; margin:0 auto 6px; }
+.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; max-width:1400px; margin:0 auto 6px; }
 @media (max-width:760px){ .kpi-row { grid-template-columns:1fr; } }
 .kpi { background:#fff; border-radius:10px; padding:14px 18px; box-shadow:0 1px 4px rgba(0,0,0,0.08); border:1px solid #e6ebf1; border-top:3px solid #9fb6d1; }
+.kpi.contr { border-top-color:#b9a6dc; }
 .kpi.exec { border-top-color:#9ccf9f; } .kpi.saldo { border-top-color:#e6b98a; }
 .kpi .k-lbl { font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#6b819a; }
 .kpi .k-brl { font-size:1.2rem; font-weight:600; color:#1a2b3c; margin-top:4px; }
@@ -287,13 +288,25 @@ function toggleComp(key, btn) {
   if (abrir) renderComp(key);
 }
 fetch(API_PSI).then(r => r.json()).then(d => {
+  // Detalhamento por componente (aba ORÇAMENTO ORGÃO)
   const k = Object.keys(d).find(x => /orcamento/.test(nrmTxt(x).replace(/[_\s]/g,'')));
-  if (!k) { _orcErro = 'A aba ORÇAMENTO ORGÃO não está sendo enviada pelo Apps Script.'; return; }
-  _orcOrg = parseOrcOrg(d[k]);
+  if (k) _orcOrg = parseOrcOrg(d[k]);
+  else _orcErro = 'A aba ORÇAMENTO ORGÃO não está sendo enviada pelo Apps Script.';
+  // Valor em contratos (aba FINANCEIRO, coluna D, linha TOTAL, em US$ mi)
+  const fk = Object.keys(d).find(x => nrmTxt(x) === 'financeiro');
+  const tot = fk ? (d[fk]||[]).find(r => nrmTxt(r[0]) === 'total') : null;
+  if (tot) {
+    const n = typeof tot[3] === 'number' ? tot[3] : parseFloat(String(tot[3]||'').replace(/\./g,'').replace(',','.'));
+    if (n > 0) _comprUSD = n * 1e6;
+  }
 }).catch(() => { _orcErro = 'Não foi possível carregar a aba ORÇAMENTO ORGÃO.'; })
-  .finally(() => ['interpi','saf','semarh','seplan'].forEach(k => {
-    const b = document.querySelector(`#comp-${k} .comp-body`); if (b && !b.hidden) renderComp(k);
-  }));
+  .finally(() => {
+    ['interpi','saf','semarh','seplan'].forEach(k => {
+      const b = document.querySelector(`#comp-${k} .comp-body`); if (b && !b.hidden) renderComp(k);
+    });
+    const el = document.getElementById('kpi-contr');
+    if (el) el.innerHTML = _comprUSD !== null ? kpiContr() : '<div class="k-lbl">Valor em contratos</div><div class="k-pct">aba FINANCEIRO indisponível</div>';
+  });
 
 const META = {
   interpi: { label:'INTERPI', cls:'interpi', accent:'#1a5f9e' },
@@ -547,6 +560,15 @@ const PROJETO_USD = 147500000; // valor do contrato BR-L1542 em US$
 
 const COTACAO_PADRAO = 5.50; // usada se a planilha não informar a cotação
 
+let _comprUSD = null;
+function kpiContr(rate) {
+  const r = rate || window._cotacao || COTACAO_PADRAO;
+  const p = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  return `<div class="k-lbl">Valor em contratos</div>` + (_comprUSD !== null
+    ? `<div class="k-brl">${usd(_comprUSD)}</div><div class="k-usd">${brl(_comprUSD*r)}</div><div class="k-pct">${p(_comprUSD/PROJETO_USD*100)}% do valor do projeto</div>`
+    : `<div class="k-brl">US$ —</div><div class="k-usd">&nbsp;</div><div class="k-pct">carregando aba FINANCEIRO…</div>`);
+}
+
 function buildKPIs(data) {
   const rate = Number(data.cotacao) > 0 ? Number(data.cotacao) : COTACAO_PADRAO;
   window._cotacao = rate;
@@ -558,12 +580,13 @@ function buildKPIs(data) {
   const saldoUSD = PROJETO_USD - gastoUSD;
   const pct = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   document.getElementById('kpi-row').innerHTML = `
-    <div class="kpi"><div class="k-lbl">Valor contratado</div>
+    <div class="kpi"><div class="k-lbl">Valor total do projeto</div>
       <div class="k-brl">${usd(PROJETO_USD)}</div><div class="k-usd">${brl(PROJETO_USD*rate)}</div><div class="k-pct">Valor do contrato BR-L1542</div></div>
+    <div class="kpi contr" id="kpi-contr">${kpiContr(rate)}</div>
     <div class="kpi exec"><div class="k-lbl">Total executado (2024–2026)</div>
-      <div class="k-brl">${usd(gastoUSD)}</div><div class="k-usd">${brl(gasto)}</div><div class="k-pct">${pct(gastoUSD/PROJETO_USD*100)}% do valor contratado</div></div>
+      <div class="k-brl">${usd(gastoUSD)}</div><div class="k-usd">${brl(gasto)}</div><div class="k-pct">${pct(gastoUSD/PROJETO_USD*100)}% do valor do projeto</div></div>
     <div class="kpi saldo"><div class="k-lbl">Saldo disponível</div>
-      <div class="k-brl">${usd(saldoUSD)}</div><div class="k-usd">${brl(saldoUSD*rate)}</div><div class="k-pct">${pct(saldoUSD/PROJETO_USD*100)}% do valor contratado</div></div>`;
+      <div class="k-brl">${usd(saldoUSD)}</div><div class="k-usd">${brl(saldoUSD*rate)}</div><div class="k-pct">${pct(saldoUSD/PROJETO_USD*100)}% do valor do projeto</div></div>`;
   document.getElementById('kpi-fx').innerHTML = `Cotação fixa adotada no painel: US$ 1,00 = ${brl(rate)}`;
 }
 
