@@ -1036,7 +1036,12 @@ function renderAcordos(filtro, fonte) {
       <td style="font-size:11px;white-space:nowrap">${a.inicio || '—'}</td>
       <td style="font-size:11px;white-space:nowrap">${a.prazo || '—'}</td>
       <td><span class="pill ${cls}">${ic} ${a.status}</span></td>
-      <td style="font-size:11px;color:var(--muted);max-width:160px">${a.obs || a.evidencia || '—'}</td>
+      <td style="font-size:11px;color:var(--muted);max-width:220px">${(() => {
+        const t = String(a.obs || a.evidencia || '').trim();
+        if (!t) return '—';
+        const id = 'aobs-' + Math.random().toString(36).slice(2,9);
+        return `<button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar':'📝 Ver'">📝 Ver</button><div id="${id}" class="pc-obs-txt" hidden>${t.replace(/\n/g,'<br>')}</div>`;
+      })()}</td>
       <td style="font-size:10px;color:var(--muted)">${a.indicador || '—'}</td>
     </tr>`;
   }).join('');
