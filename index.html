@@ -137,6 +137,26 @@ html.embed h1, html.embed .top-logo { display:none; }
 .rk-stack span { display:flex; align-items:center; justify-content:center; font-size:0.66rem; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; opacity:.82; }
 .rk-note { font-size:0.68rem; color:#97a6b4; margin-top:8px; }
 @media (max-width:860px){ .rk-row { grid-template-columns:70px 1fr 56px 70px; } .rk-row .rt-badge, .rk-row > span:nth-child(5), .rk-row > span:nth-child(6), .rk-th > span:nth-child(4) { display:none; } }
+.comp-wrap { margin:0 14px 16px; border-top:1px solid #eef2f6; padding-top:10px; }
+.comp-btn { font-size:0.78rem; font-weight:600; color:#1a5f9e; background:none; border:none; cursor:pointer; padding:2px 0; font-family:inherit; }
+.comp-btn:hover { text-decoration:underline; }
+.comp-scroll { overflow-x:auto; margin-top:8px; }
+.comp-tbl { width:100%; border-collapse:collapse; font-size:0.72rem; }
+.comp-tbl th { text-align:right; font-weight:600; color:#6b7c8f; padding:6px 8px; border-bottom:1px solid #e3e9f0; white-space:nowrap; font-size:0.66rem; text-transform:uppercase; letter-spacing:.03em; }
+.comp-tbl th:first-child, .comp-tbl td.c-nome { text-align:left; }
+.comp-tbl td { text-align:right; padding:5px 8px; border-bottom:1px solid #f2f5f8; white-space:nowrap; color:#3d4f5c; }
+.comp-tbl td.c-nome { white-space:normal; min-width:200px; }
+.comp-tbl tr.lv0 td { background:#f1f5fa; font-weight:700; color:#1a3a5c; }
+.comp-tbl tr.lv1 td { font-weight:600; }
+.comp-tbl tr.lv1 td.c-nome { padding-left:16px; }
+.comp-tbl tr.lv2 td.c-nome { padding-left:28px; color:#5a6b7c; }
+.comp-tbl td.c-sal { color:#1a4f86; font-weight:600; }
+.card.wide { grid-column:1 / -1; }
+.comp-tbl tfoot td:first-child { text-align:left; }
+.comp-tbl tfoot td { font-weight:700; border-top:2px solid #dfe7f0; color:#1f2d3d; }
+.c-bar { display:inline-block; width:46px; height:5px; background:#e8eef5; border-radius:3px; overflow:hidden; vertical-align:middle; margin-right:5px; }
+.c-bar span { display:block; height:100%; background:#8fb6e0; }
+.comp-msg { font-size:0.68rem; color:#97a6b4; margin-top:6px; }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
@@ -192,6 +212,87 @@ html.embed h1, html.embed .top-logo { display:none; }
 // ============================================================
 const API_URL = 'https://script.google.com/macros/s/AKfycbx02qkJqUf9Y3-nfwuLfGoiochoEYWtDYAa57nwVQhmLF8-FSjHrKoiShMu7ILftvLF/exec';
 // ============================================================
+
+const API_PSI = 'https://script.google.com/macros/s/AKfycbzvr5VaDcm_BDufG97_xc8qvShPkOZoprvjncaE-tK8yYdTLbgimU-41d91znBlLURkkg/exec';
+let _orcOrg = null, _orcErro = null;
+
+const nrmTxt = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+function numUS(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v||'').replace(/US\$|R\$|\s/gi,'');
+  if (!t || t === '-') return 0;
+  if (t.includes(',')) t = t.replace(/\./g,'').replace(',','.');
+  else t = t.replace(/\./g,'');
+  const n = parseFloat(t); return isNaN(n) ? 0 : n;
+}
+// Lê a aba ORÇAMENTO ORGÃO: linha 1 = órgãos, linha 2 = Disponível/Comprometido/Executado/Saldo, coluna A = componentes
+function parseOrcOrg(rows) {
+  const h0 = rows[0] || [], h1 = rows[1] || [];
+  const map = {}; let cur = null;
+  for (let c = 1; c < Math.max(h0.length, h1.length); c++) {
+    const o = nrmTxt(h0[c]);
+    if (o) cur = ['seplan','interpi','saf','semarh'].find(k => o === k || o.startsWith(k + ' ')) || null;
+    if (!cur) continue;
+    const l = nrmTxt(h1[c]); map[cur] = map[cur] || {};
+    if (l.startsWith('disponiv')) map[cur].disp = c;
+    else if (l.startsWith('comprom')) map[cur].comp = c;
+    else if (l.startsWith('execut')) map[cur].exec = c;
+    else if (l.startsWith('saldo')) map[cur].saldo = c;
+  }
+  const linhas = rows.slice(2).filter(r => String(r[0]||'').trim()).map(r => {
+    const nome = String(r[0]).replace(/\s+/g,' ').trim(), n = nrmTxt(nome);
+    const nivel = /^componente/.test(n) ? 0 : (/^total/.test(n) ? -1 : (/^\d+\.\d+\.\d+/.test(n) ? 2 : (/^\d+\.\d+/.test(n) ? 1 : 2)));
+    return { nome, nivel, r };
+  });
+  return { map, linhas };
+}
+function renderComp(key) {
+  const box = document.querySelector(`#comp-${key} .comp-body`);
+  if (!box) return;
+  if (_orcErro) { box.innerHTML = `<div class="comp-msg">${_orcErro}</div>`; return; }
+  if (!_orcOrg) return;
+  const cols = _orcOrg.map[key];
+  if (!cols || cols.disp == null) { box.innerHTML = '<div class="comp-msg">Órgão não encontrado na aba ORÇAMENTO ORGÃO.</div>'; return; }
+  const usd = v => 'US$ ' + (v >= 1e6 ? (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' mi'
+                                : v >= 1e3 ? (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0}) + ' mil' : v.toLocaleString('pt-BR',{maximumFractionDigits:0}));
+  const val = v => v > 0 ? usd(v) : '—';
+  let tot = { d:0, c:0, e:0 };
+  const linhas = _orcOrg.linhas.map(L => {
+    const d = numUS(L.r[cols.disp]), c = numUS(L.r[cols.comp]), e = cols.exec != null ? numUS(L.r[cols.exec]) : 0;
+    if (L.nivel === -1 || (d <= 0 && c <= 0 && e <= 0)) return '';
+    if (L.nivel === 0) { tot.d += d; tot.c += c; tot.e += e; }
+    const sal = d - c, pc = d > 0 ? c/d : 0;
+    return `<tr class="lv${L.nivel}">
+      <td class="c-nome">${L.nome}</td>
+      <td>${val(d)}</td><td>${val(c)}</td><td>${val(e)}</td>
+      <td class="c-sal">${val(sal)}</td>
+      <td><div class="c-bar"><span style="width:${Math.min(pc*100,100).toFixed(0)}%"></span></div><small>${(pc*100).toFixed(1).replace('.',',')}%</small></td>
+    </tr>`;
+  }).join('');
+  const pT = tot.d > 0 ? tot.c/tot.d : 0;
+  box.innerHTML = linhas ? `<div class="comp-scroll"><table class="comp-tbl">
+    <thead><tr><th>Componente / subcomponente</th><th>Disponível</th><th>Comprometido</th><th>Executado</th><th>Saldo não comprometido</th><th>% comprometido</th></tr></thead>
+    <tbody>${linhas}</tbody>
+    <tfoot><tr><td>Total do órgão</td><td>${val(tot.d)}</td><td>${val(tot.c)}</td><td>${val(tot.e)}</td><td>${val(tot.d - tot.c)}</td><td>${(pT*100).toFixed(1).replace('.',',')}%</td></tr></tfoot>
+  </table></div><div class="comp-msg">Fonte: aba ORÇAMENTO ORGÃO (PSI_Monitoramento_Semanal), valores em US$. Saldo não comprometido = disponível − comprometido.</div>`
+  : '<div class="comp-msg">Sem valores para este órgão na aba ORÇAMENTO ORGÃO.</div>';
+}
+function toggleComp(key, btn) {
+  const body = btn.nextElementSibling, abrir = body.hidden;
+  body.hidden = !abrir;
+  const card = btn.closest('.card'); if (card) card.classList.toggle('wide', abrir);
+  window.dispatchEvent(new Event('resize'));
+  btn.textContent = (abrir ? '▾ Ocultar' : '▸ Ver') + ' por componente e subcomponente';
+  if (abrir) renderComp(key);
+}
+fetch(API_PSI).then(r => r.json()).then(d => {
+  const k = Object.keys(d).find(x => /orcamento/.test(nrmTxt(x).replace(/[_\s]/g,'')));
+  if (!k) { _orcErro = 'A aba ORÇAMENTO ORGÃO não está sendo enviada pelo Apps Script.'; return; }
+  _orcOrg = parseOrcOrg(d[k]);
+}).catch(() => { _orcErro = 'Não foi possível carregar a aba ORÇAMENTO ORGÃO.'; })
+  .finally(() => ['interpi','saf','semarh','seplan'].forEach(k => {
+    const b = document.querySelector(`#comp-${k} .comp-body`); if (b && !b.hidden) renderComp(k);
+  }));
 
 const META = {
   interpi: { label:'INTERPI', cls:'interpi', accent:'#1a5f9e' },
@@ -264,6 +365,10 @@ function buildCard(key, rows, base) {
       <div class="tri-box plan27"><div class="t-lbl">Planejado 2027</div><div class="t-val">${brl(plan27)}</div><div class="t-sub">planejado para o exercício</div></div>
       <div class="tri-box exec"><div class="t-lbl">Executado até o período</div><div class="t-val">${brl(totalExec)}</div><div class="t-sub">soma de 2024 a 2026</div></div>
       <div class="tri-box semplan"><div class="t-lbl">Saldo não comprometido</div><div class="t-val">${brl(semPlan)}</div><div class="t-sub">ajustado − exec. − 2027</div></div>
+    </div>
+    <div class="comp-wrap" id="comp-${key}">
+      <button class="comp-btn" onclick="toggleComp('${key}', this)">▸ Ver por componente e subcomponente</button>
+      <div class="comp-body" hidden><div class="comp-msg">Carregando detalhamento…</div></div>
     </div>`;
 
   document.getElementById('main-grid').appendChild(card);
