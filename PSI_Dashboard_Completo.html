@@ -1182,22 +1182,6 @@ function renderPCT(rows) {
       </div>` : ''}
     </div>
 
-    <div class="card">
-      <button class="comp-btn pct-listbtn" onclick="const e=document.getElementById('pct-lista');e.hidden=!e.hidden;this.textContent=(e.hidden?'▸ Ver':'▾ Ocultar')+' lista de comunidades (${all.length})'">${_pctAberta ? '▾ Ocultar' : '▸ Ver'} lista de comunidades (${all.length})</button>
-      <div id="pct-lista" ${_pctAberta ? '' : 'hidden'}>
-        <div class="acord-fbar" style="margin:12px 0">
-          ${sel('terr', uniq(all.map(x => x.ter)).sort(), 'Território', 'Todos')}
-          ${sel('mun', uniq(all.map(x => x.mun)).sort(), 'Município', 'Todos')}
-          ${sel('pol', pols.map(p => p[0]), 'Política', 'Todas')}
-          <span><input class="acord-sel" placeholder="Buscar comunidade…" value="${f.q}" onchange="filtrarPCT('q', this.value)"></span>
-          <span style="margin-left:auto;font-size:11px;color:var(--muted)">${lista.length} de ${all.length}</span>
-        </div>
-        <div style="overflow-x:auto"><table class="tbl">
-          <thead><tr><th>Comunidade</th><th>Município</th><th>Território</th><th>Políticas</th><th style="text-align:right">Famílias</th><th style="text-align:right">Mulheres</th><th style="text-align:right">Jovens</th></tr></thead>
-          <tbody>${lista.map(x => `<tr><td style="font-weight:600">${x.nome}</td><td>${x.mun}</td><td>${x.ter}</td><td style="color:var(--muted);font-size:11px">${x.pols.join(', ') || '—'}</td><td style="text-align:right">${fN(x.fam)}</td><td style="text-align:right">${fN(x.mul)}</td><td style="text-align:right">${fN(x.jov)}</td></tr>`).join('')}</tbody>
-        </table></div>
-      </div>
-    </div>
   </div>`;
 }
 
