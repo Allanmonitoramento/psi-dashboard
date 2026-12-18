@@ -238,6 +238,18 @@ body {
 .bc-sub { font-size:11.5px; color:var(--muted); }
 .bc-bar { height:7px; background:#eef1f5; border-radius:4px; overflow:hidden; margin-top:6px; }
 .bc-bar span { display:block; height:100%; background:var(--c); opacity:.7; }
+.bc-bar { position:relative; }
+.bc-bar i { position:absolute; top:-3px; bottom:-3px; width:2px; background:#1a3a5c; opacity:.6; }
+.bc-pm small { font-weight:400; color:var(--muted); }
+.bc-rit { border-radius:8px; padding:7px 10px; font-size:11px; line-height:1.35; }
+.bc-rit b { display:block; font-size:11.5px; }
+.bc-rit span { color:#5a6670; }
+.bc-pct { display:flex; align-items:center; gap:22px; flex-wrap:wrap; background:#f6faf7; border:1px solid #e3ede4; border-radius:12px; padding:14px 20px; margin-bottom:14px; }
+.bc-pct-t { font-size:12.5px; font-weight:700; color:#2c6e5a; }
+.bc-pct-n { display:flex; gap:26px; }
+.bc-pct-n b { font-size:24px; color:#134f5c; margin-right:6px; }
+.bc-pct-n span { font-size:12px; color:var(--muted); }
+.bc-pct-l { margin-left:auto; font-size:12px; color:#1a5f9e; cursor:pointer; }
 .bc-pm { font-size:11px; color:var(--text); font-weight:600; }
 .bc-anos { display:flex; gap:14px; align-items:flex-end; height:70px; margin:8px 0 4px; padding-top:6px; border-top:1px solid var(--border); }
 .bc-anos div { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; flex:1; }
@@ -977,6 +989,11 @@ function renderBenefConsol() {
     const meta = comMeta.reduce((s,x) => s + x.meta, 0);
     const exM = comMeta.reduce((s,x) => s + (x.exec26 || 0), 0);
     const pm = meta ? exM / meta : null;
+    const comPlan = its.filter(x => x.plan26);
+    const pl26 = comPlan.reduce((s,x) => s + x.plan26, 0), ex26p = comPlan.reduce((s,x) => s + (x.exec26 || 0), 0);
+    const rit = pl26 ? ex26p / pl26 : null;
+    const esp = percEsperado();
+    const st = rit === null ? null : rit >= 1 ? ['No ritmo ou acima', '#2b7a4b', '#e9f6ee'] : rit >= 0.8 ? ['Próximo do ritmo', '#a87412', '#fdf4e0'] : ['Abaixo do ritmo', '#b5443f', '#fdecec'];
     const anos = [2024,2025,2026].map(a => ({ a, v: its.reduce((s,x) => s + ((x.serie.find(z => z.a === a) || {}).ex || 0), 0) }));
     const mx = Math.max(1, ...anos.map(z => z.v));
     const id = 'bc-' + g.k.replace(/\W/g,'');
@@ -984,15 +1001,30 @@ function renderBenefConsol() {
       <div class="bc-top"><span class="bc-ic">${g.ic}</span><span class="bc-t">${g.t}</span></div>
       <div class="bc-big">${fN(ex)}</div>
       <div class="bc-sub">atendidos até 2026${meta ? ` · meta ${fN(meta)}` : ''}</div>
-      ${pm !== null ? `<div class="bc-bar"><span style="width:${Math.min(pm*100,100).toFixed(0)}%"></span></div><div class="bc-pm">${fP(pm)} da meta do projeto</div>` : '<div class="bc-pm">sem meta definida no PMR</div>'}
+      ${pm !== null ? `<div class="bc-bar"><span style="width:${Math.min(pm*100,100).toFixed(0)}%"></span><i style="left:${(esp*100).toFixed(1)}%" title="Esperado para a data: ${fP(esp)}"></i></div>
+        <div class="bc-pm">${fP(pm)} da meta <small>· esperado para a data ${fP(esp)}</small></div>` : '<div class="bc-pm">sem meta definida no PMR</div>'}
+      ${st ? `<div class="bc-rit" style="color:${st[1]};background:${st[2]}"><b>${st[0]}</b><span>executado ${fN(ex26p)} de ${fN(pl26)} planejados até 2026 (${fP(rit)})</span></div>` : ''}
       <div class="bc-anos">${anos.map(z => `<div><span style="height:${(z.v/mx*100).toFixed(0)}%" title="${z.a}: ${fN(z.v)}"></span><small>${z.a}</small><b>${fN(z.v)}</b></div>`).join('')}</div>
       <button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');e.hidden=!e.hidden;this.textContent=e.hidden?'▸ Ver composição (${its.length})':'▾ Ocultar composição'">▸ Ver composição (${its.length})</button>
       <div id="${id}" class="bc-comp" hidden>${its.map(x => `<div><span>${x.desc}<small>${x.org || ''}</small></span><b>${fN(x.exec26)}</b></div>`).join('')}</div>
     </div>`;
   }).join('');
+  let pctStrip = '';
+  if (_pct && _pct.length) {
+    const at = _pct.filter(x => (x.fam || 0) > 0 || (x.aCon || 0) > 0);
+    const u = a => new Set(a.filter(Boolean)).size;
+    pctStrip = `<div class="bc-pct">
+      <div class="bc-pct-t">🌿 Comunidades tradicionais atendidas até 2026</div>
+      <div class="bc-pct-n"><div><b>${fN(at.length)}</b><span>comunidades</span></div>
+        <div><b>${fN(u(at.map(x => x.mun)))}</b><span>municípios</span></div>
+        <div><b>${fN(u(at.map(x => x.ter)))}</b><span>territórios</span></div></div>
+      <a class="bc-pct-l" onclick="irPara('pct', document.querySelector('.nav-item[onclick*=\\'pct\\']'))">ver detalhes ›</a>
+    </div>`;
+  }
   box.outerHTML = `<div id="benef-content">
+    ${pctStrip}
     <div class="bc-grid">${blocos}</div>
-    <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P).</div>
+    <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P). O ritmo compara o executado (A) com o planejado anual P(a) acumulado até 2026; o traço na barra marca o % esperado para a data pelo tempo de projeto.</div>
   </div>`;
 }
 
