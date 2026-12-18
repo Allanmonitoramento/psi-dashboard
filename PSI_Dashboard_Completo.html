@@ -170,6 +170,14 @@ body {
 }
 
 .panel { display: none; }
+.pap-sum { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+@media (max-width:900px){ .pap-sum { grid-template-columns:1fr; } }
+.pap-sum-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
+.pap-sum-card span { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
+.pap-sum-card b { display:block; font-size:34px; font-weight:700; color:#134f5c; margin:4px 0; }
+.pap-sum-card small { display:block; font-size:11.5px; color:var(--muted); margin-bottom:10px; line-height:1.4; }
+.pap-mun-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:0 28px; }
+#pap-ativ, #pap-mun { margin-bottom:14px; }
 .cs-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
 @media (max-width:1000px){ .cs-kpis { grid-template-columns:repeat(2,1fr); } }
 .cs-kpi { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
@@ -2151,7 +2159,8 @@ function renderPAP(rows) {
     const v = toFloat(r[iFam] ?? 1);
     if (m) munMap[m] = (munMap[m]||0) + v;
   });
-  const topMun = Object.entries(munMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const allMun = Object.entries(munMap).sort((a,b)=>b[1]-a[1]);
+  const topMun = allMun;
   const maxMun = topMun[0]?.[1] || 1;
 
   // Cores para o gráfico de atividades
@@ -2224,11 +2233,22 @@ function renderPAP(rows) {
       </div>
     </div>
 
-    <!-- Atividades produtivas + Municípios -->
-    <div style="display:grid;grid-template-columns:3fr 2fr;gap:14px">
+    <!-- Atividades produtivas + Municípios: resumo com link para detalhe -->
+    <div class="pap-sum">
+      <div class="pap-sum-card">
+        <span>Atividades produtivas</span><b>${topAtiv.length}</b>
+        <small>Principais: ${topAtiv.slice(0,3).map(([n,v]) => `${n} (${totalAtiv ? (v.fam/totalAtiv*100).toFixed(0) : 0}%)`).join(' · ')}</small>
+        <button class="comp-btn" onclick="const e=document.getElementById('pap-ativ');e.hidden=!e.hidden;this.textContent=e.hidden?'▸ Ver atividades e distribuição':'▾ Ocultar atividades'">▸ Ver atividades e distribuição</button>
+      </div>
+      <div class="pap-sum-card">
+        <span>Municípios atendidos</span><b>${allMun.length}</b>
+        <small>Mais famílias: ${allMun.slice(0,3).map(([n,q]) => `${n} (${q.toLocaleString('pt-BR')})`).join(' · ')}</small>
+        <button class="comp-btn" onclick="const e=document.getElementById('pap-mun');e.hidden=!e.hidden;this.textContent=e.hidden?'▸ Ver municípios e distribuição':'▾ Ocultar municípios'">▸ Ver municípios e distribuição</button>
+      </div>
+    </div>
 
     <!-- Atividades produtivas — barras % + recortes de equidade -->
-    <div class="card">
+    <div class="card" id="pap-ativ" hidden>
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
         <div class="card-title" style="margin:0">Atividades produtivas — distribuição de famílias</div>
         <div style="display:flex;gap:12px;font-size:10px;font-weight:600">
@@ -2266,12 +2286,10 @@ function renderPAP(rows) {
     </div>
 
     <!-- Por município -->
-    <div class="card">
-      <div class="card-title">Por município — famílias beneficiárias (top ${topMun.length})</div>
-      ${munBars || '<div style="color:var(--muted);font-size:12px">Coluna Município não identificada.</div>'}
+    <div class="card" id="pap-mun" hidden>
+      <div class="card-title">Municípios — famílias beneficiárias (${allMun.length})</div>
+      <div class="pap-mun-grid">${munBars || '<div style="color:var(--muted);font-size:12px">Coluna Município não identificada.</div>'}</div>
     </div>
-
-    </div><!-- /grid atividades+municípios -->
   </div>`;
 
   // Sem Chart.js necessário — layout em barras puras
