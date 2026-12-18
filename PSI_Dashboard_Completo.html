@@ -178,6 +178,10 @@ body {
 .cs-kpi small { display:block; font-size:11px; color:var(--muted); margin-bottom:6px; }
 .cs-bar { height:5px; background:#eef1f5; border-radius:3px; overflow:hidden; min-width:60px; }
 .cs-bar span { display:block; height:100%; border-radius:3px; }
+.cs-kpi b em { font-style:normal; font-size:13px; font-weight:500; color:var(--muted); }
+.cs-ok { color:#2b7a4b; font-weight:600; }
+.cs-tbl td.num, .cs-tbl th { white-space:nowrap; }
+.cs-tbl th small { font-weight:400; text-transform:none; letter-spacing:0; }
 .cs-tbl td small { font-size:10px; color:var(--muted); }
 .cs-tbl td .cs-bar { margin-bottom:2px; }
 .cs-nome { font-weight:600; max-width:330px; }
@@ -2570,8 +2574,13 @@ function renderCisternas(rows) {
     const pg = pagPorNome[chave(e.nome)] || { pago: 0, valor: 0 };
     const valor = pg.valor || (iContrE >= 0 ? parseR(eEmpresaRows[i][iContrE]) : 0);
     const m = e.nome.match(/^\s*lote\s*(\d+)\s*[-–—:]\s*(.+)$/i);
+    const dt = (() => { const q = String(e.data||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); return q ? new Date(q[3].length === 2 ? 2000 + +q[3] : +q[3], q[2]-1, q[1]) : null; })();
+    const meses = dt && dt <= new Date() ? Math.max(1, Math.round((new Date() - dt) / (30.44 * 864e5))) : null;
+    const ritmo = meses ? e.total / meses : null;
+    const falta = Math.max(e.meta - e.total, 0);
     return { ...e, lote: m ? +m[1] : null, emp: (m ? m[2] : e.nome).trim(), valor, pago: pg.pago,
-             iniciou: e.total > 0 || pg.pago > 0 };
+             iniciou: e.total > 0 || pg.pago > 0, meses, ritmo, falta,
+             prev: ritmo > 0 ? Math.ceil(falta / ritmo) : null };
   });
   const somaC = k => contratos.reduce((s, c) => s + (c[k] || 0), 0);
   const totalGeralE = somaC('total');
@@ -2579,6 +2588,11 @@ function renderCisternas(rows) {
   const totalValor  = somaC('valor');
   const metaGeral   = iMetaCol >= 0 ? (somaC('meta') || (iETotalRow >= 0 ? parseN((rows[iETotalRow]||[])[iMetaCol]) : 0)) : 0;
   const emExec      = contratos.filter(c => c.iniciou).length;
+  const ritmoTot    = contratos.reduce((s, c) => s + (c.ritmo || 0), 0);
+  const faltaTot    = Math.max(metaGeral - contratos.reduce((s,c)=>s+c.total,0), 0);
+  const fR = v => v === null || v === undefined ? '—' : v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+  const fM = (v, c) => v === null ? (c && c.data ? 'ainda não iniciou' : 'sem data') : v + (v === 1 ? ' mês' : ' meses');
+  const cPrev = c => c.falta === 0 ? '<span class="cs-ok">concluído</span>' : c.prev ? `~${c.prev} ${c.prev === 1 ? 'mês' : 'meses'}` : '—';
   const mesesNomes  = mesesCols.map(({nome}) => nome);
   const mensalE = mesesCols.map((_,mi) => empresasE.reduce((s,e) => s+(e.meses[mi]||0), 0));
   const mensalP = mesesColsP.map((_,mi) => empresasP.reduce((s,e) => s+(e.meses[mi]||0), 0));
@@ -2603,10 +2617,12 @@ function renderCisternas(rows) {
         <td class="num">${c.meta.toLocaleString('pt-BR')}</td>
         <td class="num"><b>${c.total.toLocaleString('pt-BR')}</b></td>
         <td>${bar(pE)}<small>${fP(pE)}</small></td>
+        <td class="num">${fM(c.meses, c)}</td>
+        <td class="num"><b>${fR(c.ritmo)}</b></td>
+        <td class="num">${cPrev(c)}</td>
         <td class="num">${c.valor ? mi(c.valor) : '—'}</td>
         <td class="num">${c.pago ? mi(c.pago) : '—'}</td>
         <td>${bar(pP)}<small>${fP(pP)}</small></td>
-        <td class="num">${c.valor && c.meta ? brl(c.valor / c.meta).replace(/,\d+$/,'') : '—'}</td>
       </tr>`;
     };
     const gid = 'g' + Math.random().toString(36).slice(2,8);
@@ -2616,8 +2632,12 @@ function renderCisternas(rows) {
     return `<tr class="cs-grp" onclick="document.querySelectorAll('[data-grp=${gid}]').forEach(t => t.hidden = !t.hidden); this.classList.toggle('open')"><td class="cs-nome"><span class="cs-caret">▸</span> ${emp} <small>${cs.length} lotes · clique para ver</small>${!t.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
       <td>${[...new Set(cs.map(c=>c.data).filter(Boolean))].join(', ') || '—'}</td>
       <td class="num">${t.meta.toLocaleString('pt-BR')}</td><td class="num"><b>${t.total.toLocaleString('pt-BR')}</b></td>
-      <td>${bar(pE)}<small>${fP(pE)}</small></td><td class="num">${mi(t.valor)}</td><td class="num">${t.pago ? mi(t.pago) : '—'}</td>
-      <td>${bar(pP)}<small>${fP(pP)}</small></td><td class="num">${t.valor && t.meta ? brl(t.valor / t.meta).replace(/,\d+$/,'') : '—'}</td></tr>`
+      <td>${bar(pE)}<small>${fP(pE)}</small></td>
+      <td class="num">${(() => { const ms = cs.map(c=>c.meses).filter(v=>v!==null); return ms.length ? fM(Math.max(...ms)) : fM(null, cs[0]); })()}</td>
+      <td class="num"><b>${fR(cs.some(c=>c.ritmo!==null) ? cs.reduce((s,c)=>s+(c.ritmo||0),0) : null)}</b></td>
+      <td class="num">${(() => { const r = cs.reduce((s,c)=>s+(c.ritmo||0),0), f = cs.reduce((s,c)=>s+c.falta,0); return f === 0 ? '<span class="cs-ok">concluído</span>' : r > 0 ? `~${Math.ceil(f/r)} meses` : '—'; })()}</td>
+      <td class="num">${mi(t.valor)}</td><td class="num">${t.pago ? mi(t.pago) : '—'}</td>
+      <td>${bar(pP)}<small>${fP(pP)}</small></td></tr>`
       + cs.map(c => linha(c, true)).join('');
   }).join('');
 
@@ -2631,19 +2651,22 @@ function renderCisternas(rows) {
         <small>${contratos.length} contratos · ${emExec} em execução</small></div>
       <div class="cs-kpi"><span>Total pago</span><b>${mi(totalGeralP)}</b>
         <small>${fP(pP)} do valor contratado</small>${bar(pP)}</div>
-      <div class="cs-kpi"><span>Custo médio por cisterna</span><b>${metaGeral ? brl(totalValor / metaGeral).replace(/,\d+$/,'') : '—'}</b>
-        <small>valor contratado ÷ meta</small></div>
+      <div class="cs-kpi"><span>Ritmo atual de entrega</span><b>${fR(ritmoTot)} <em>cisternas/mês</em></b>
+        <small>${ritmoTot > 0 ? `soma dos contratos que já entregam · neste ritmo, as ${faltaTot.toLocaleString('pt-BR')} restantes levariam ~${Math.ceil(faltaTot/ritmoTot)} meses` : 'nenhuma entrega registrada'}</small></div>
     </div>
 
     <div class="card">
       <div class="card-title">Contratos por empresa</div>
       <div style="overflow-x:auto"><table class="tbl cs-tbl">
         <thead><tr><th>Empresa / lote</th><th>Assinatura</th><th class="num">Meta</th><th class="num">Entregues</th><th>% entregue</th>
-          <th class="num">Valor do contrato</th><th class="num">Pago</th><th>% pago</th><th class="num">Custo/cisterna</th></tr></thead>
+          <th class="num">Vigência</th><th class="num">Ritmo<br><small>cisternas/mês</small></th><th class="num">Para concluir<br><small>no ritmo atual</small></th>
+          <th class="num">Valor do contrato</th><th class="num">Pago</th><th>% pago</th></tr></thead>
         <tbody>${linhas}</tbody>
         <tfoot><tr><td>Total</td><td></td><td class="num">${metaGeral.toLocaleString('pt-BR')}</td><td class="num">${totalGeralE.toLocaleString('pt-BR')}</td>
-          <td>${bar(pE)}<small>${fP(pE)}</small></td><td class="num">${mi(totalValor)}</td><td class="num">${mi(totalGeralP)}</td>
-          <td>${bar(pP)}<small>${fP(pP)}</small></td><td></td></tr></tfoot>
+          <td>${bar(pE)}<small>${fP(pE)}</small></td><td></td><td class="num">${fR(ritmoTot)}</td>
+          <td class="num">${ritmoTot > 0 ? `~${Math.ceil(faltaTot/ritmoTot)} meses` : '—'}</td>
+          <td class="num">${mi(totalValor)}</td><td class="num">${mi(totalGeralP)}</td>
+          <td>${bar(pP)}<small>${fP(pP)}</small></td></tr></tfoot>
       </table></div>
     </div>
 
