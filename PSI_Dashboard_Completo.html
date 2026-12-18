@@ -170,6 +170,25 @@ body {
 }
 
 .panel { display: none; }
+.cs-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+@media (max-width:1000px){ .cs-kpis { grid-template-columns:repeat(2,1fr); } }
+.cs-kpi { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+.cs-kpi span { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+.cs-kpi b { display:block; font-size:26px; font-weight:700; color:var(--text); margin:6px 0 2px; }
+.cs-kpi small { display:block; font-size:11px; color:var(--muted); margin-bottom:6px; }
+.cs-bar { height:5px; background:#eef1f5; border-radius:3px; overflow:hidden; min-width:60px; }
+.cs-bar span { display:block; height:100%; border-radius:3px; }
+.cs-tbl td small { font-size:10px; color:var(--muted); }
+.cs-tbl td .cs-bar { margin-bottom:2px; }
+.cs-nome { font-weight:600; max-width:330px; }
+.cs-nome small { font-weight:400; color:var(--subtle); margin-left:4px; }
+.cs-tag { font-size:9.5px; font-weight:600; color:#8a99a8; background:#f0f2f5; border-radius:8px; padding:1px 7px; margin-left:4px; white-space:nowrap; }
+.cs-grp td { background:#f8fafc; cursor:pointer; }
+.cs-caret { display:inline-block; color:#8a99a8; transition:transform .15s; }
+.cs-grp.open .cs-caret { transform:rotate(90deg); }
+.cs-sub td { font-size:11.5px; color:#5a6670; }
+.cs-sub .cs-nome { padding-left:26px; font-weight:500; }
+.cs-tbl tfoot td { font-weight:700; border-top:2px solid var(--border); }
 .bf-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
 .bf-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
 .bf-head { display:flex; justify-content:space-between; align-items:center; }
@@ -2537,151 +2556,121 @@ function renderCisternas(rows) {
     return { nome: getNomeEmp(r), meses, total: meses.reduce((s,v)=>s+v,0) };
   });
 
-  // ── Totais ──
-  const totalGeralE = empresasE.reduce((s,e) => s + e.total, 0);
+  // ── Valor do contrato (coluna com "contrato" no cabeçalho de pagamentos ou de entregas) ──
+  const iContrP = pHdr.findIndex(c => /contrato/i.test(String(c||'')));
+  const iContrE = eHdr.findIndex(c => /contrato/i.test(String(c||'')) && !/empresa|assinatura|data/i.test(String(c||'')));
+  const chave = t => norm(t).replace(/[^a-z0-9]/g,'');
+  const pagPorNome = {};
+  pEmpresaRows.forEach((r, k) => {
+    pagPorNome[chave(getNomeEmp(r))] = { pago: empresasP[k].total, valor: iContrP >= 0 ? parseR(r[iContrP]) : 0 };
+  });
+
+  // ── Contratos consolidados (uma linha por empresa/lote) ──
+  const contratos = empresasE.map((e, i) => {
+    const pg = pagPorNome[chave(e.nome)] || { pago: 0, valor: 0 };
+    const valor = pg.valor || (iContrE >= 0 ? parseR(eEmpresaRows[i][iContrE]) : 0);
+    const m = e.nome.match(/^\s*lote\s*(\d+)\s*[-–—:]\s*(.+)$/i);
+    return { ...e, lote: m ? +m[1] : null, emp: (m ? m[2] : e.nome).trim(), valor, pago: pg.pago,
+             iniciou: e.total > 0 || pg.pago > 0 };
+  });
+  const somaC = k => contratos.reduce((s, c) => s + (c[k] || 0), 0);
+  const totalGeralE = somaC('total');
   const totalGeralP = empresasP.reduce((s,e) => s + e.total, 0);
+  const totalValor  = somaC('valor');
+  const metaGeral   = iMetaCol >= 0 ? (somaC('meta') || (iETotalRow >= 0 ? parseN((rows[iETotalRow]||[])[iMetaCol]) : 0)) : 0;
+  const emExec      = contratos.filter(c => c.iniciou).length;
+  const mesesNomes  = mesesCols.map(({nome}) => nome);
   const mensalE = mesesCols.map((_,mi) => empresasE.reduce((s,e) => s+(e.meses[mi]||0), 0));
   const mensalP = mesesColsP.map((_,mi) => empresasP.reduce((s,e) => s+(e.meses[mi]||0), 0));
-  const mesesNomes = mesesCols.map(({nome}) => nome);
-  const mesesNomesP = mesesColsP.map(({nome}) => nome);
+  const mi = v => 'R$ ' + (v >= 1e6 ? (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi'
+                   : v >= 1e3 ? (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0}) + ' mil' : v.toLocaleString('pt-BR'));
+  const pc = (a, b) => b > 0 ? a / b : null;
+  const fP = v => v === null ? '—' : (v*100).toLocaleString('pt-BR',{maximumFractionDigits:1}) + '%';
+  const corBar = v => v === null ? '#d9dee5' : v >= 0.8 ? '#7cc49a' : v >= 0.5 ? '#f0c36b' : '#ec9a9a';
+  const bar = v => `<div class="cs-bar"><span style="width:${v === null ? 0 : Math.min(v*100,100).toFixed(0)}%;background:${corBar(v)}"></span></div>`;
 
-  const cores = ['#1352a2','#0e7c4a','#d49000'];
-
-  // Totais com meta global
-  const metaGeral = iMetaCol >= 0
-    ? (iETotalRow >= 0 ? parseN((rows[iETotalRow]||[])[iMetaCol])
-                       : empresasE.reduce((s,e) => s + e.meta, 0))
-    : 0;
-
-  // KPI cards por empresa — com meta e % de execução
-  const empKPIs = empresasE.map((e,i) => {
-    const cor  = cores[i % cores.length];
-    const pExe = e.meta > 0 ? e.total / e.meta : null;
-    const pPct = pExe !== null ? Math.min(pExe * 100, 100) : null;
-    // Cor da barra: vermelho <50%, amarelo 50-80%, verde ≥80%
-    const barCor = pExe === null ? cor
-                 : pExe >= 0.80 ? '#0e7c4a'
-                 : pExe >= 0.50 ? '#d49000'
-                 : '#e03c3f';
-    return `
-    <div class="kpi-card" style="border-left:3px solid ${cor}">
-      <div class="kpi-label" style="color:${cor}">${e.nome}</div>
-      <div class="kpi-value" style="color:${cor}">${e.total.toLocaleString('pt-BR')}</div>
-      <div class="kpi-sub" style="margin-bottom:${e.meta>0?'6px':'0'}">cisternas · contrato ${e.data}</div>
-      ${e.meta > 0 ? `
-        <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px">
-          <span style="color:var(--muted)">Meta: <strong style="color:var(--text)">${e.meta.toLocaleString('pt-BR')}</strong></span>
-          <span style="font-weight:700;color:${barCor}">${(pExe*100).toFixed(1)}%</span>
-        </div>
-        <div class="prog-wrap" style="height:5px">
-          <div class="prog-fill" style="width:${pPct.toFixed(0)}%;background:${barCor}"></div>
-        </div>` : ''}
-    </div>`;
+  // Agrupa por empresa (lotes da mesma empresa juntos), empresas em execução primeiro
+  const grupos = {};
+  contratos.forEach(c => { (grupos[c.emp] = grupos[c.emp] || []).push(c); });
+  const ordem = Object.entries(grupos).sort((x, y) => (y[1].some(c => c.iniciou) - x[1].some(c => c.iniciou)) || (y[1].reduce((s,c)=>s+c.meta,0) - x[1].reduce((s,c)=>s+c.meta,0)));
+  const linhas = ordem.map(([emp, cs]) => {
+    cs.sort((a, b) => (a.lote ?? 0) - (b.lote ?? 0));
+    const linha = (c, sub) => {
+      const pE = pc(c.total, c.meta), pP = pc(c.pago, c.valor);
+      return `<tr class="${sub ? 'cs-sub' : ''}" ${sub ? `data-grp="${gid}" hidden` : ''}>
+        <td class="cs-nome">${sub ? `Lote ${c.lote}` : `${emp}${c.lote ? ` <small>Lote ${c.lote}</small>` : ''}`}${!c.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
+        <td>${c.data || '—'}</td>
+        <td class="num">${c.meta.toLocaleString('pt-BR')}</td>
+        <td class="num"><b>${c.total.toLocaleString('pt-BR')}</b></td>
+        <td>${bar(pE)}<small>${fP(pE)}</small></td>
+        <td class="num">${c.valor ? mi(c.valor) : '—'}</td>
+        <td class="num">${c.pago ? mi(c.pago) : '—'}</td>
+        <td>${bar(pP)}<small>${fP(pP)}</small></td>
+        <td class="num">${c.valor && c.meta ? brl(c.valor / c.meta).replace(/,\d+$/,'') : '—'}</td>
+      </tr>`;
+    };
+    const gid = 'g' + Math.random().toString(36).slice(2,8);
+    if (cs.length === 1) return linha(cs[0], false);
+    const t = { lote:null, data:'', meta: cs.reduce((s,c)=>s+c.meta,0), total: cs.reduce((s,c)=>s+c.total,0), valor: cs.reduce((s,c)=>s+c.valor,0), pago: cs.reduce((s,c)=>s+c.pago,0), iniciou: cs.some(c=>c.iniciou) };
+    const pE = pc(t.total, t.meta), pP = pc(t.pago, t.valor);
+    return `<tr class="cs-grp" onclick="document.querySelectorAll('[data-grp=${gid}]').forEach(t => t.hidden = !t.hidden); this.classList.toggle('open')"><td class="cs-nome"><span class="cs-caret">▸</span> ${emp} <small>${cs.length} lotes · clique para ver</small>${!t.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
+      <td>${[...new Set(cs.map(c=>c.data).filter(Boolean))].join(', ') || '—'}</td>
+      <td class="num">${t.meta.toLocaleString('pt-BR')}</td><td class="num"><b>${t.total.toLocaleString('pt-BR')}</b></td>
+      <td>${bar(pE)}<small>${fP(pE)}</small></td><td class="num">${mi(t.valor)}</td><td class="num">${t.pago ? mi(t.pago) : '—'}</td>
+      <td>${bar(pP)}<small>${fP(pP)}</small></td><td class="num">${t.valor && t.meta ? brl(t.valor / t.meta).replace(/,\d+$/,'') : '—'}</td></tr>`
+      + cs.map(c => linha(c, true)).join('');
   }).join('');
 
-  // Tabela de pagamentos (mostra todos os meses, mesmo zerados)
-  const pagTbRows = empresasP.map((e,i) => {
-    const mCols = e.meses.map(v =>
-      `<td class="num" style="font-size:10px">${v > 0 ? brl(v) : '<span style="color:#ccc">R$0</span>'}</td>`
-    ).join('');
-    return `<tr>
-      <td style="font-weight:600;color:${cores[i%cores.length]};font-size:11px;white-space:nowrap">${e.nome}</td>
-      ${mCols}
-      <td class="num" style="font-weight:700">${e.total > 0 ? brl(e.total) : 'R$ 0,00'}</td>
-    </tr>`;
-  }).join('');
-
-  const pagTotalCols = mensalP.map(v =>
-    `<td class="num" style="font-weight:700;font-size:10px;background:#f2f5fb">${v > 0 ? brl(v) : '<span style="color:#ccc">R$0</span>'}</td>`
-  ).join('');
-
+  const pE = pc(totalGeralE, metaGeral), pP = pc(totalGeralP, totalValor);
   document.getElementById('cisternas-content').outerHTML = `
   <div id="cisternas-content">
-
-    <!-- KPIs -->
-    <div class="kpi-grid">
-      <div class="kpi-card kpi-blue">
-        <div class="kpi-label">Total cisternas entregues</div>
-        <div class="kpi-value">${totalGeralE.toLocaleString('pt-BR')}</div>
-        <div class="kpi-sub" style="margin-bottom:${metaGeral>0?'6px':'0'}">Todas as empresas</div>
-        ${metaGeral > 0 ? (() => {
-          const pG = totalGeralE / metaGeral;
-          const bG = pG >= 0.80 ? '#0e7c4a' : pG >= 0.50 ? '#d49000' : '#e03c3f';
-          return `
-          <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px">
-            <span style="color:rgba(255,255,255,.7)">Meta: <strong>${metaGeral.toLocaleString('pt-BR')}</strong></span>
-            <span style="font-weight:700;color:#fff">${(pG*100).toFixed(1)}%</span>
-          </div>
-          <div class="prog-wrap" style="height:5px;background:rgba(255,255,255,.3)">
-            <div class="prog-fill" style="width:${Math.min(pG*100,100).toFixed(0)}%;background:#fff"></div>
-          </div>`;
-        })() : ''}
-      </div>
-      ${empKPIs}
-      <div class="kpi-card">
-        <div class="kpi-label">Total pago</div>
-        <div class="kpi-value" style="font-size:15px">${totalGeralP > 0 ? brl(totalGeralP) : 'R$ 0,00'}</div>
-        <div class="kpi-sub">Pagamentos acumulados</div>
-      </div>
+    <div class="cs-kpis">
+      <div class="cs-kpi"><span>Cisternas entregues</span><b>${totalGeralE.toLocaleString('pt-BR')}</b>
+        <small>de ${metaGeral.toLocaleString('pt-BR')} contratadas · ${fP(pE)}</small>${bar(pE)}</div>
+      <div class="cs-kpi"><span>Valor contratado</span><b>${mi(totalValor)}</b>
+        <small>${contratos.length} contratos · ${emExec} em execução</small></div>
+      <div class="cs-kpi"><span>Total pago</span><b>${mi(totalGeralP)}</b>
+        <small>${fP(pP)} do valor contratado</small>${bar(pP)}</div>
+      <div class="cs-kpi"><span>Custo médio por cisterna</span><b>${metaGeral ? brl(totalValor / metaGeral).replace(/,\d+$/,'') : '—'}</b>
+        <small>valor contratado ÷ meta</small></div>
     </div>
 
-    <!-- Gráfico de entregas por empresa por mês -->
     <div class="card">
-      <div class="card-title">Entregas mensais por empresa (unidades)</div>
-      <div class="chart-wrap" style="height:270px">
-        <canvas id="chart-cist-e"></canvas>
-      </div>
+      <div class="card-title">Contratos por empresa</div>
+      <div style="overflow-x:auto"><table class="tbl cs-tbl">
+        <thead><tr><th>Empresa / lote</th><th>Assinatura</th><th class="num">Meta</th><th class="num">Entregues</th><th>% entregue</th>
+          <th class="num">Valor do contrato</th><th class="num">Pago</th><th>% pago</th><th class="num">Custo/cisterna</th></tr></thead>
+        <tbody>${linhas}</tbody>
+        <tfoot><tr><td>Total</td><td></td><td class="num">${metaGeral.toLocaleString('pt-BR')}</td><td class="num">${totalGeralE.toLocaleString('pt-BR')}</td>
+          <td>${bar(pE)}<small>${fP(pE)}</small></td><td class="num">${mi(totalValor)}</td><td class="num">${mi(totalGeralP)}</td>
+          <td>${bar(pP)}<small>${fP(pP)}</small></td><td></td></tr></tfoot>
+      </table></div>
     </div>
 
-    <!-- Tabela de pagamentos -->
     <div class="card">
-      <div class="card-title">Pagamentos mensais por empresa (R$)</div>
-      <div style="overflow-x:auto">
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th style="white-space:nowrap">Empresa</th>
-              ${mesesNomesP.map(m=>`<th class="num" style="font-size:9px;white-space:nowrap">${m}</th>`).join('')}
-              <th class="num">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${pagTbRows || `<tr><td colspan="99" style="color:var(--muted);padding:12px;font-size:12px;text-align:center">Aguardando dados de pagamento…</td></tr>`}
-            <tr>
-              <td style="font-weight:700;background:#f2f5fb">Total geral</td>
-              ${pagTotalCols}
-              <td class="num" style="font-weight:700;background:#f2f5fb">${totalGeralP > 0 ? brl(totalGeralP) : 'R$ 0,00'}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="card-title">Entregas e pagamentos por mês (todas as empresas)</div>
+      <div class="chart-wrap" style="height:250px"><canvas id="chart-cist-e"></canvas></div>
     </div>
-
   </div>`;
 
-  // Gráfico de barras agrupadas por empresa
   if (chartCistE) { chartCistE.destroy(); chartCistE = null; }
   chartCistE = new Chart(document.getElementById('chart-cist-e'), {
     type: 'bar',
     data: {
       labels: mesesNomes,
-      datasets: empresasE.map((e,i) => ({
-        label: e.nome,
-        data:  e.meses,
-        backgroundColor: cores[i % cores.length],
-        borderRadius: 3,
-        borderSkipped: false
-      }))
+      datasets: [
+        { label: 'Cisternas entregues', data: mensalE, backgroundColor: '#8fb6e0', borderRadius: 3, yAxisID: 'y' },
+        { label: 'Pagamentos (R$)', data: mesesNomes.map((_, k) => mensalP[k] || 0), type: 'line', borderColor: '#e0a35a', backgroundColor: '#e0a35a', pointRadius: 3, tension: 0, yAxisID: 'y2' }
+      ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { position:'bottom', labels:{font:{size:11}, padding:12} },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y} cisternas` } }
-      },
+      plugins: { legend: { position:'bottom', labels:{font:{size:11}, padding:12} },
+        tooltip: { callbacks: { label: ctx => ctx.datasetIndex === 0 ? ` ${ctx.parsed.y} cisternas` : ` ${brl(ctx.parsed.y)}` } } },
       scales: {
         x: { grid:{display:false}, ticks:{color:'#6b7585', font:{size:9}, maxRotation:45} },
-        y: { beginAtZero:true, grid:{color:'#eaedf2'}, ticks:{color:'#6b7585', font:{size:10}, stepSize:5} }
+        y: { beginAtZero:true, grid:{color:'#eaedf2'}, ticks:{color:'#6b7585', font:{size:10}}, title:{display:true, text:'cisternas', font:{size:10}} },
+        y2:{ beginAtZero:true, position:'right', grid:{display:false}, ticks:{color:'#b07a3a', font:{size:10}, callback: v => v >= 1e6 ? (v/1e6).toFixed(1)+' mi' : (v/1e3).toFixed(0)+' mil'} }
       }
     }
   });
