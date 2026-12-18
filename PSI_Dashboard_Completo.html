@@ -170,7 +170,7 @@ body {
 }
 
 .panel { display: none; }
-.cs-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+.cs-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
 @media (max-width:1000px){ .cs-kpis { grid-template-columns:repeat(2,1fr); } }
 .cs-kpi { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
 .cs-kpi span { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
@@ -187,6 +187,7 @@ body {
 .cs-nome { font-weight:600; max-width:330px; }
 .cs-nome small { font-weight:400; color:var(--subtle); margin-left:4px; }
 .cs-tag { font-size:9.5px; font-weight:600; color:#8a99a8; background:#f0f2f5; border-radius:8px; padding:1px 7px; margin-left:4px; white-space:nowrap; }
+.cs-tag-c { color:#a06a1b; background:#fdf4e6; }
 .cs-grp td { background:#f8fafc; cursor:pointer; }
 .cs-caret { display:inline-block; color:#8a99a8; transition:transform .15s; }
 .cs-grp.open .cs-caret { transform:rotate(90deg); }
@@ -2583,6 +2584,10 @@ function renderCisternas(rows) {
              prev: ritmo > 0 ? Math.ceil(falta / ritmo) : null };
   });
   const somaC = k => contratos.reduce((s, c) => s + (c[k] || 0), 0);
+  const assinado = c => /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(String(c.data||''));
+  const valorContratado   = contratos.filter(assinado).reduce((s,c) => s + (c.valor||0), 0);
+  const valorComprometido = contratos.filter(c => !assinado(c)).reduce((s,c) => s + (c.valor||0), 0);
+  const nAss = contratos.filter(assinado).length, nSem = contratos.length - nAss;
   const totalGeralE = somaC('total');
   const totalGeralP = empresasP.reduce((s,e) => s + e.total, 0);
   const totalValor  = somaC('valor');
@@ -2612,16 +2617,13 @@ function renderCisternas(rows) {
     const linha = (c, sub) => {
       const pE = pc(c.total, c.meta), pP = pc(c.pago, c.valor);
       return `<tr class="${sub ? 'cs-sub' : ''}" ${sub ? `data-grp="${gid}" hidden` : ''}>
-        <td class="cs-nome">${sub ? `Lote ${c.lote}` : `${emp}${c.lote ? ` <small>Lote ${c.lote}</small>` : ''}`}${!c.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
+        <td class="cs-nome">${sub ? `Lote ${c.lote}` : `${emp}${c.lote ? ` <small>Lote ${c.lote}</small>` : ''}`}${!assinado(c) ? ' <span class="cs-tag cs-tag-c">sem contrato</span>' : !c.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
         <td>${c.data || '—'}</td>
         <td class="num">${c.meta.toLocaleString('pt-BR')}</td>
         <td class="num"><b>${c.total.toLocaleString('pt-BR')}</b></td>
         <td>${bar(pE)}<small>${fP(pE)}</small></td>
         <td class="num">${fM(c.meses, c)}</td>
         <td class="num"><b>${fR(c.ritmo)}</b></td>
-        <td class="num">${cPrev(c)}</td>
-        <td class="num">${c.valor ? mi(c.valor) : '—'}</td>
-        <td class="num">${c.pago ? mi(c.pago) : '—'}</td>
         <td>${bar(pP)}<small>${fP(pP)}</small></td>
       </tr>`;
     };
@@ -2629,26 +2631,26 @@ function renderCisternas(rows) {
     if (cs.length === 1) return linha(cs[0], false);
     const t = { lote:null, data:'', meta: cs.reduce((s,c)=>s+c.meta,0), total: cs.reduce((s,c)=>s+c.total,0), valor: cs.reduce((s,c)=>s+c.valor,0), pago: cs.reduce((s,c)=>s+c.pago,0), iniciou: cs.some(c=>c.iniciou) };
     const pE = pc(t.total, t.meta), pP = pc(t.pago, t.valor);
-    return `<tr class="cs-grp" onclick="document.querySelectorAll('[data-grp=${gid}]').forEach(t => t.hidden = !t.hidden); this.classList.toggle('open')"><td class="cs-nome"><span class="cs-caret">▸</span> ${emp} <small>${cs.length} lotes · clique para ver</small>${!t.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
+    return `<tr class="cs-grp" onclick="document.querySelectorAll('[data-grp=${gid}]').forEach(t => t.hidden = !t.hidden); this.classList.toggle('open')"><td class="cs-nome"><span class="cs-caret">▸</span> ${emp} <small>${cs.length} lotes · clique para ver</small>${cs.every(c => !assinado(c)) ? ' <span class="cs-tag cs-tag-c">sem contrato</span>' : !t.iniciou ? ' <span class="cs-tag">aguardando início</span>' : ''}</td>
       <td>${[...new Set(cs.map(c=>c.data).filter(Boolean))].join(', ') || '—'}</td>
       <td class="num">${t.meta.toLocaleString('pt-BR')}</td><td class="num"><b>${t.total.toLocaleString('pt-BR')}</b></td>
       <td>${bar(pE)}<small>${fP(pE)}</small></td>
       <td class="num">${(() => { const ms = cs.map(c=>c.meses).filter(v=>v!==null); return ms.length ? fM(Math.max(...ms)) : fM(null, cs[0]); })()}</td>
       <td class="num"><b>${fR(cs.some(c=>c.ritmo!==null) ? cs.reduce((s,c)=>s+(c.ritmo||0),0) : null)}</b></td>
-      <td class="num">${(() => { const r = cs.reduce((s,c)=>s+(c.ritmo||0),0), f = cs.reduce((s,c)=>s+c.falta,0); return f === 0 ? '<span class="cs-ok">concluído</span>' : r > 0 ? `~${Math.ceil(f/r)} meses` : '—'; })()}</td>
-      <td class="num">${mi(t.valor)}</td><td class="num">${t.pago ? mi(t.pago) : '—'}</td>
       <td>${bar(pP)}<small>${fP(pP)}</small></td></tr>`
       + cs.map(c => linha(c, true)).join('');
   }).join('');
 
-  const pE = pc(totalGeralE, metaGeral), pP = pc(totalGeralP, totalValor);
+  const pE = pc(totalGeralE, metaGeral), pP = pc(totalGeralP, valorContratado);
   document.getElementById('cisternas-content').outerHTML = `
   <div id="cisternas-content">
     <div class="cs-kpis">
       <div class="cs-kpi"><span>Cisternas entregues</span><b>${totalGeralE.toLocaleString('pt-BR')}</b>
-        <small>de ${metaGeral.toLocaleString('pt-BR')} contratadas · ${fP(pE)}</small>${bar(pE)}</div>
-      <div class="cs-kpi"><span>Valor contratado</span><b>${mi(totalValor)}</b>
-        <small>${contratos.length} contratos · ${emExec} em execução</small></div>
+        <small>de ${metaGeral.toLocaleString('pt-BR')} previstas · ${fP(pE)}</small>${bar(pE)}</div>
+      <div class="cs-kpi"><span>Valor contratado</span><b>${mi(valorContratado)}</b>
+        <small>${nAss} contratos assinados · ${emExec} em execução</small></div>
+      <div class="cs-kpi"><span>Valor comprometido</span><b>${mi(valorComprometido)}</b>
+        <small>${nSem} lote${nSem === 1 ? '' : 's'} ainda sem contrato assinado</small></div>
       <div class="cs-kpi"><span>Total pago</span><b>${mi(totalGeralP)}</b>
         <small>${fP(pP)} do valor contratado</small>${bar(pP)}</div>
       <div class="cs-kpi"><span>Ritmo atual de entrega</span><b>${fR(ritmoTot)} <em>cisternas/mês</em></b>
@@ -2659,13 +2661,10 @@ function renderCisternas(rows) {
       <div class="card-title">Contratos por empresa</div>
       <div style="overflow-x:auto"><table class="tbl cs-tbl">
         <thead><tr><th>Empresa / lote</th><th>Assinatura</th><th class="num">Meta</th><th class="num">Entregues</th><th>% entregue</th>
-          <th class="num">Vigência</th><th class="num">Ritmo<br><small>cisternas/mês</small></th><th class="num">Para concluir<br><small>no ritmo atual</small></th>
-          <th class="num">Valor do contrato</th><th class="num">Pago</th><th>% pago</th></tr></thead>
+          <th class="num">Vigência</th><th class="num">Ritmo<br><small>cisternas/mês</small></th><th>% pago</th></tr></thead>
         <tbody>${linhas}</tbody>
         <tfoot><tr><td>Total</td><td></td><td class="num">${metaGeral.toLocaleString('pt-BR')}</td><td class="num">${totalGeralE.toLocaleString('pt-BR')}</td>
           <td>${bar(pE)}<small>${fP(pE)}</small></td><td></td><td class="num">${fR(ritmoTot)}</td>
-          <td class="num">${ritmoTot > 0 ? `~${Math.ceil(faltaTot/ritmoTot)} meses` : '—'}</td>
-          <td class="num">${mi(totalValor)}</td><td class="num">${mi(totalGeralP)}</td>
           <td>${bar(pP)}<small>${fP(pP)}</small></td></tr></tfoot>
       </table></div>
     </div>
