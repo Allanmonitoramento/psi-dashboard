@@ -1708,7 +1708,7 @@ function renderVisaoGeral(dados) {
         <div class="kpi-sub">${mi(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO),'R$')}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Valor em contratos</div>
+        <div class="kpi-label">Valor comprometido</div>
         <div class="kpi-value">${comprUSD !== null ? mi(comprUSD,'US$') : '—'}</div>
         <div class="kpi-sub">${comprUSD !== null ? mi(comprUSD * (ex ? ex.rate : COTACAO_PADRAO),'R$') + ' · ' + pct(comprUSD/PROJETO_USD) + ' do valor do projeto' : 'aba FINANCEIRO não encontrada'}</div>
       </div>
