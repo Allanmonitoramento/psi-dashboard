@@ -600,20 +600,25 @@ body.present .exit-present { display:block; }
     <div class="proj-sub">Piauí Sustentável e Inclusivo</div>
     <span class="badge-bid">BR-L1542 · BID/FIDA</span>
   </div>
-
-  <div class="nav-section">Monitoramento</div>
+  <div class="nav-section">Panorama</div>
   <button class="nav-item active" onclick="irPara('visao',this)"><span class="nav-icon">🏠</span> Visão geral</button>
+
+  <div class="nav-section">Resultados</div>
   <button class="nav-item" onclick="irPara('ind',this)"><span class="nav-icon">✅</span> Indicadores</button>
   <button class="nav-item" onclick="irPara('prod',this)"><span class="nav-icon">🎯</span> Meta Física</button>
+  <button class="nav-item" onclick="irPara('benef',this)"><span class="nav-icon">🧑‍🌾</span> Beneficiários</button>
+
+  <div class="nav-section">Recursos</div>
+  <button class="nav-item" onclick="irPara('execorc',this)"><span class="nav-icon">📈</span> Execução orçamentária</button>
   <button class="nav-item" onclick="irPara('aquis',this)"><span class="nav-icon">🛒</span> Aquisições</button>
 
-  <div class="nav-section">Execução</div>
-  <button class="nav-item" onclick="irPara('execorc',this)"><span class="nav-icon">📈</span> Execução orçamentária</button>
-  <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Entrega de Cisternas</button>
+  <div class="nav-section">Programas</div>
+  <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Cisternas</button>
   <button class="nav-item" onclick="irPara('pap',this)"><span class="nav-icon">👥</span> Perfil PAP</button>
-  <button class="nav-item" onclick="irPara('benef',this)"><span class="nav-icon">🧑‍🌾</span> Beneficiários</button>
-  <button class="nav-item" onclick="irPara('pct',this)"><span class="nav-icon">🌿</span> Comunidades Tradicionais</button>
+
+  <div class="nav-section">Território e público</div>
   <button class="nav-item" onclick="irPara('terr',this)"><span class="nav-icon">🗺️</span> Ações por Território</button>
+  <button class="nav-item" onclick="irPara('pct',this)"><span class="nav-icon">🌿</span> Comunidades Tradicionais</button>
 
   <div class="nav-section">Governança</div>
   <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
@@ -872,7 +877,7 @@ let chartFin = null;
 const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
-  orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
+  orcamento:'Orçamento Órgão', cisternas:'Cisternas',
   pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
