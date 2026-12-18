@@ -16,9 +16,9 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
 .subtitle { text-align:center; font-size:0.8rem; color:#6080a0; margin-bottom:28px; }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
 }
 .card { background:#fff; border-radius:12px; overflow:hidden; border:1px solid #e6ebf1; box-shadow:0 1px 3px rgba(20,40,70,0.04); }
@@ -57,15 +57,17 @@ h1 { text-align:center; font-size:1.25rem; font-weight:700; color:#1a3a5c; margi
 .plan-fut .lbl  { font-size:0.7rem; font-weight:700; color:#336699; text-transform:uppercase; letter-spacing:0.04em; }
 .plan-fut .val  { font-size:0.82rem; font-weight:700; color:#1a3a5c; margin-top:3px; }
 .plan-fut .note { font-size:0.65rem; color:#7799bb; }
-.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; max-width:1400px; margin:0 auto 6px; }
+.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; max-width:1240px; margin:0 auto 6px; }
 @media (max-width:760px){ .kpi-row { grid-template-columns:1fr; } }
-.kpi { background:#fff; border-radius:10px; padding:14px 18px; box-shadow:0 1px 4px rgba(0,0,0,0.08); border:1px solid #e6ebf1; border-top:3px solid #9fb6d1; }
+.kpi { background:#fff; border-radius:12px; padding:16px 20px; border:1px solid #e6ebf1; border-top:3px solid #9fb6d1; }
 .kpi.contr { border-top-color:#b9a6dc; }
 .kpi.exec { border-top-color:#9ccf9f; } .kpi.saldo { border-top-color:#e6b98a; }
-.kpi .k-lbl { font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#6b819a; }
-.kpi .k-brl { font-size:1.2rem; font-weight:600; color:#1a2b3c; margin-top:4px; }
-.kpi .k-usd { font-size:0.9rem; color:#4a6078; margin-top:2px; }
-.kpi .k-pct { font-size:0.7rem; color:#8899aa; margin-top:4px; }
+.kpi .k-lbl { font-size:0.68rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:#7a8ca0; }
+.kpi .k-brl { font-size:1.65rem; font-weight:700; color:#1a2b3c; margin-top:6px; line-height:1.1; }
+.kpi .k-usd { font-size:0.82rem; color:#5a6f86; margin-top:3px; }
+.kpi .k-bar { height:5px; background:#eef1f5; border-radius:3px; overflow:hidden; margin-top:10px; }
+.kpi .k-bar span { display:block; height:100%; border-radius:3px; }
+.kpi .k-pct { font-size:0.7rem; color:#8899aa; margin-top:5px; }
 .kpi-fx { text-align:center; font-size:0.7rem; color:#8899aa; margin:0 auto 20px; }
 .legend { display:flex; justify-content:center; gap:20px; margin:0 auto 22px; flex-wrap:wrap; }
 .legend-item { display:flex; align-items:center; gap:6px; font-size:0.8rem; color:#445566; }
@@ -116,12 +118,12 @@ html.embed h1, html.embed .top-logo { display:none; }
 .rt-badge.ok { background:#e9f6ee; color:#2b7a4b; }
 .rt-badge.warn { background:#fdf4e0; color:#a87412; }
 .rt-badge.crit { background:#fdecec; color:#b5443f; }
-.rk-card { max-width:1400px; margin:0 auto 22px; background:#fff; border:1px solid #e6ebf1; border-radius:12px; overflow:hidden; }
-.rk-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:12px 20px; background:#f1f5fa; border-bottom:1px solid #e6ebf1; font-size:0.85rem; font-weight:600; color:#1a3a5c; }
+.rk-card { max-width:1240px; margin:0 auto 22px; background:#fff; border:1px solid #e6ebf1; border-radius:12px; overflow:hidden; }
+.rk-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:12px 20px; background:#f1f5fa; border-bottom:1px solid #e6ebf1; font-size:0.9rem; font-weight:600; color:#1a3a5c; }
 .rk-legend { font-weight:400; font-size:0.76rem; color:#5a6b7c; display:flex; align-items:center; gap:6px; }
 .rk-ref-ico { display:inline-block; width:2px; height:14px; background:#1a3a5c; }
 .rk-body { padding:14px 20px 12px; }
-.rk-row { display:grid; grid-template-columns:76px minmax(120px,1fr) 92px 92px 88px 84px 84px 78px; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
+.rk-row { display:grid; grid-template-columns:90px minmax(120px,200px) 1fr 1fr 1fr 96px 100px 1fr; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #f2f4f7; }
 .rk-name { font-weight:700; font-size:0.85rem; }
 .rk-track { position:relative; height:12px; border-radius:6px; background:#eef1f5; }
 .rk-fill { position:absolute; left:0; top:0; bottom:0; border-radius:6px; }
@@ -153,6 +155,7 @@ html.embed h1, html.embed .top-logo { display:none; }
 .comp-tbl tr.lv2 td.c-nome { padding-left:28px; color:#5a6b7c; }
 .comp-tbl td.c-sal { color:#1a4f86; font-weight:600; }
 .card.wide { grid-column:1 / -1; }
+@media (max-width:900px){ .grid { grid-template-columns:1fr; } }
 .comp-tbl tfoot td:first-child { text-align:left; }
 .comp-tbl tfoot td { font-weight:700; border-top:2px solid #dfe7f0; color:#1f2d3d; }
 .c-bar { display:inline-block; width:46px; height:5px; background:#e8eef5; border-radius:3px; overflow:hidden; vertical-align:middle; margin-right:5px; }
@@ -179,7 +182,7 @@ html.embed h1, html.embed .top-logo { display:none; }
   <div class="kpi-fx" id="kpi-fx"></div>
 
   <!-- BASELINE -->
-  <div style="max-width:1120px;margin:0 auto 28px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+  <div style="max-width:1240px;margin:0 auto 22px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e6ebf1;">
     <div style="padding:11px 20px;background:#f1f5fa;color:#1a3a5c;font-weight:600;font-size:0.9rem;letter-spacing:0.03em;border-bottom:1px solid #e6ebf1;">Baseline — Planejado Original (desenho do projeto) vs. Planejado Ajustado (após reajustes)</div>
     <div style="overflow-x:auto;">
       <table class="bl-table" style="width:100%;border-collapse:collapse;font-size:0.8rem;">
@@ -515,7 +518,7 @@ function buildRitmoComp(data) {
       <span class="rk-legend"><span class="rk-ref-ico"></span> Projeto como um todo: executado <b>${pctBR(geral)}</b> · déficit <b>${pctBR(1-geral)}</b></span>
     </div>
     <div class="rk-body">
-      <div class="rk-row rk-th"><span>Órgão</span><span>Parte executada do planejado até 2026 (traço = média do projeto)</span><span class="rk-num">Planejado até 2026</span><span class="rk-num">Executado até 2026</span><span class="rk-num">Déficit R$</span><span class="rk-num">Déficit de execução</span><span>Situação</span><span class="rk-num">Peso no orçamento</span></div>
+      <div class="rk-row rk-th"><span>Órgão</span><span>Executado do planejado</span><span class="rk-num">Planejado até 2026</span><span class="rk-num">Executado até 2026</span><span class="rk-num">Déficit R$</span><span class="rk-num">Déficit de execução</span><span>Situação</span><span class="rk-num">Peso no orçamento</span></div>
       ${linhas}
       <div class="rk-note">Situação: <b>Adequado</b> até 20% · <b>Atenção</b> 20–50% · <b>Crítico</b> acima de 50%</div>
     </div>`;
@@ -561,11 +564,14 @@ const PROJETO_USD = 147500000; // valor do contrato BR-L1542 em US$
 const COTACAO_PADRAO = 5.50; // usada se a planilha não informar a cotação
 
 let _comprUSD = null;
+const miU = v => 'US$ ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi';
+const miR = v => 'R$ ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi';
+const kBar = (v, cor) => `<div class="k-bar"><span style="width:${Math.min(v,100).toFixed(1)}%;background:${cor}"></span></div>`;
 function kpiContr(rate) {
   const r = rate || window._cotacao || COTACAO_PADRAO;
   const p = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   return `<div class="k-lbl">Valor comprometido</div>` + (_comprUSD !== null
-    ? `<div class="k-brl">${usd(_comprUSD)}</div><div class="k-usd">${brl(_comprUSD*r)}</div><div class="k-pct">${p(_comprUSD/PROJETO_USD*100)}% do valor do projeto</div>`
+    ? `<div class="k-brl">${miU(_comprUSD)}</div><div class="k-usd">${miR(_comprUSD*r)}</div>${kBar(_comprUSD/PROJETO_USD*100,'#b9a6dc')}<div class="k-pct">${p(_comprUSD/PROJETO_USD*100)}% do valor do projeto</div>`
     : `<div class="k-brl">US$ —</div><div class="k-usd">&nbsp;</div><div class="k-pct">carregando aba FINANCEIRO…</div>`);
 }
 
@@ -581,12 +587,12 @@ function buildKPIs(data) {
   const pct = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   document.getElementById('kpi-row').innerHTML = `
     <div class="kpi"><div class="k-lbl">Valor total do projeto</div>
-      <div class="k-brl">${usd(PROJETO_USD)}</div><div class="k-usd">${brl(PROJETO_USD*rate)}</div><div class="k-pct">Valor do contrato BR-L1542</div></div>
+      <div class="k-brl">${miU(PROJETO_USD)}</div><div class="k-usd">${miR(PROJETO_USD*rate)}</div>${kBar(100,'#9fb6d1')}<div class="k-pct">Valor do contrato BR-L1542</div></div>
     <div class="kpi contr" id="kpi-contr">${kpiContr(rate)}</div>
     <div class="kpi exec"><div class="k-lbl">Total executado (2024–2026)</div>
-      <div class="k-brl">${usd(gastoUSD)}</div><div class="k-usd">${brl(gasto)}</div><div class="k-pct">${pct(gastoUSD/PROJETO_USD*100)}% do valor do projeto</div></div>
+      <div class="k-brl">${miU(gastoUSD)}</div><div class="k-usd">${miR(gasto)}</div>${kBar(gastoUSD/PROJETO_USD*100,'#9ccf9f')}<div class="k-pct">${pct(gastoUSD/PROJETO_USD*100)}% do valor do projeto</div></div>
     <div class="kpi saldo"><div class="k-lbl">Saldo disponível</div>
-      <div class="k-brl">${usd(saldoUSD)}</div><div class="k-usd">${brl(saldoUSD*rate)}</div><div class="k-pct">${pct(saldoUSD/PROJETO_USD*100)}% do valor do projeto</div></div>`;
+      <div class="k-brl">${miU(saldoUSD)}</div><div class="k-usd">${miR(saldoUSD*rate)}</div>${kBar(saldoUSD/PROJETO_USD*100,'#e6b98a')}<div class="k-pct">${pct(saldoUSD/PROJETO_USD*100)}% do valor do projeto</div></div>`;
   document.getElementById('kpi-fx').innerHTML = `Cotação fixa adotada no painel: US$ 1,00 = ${brl(rate)}`;
 }
 
