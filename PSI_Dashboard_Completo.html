@@ -1246,8 +1246,9 @@ function parseTerr(rows) {
   if (hi < 0) return null;
   const H = rows[hi].map(nt);
   const iT = H.findIndex(h => /^territorio/.test(h)), iC = H.findIndex(h => /^componente/.test(h)), iA = H.findIndex(h => /^acao/.test(h));
-  const iV = H.findIndex(h => /valor/.test(h));
-  const anos = H.map((h, i) => /^20\d\d$/.test(h) ? { i, a: +h } : null).filter(Boolean);
+  const iV = H.findIndex(h => /valor invest/.test(h)) >= 0 ? H.findIndex(h => /valor invest/.test(h)) : H.findIndex(h => /valor/.test(h));
+  const iEx = H.findIndex(h => /executado ate/.test(h));
+  const anos = H.map((h, i) => { const m = h.match(/^(20\d\d)\b/); return m ? { i, a: +m[1], ex: /execut/.test(h) } : null; }).filter(Boolean);
   const num = v => { if (typeof v === 'number') return v; const t = String(v ?? '').replace(/R\$\s*/,'').replace(/\./g,'').replace(',','.').trim(); const n = parseFloat(t); return isNaN(n) ? 0 : n; };
   const mapa = {}; let cur = null;
   rows.slice(hi + 1).forEach(r => {
@@ -1257,11 +1258,14 @@ function parseTerr(rows) {
     if (!cur || !acao) return;
     const T = mapa[cur] = mapa[cur] || { nome: cur, acoes: {}, valor: 0 };
     const porAno = {}; anos.forEach(({ i, a }) => { const n = num(r[i]); if (n) porAno[a] = n; });
-    const tot = Object.values(porAno).reduce((s, v) => s + v, 0);
-    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot };
+    let tot = Object.values(porAno).reduce((s, v) => s + v, 0);
+    const exAno = anos.filter(x => x.ex).reduce((s, x) => s + (porAno[x.a] || 0), 0);
+    const exTot = iEx >= 0 ? num(r[iEx]) : 0;
+    if (exTot > exAno) tot += exTot - exAno;
+    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot, exec: Math.max(exTot, exAno), semAno: exTot > exAno ? exTot - exAno : 0 };
     if (iV >= 0) T.valor += num(r[iV]);
   });
-  return { ters: Object.values(mapa), anos: anos.map(x => x.a),
+  return { ters: Object.values(mapa), anos: anos.map(x => x.a), anosEx: anos.filter(x => x.ex).map(x => x.a),
            acoes: [...new Set(Object.values(mapa).flatMap(T => Object.keys(T.acoes)))] };
 }
 function selTerr(n) { _terrSel = n; renderTerr(); }
@@ -1307,7 +1311,9 @@ function renderTerr(rows) {
   const T = D.ters.find(t => t.nome === _terrSel);
   const crono = T ? acoesUsadas.filter(a => (T.acoes[a] || {}).tot > 0).map(a => {
     const A = T.acoes[a], mx = Math.max(1, ...D.anos.map(y => A.porAno[y] || 0));
-    return `<div class="tr-cr"><div class="tr-cr-n">${a}</div><div class="tr-cr-b">${D.anos.map(y => `<div><span style="height:${((A.porAno[y] || 0) / mx * 100).toFixed(0)}%"></span><small>${y}</small><b>${A.porAno[y] ? fN(A.porAno[y]) : ''}</b></div>`).join('')}</div></div>`;
+    const ex = y => (D.anosEx || []).includes(y);
+    if (!Object.keys(A.porAno).length) return `<div class="tr-cr"><div class="tr-cr-n">${a} <small style="font-weight:400;color:var(--muted)">· ${fN(A.semAno || A.tot)} executados até 2026 (sem ano informado)</small></div></div>`;
+    return `<div class="tr-cr"><div class="tr-cr-n">${a}${A.semAno ? ` <small style="font-weight:400;color:var(--muted)">· ${fN(A.semAno)} executados (sem ano informado)</small>` : ''}</div><div class="tr-cr-b">${D.anos.map(y => `<div><span style="height:${((A.porAno[y] || 0) / mx * 100).toFixed(0)}%;background:${ex(y) ? '#2a9d72' : '#a8c8e8'}"></span><small>${y}</small><b>${A.porAno[y] ? fN(A.porAno[y]) : ''}</b></div>`).join('')}</div></div>`;
   }).join('') : '';
   box.outerHTML = `<div id="terr-content">
     <div class="tr-kpis">
@@ -1329,7 +1335,7 @@ function renderTerr(rows) {
           <div class="card-title">Investimento por território</div>
           ${ordemV.map(t => `<div class="tr-inv ${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><div><span>${t.nome}</span><b>${t.valor ? mi(t.valor) : '—'}</b></div><div class="tr-bar"><span style="width:${(t.valor / maxV * 100).toFixed(0)}%"></span></div></div>`).join('')}
         </div>
-        ${T ? `<div class="card"><div class="card-title">Cronograma · ${T.nome}</div>${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
+        ${T ? `<div class="card"><div class="card-title">Cronograma · ${T.nome}</div>${(D.anosEx || []).length ? '<div class="tr-note" style="margin:-4px 0 8px"><b style="color:#2a9d72">■</b> executado &nbsp; <b style="color:#a8c8e8">■</b> previsto</div>' : ''}${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
       </div>
     </div>
     <div class="card">
