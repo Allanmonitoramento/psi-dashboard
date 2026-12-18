@@ -308,6 +308,38 @@ body {
 .pct-nums small { color:var(--subtle); font-size:10px; }
 .pct-chip { display:inline-block; font-size:10px; font-weight:600; padding:1px 7px; border-radius:9px; border:1px solid; margin:0 3px 3px 0; white-space:nowrap; }
 .pct-empty { font-size:12px; color:var(--muted); }
+.tr-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+.tr-kpis div { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+.tr-kpis span { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+.tr-kpis b { display:block; font-size:26px; color:#134f5c; margin-top:6px; }
+.tr-kpis em { font-style:normal; font-size:13px; color:var(--muted); font-weight:500; }
+.tr-row { display:grid; grid-template-columns:1.1fr 1fr; gap:14px; margin-bottom:14px; }
+@media (max-width:1000px){ .tr-row { grid-template-columns:1fr; } .tr-kpis { grid-template-columns:1fr 1fr; } }
+.tr-side { display:flex; flex-direction:column; gap:14px; }
+.tr-side .card { margin:0; }
+.tr-note { font-size:10.5px; color:var(--subtle); margin-top:6px; }
+.tr-inv { padding:6px 8px; border-radius:8px; cursor:pointer; }
+.tr-inv:hover, .tr-inv.sel { background:#f3f9f6; }
+.tr-inv > div:first-child { display:flex; justify-content:space-between; font-size:12px; }
+.tr-inv b { font-weight:600; }
+.tr-bar { height:6px; background:#eef1f5; border-radius:3px; margin-top:4px; overflow:hidden; }
+.tr-bar span { display:block; height:100%; background:#5DCAA5; border-radius:3px; }
+.tr-cr { margin-bottom:10px; }
+.tr-cr-n { font-size:12px; font-weight:600; color:var(--text); margin-bottom:4px; }
+.tr-cr-b { display:flex; gap:10px; height:64px; align-items:flex-end; }
+.tr-cr-b div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+.tr-cr-b span { width:70%; background:#5DCAA5; border-radius:3px 3px 0 0; min-height:2px; }
+.tr-cr-b small { font-size:10px; color:var(--muted); margin-top:2px; }
+.tr-cr-b b { font-size:10.5px; color:var(--text); }
+.tr-mapwrap { display:grid; grid-template-columns:1fr 190px; gap:10px; align-items:center; }
+.tr-leg div { display:flex; align-items:center; gap:8px; font-size:11.5px; padding:4px 6px; border-radius:6px; cursor:pointer; color:var(--text); }
+.tr-leg div:hover, .tr-leg div.sel { background:#f3f9f6; font-weight:600; }
+.tr-leg i { font-style:normal; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; color:#fff; flex-shrink:0; }
+.tr-mx { width:auto; border-collapse:separate; border-spacing:4px; font-size:12px; }
+.tr-mx th { font-size:10.5px; font-weight:600; color:var(--muted); text-align:center; padding:4px; }
+.tr-n { font-weight:600; white-space:nowrap; padding-right:10px; }
+.tr-c { min-width:110px; text-align:center; border-radius:6px; padding:9px 6px; font-weight:600; }
+.tr-0 { background:#f4f6f8; color:#b6c0ca; font-weight:400; }
 .bf-note { font-size:10.5px; color:var(--subtle); margin-top:12px; }
 .pc-meta { margin-top:8px; display:grid; gap:2px; }
 .pc-meta div { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); }
@@ -581,6 +613,7 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('pap',this)"><span class="nav-icon">👥</span> Perfil PAP</button>
   <button class="nav-item" onclick="irPara('benef',this)"><span class="nav-icon">🧑‍🌾</span> Beneficiários</button>
   <button class="nav-item" onclick="irPara('pct',this)"><span class="nav-icon">🌿</span> Comunidades Tradicionais</button>
+  <button class="nav-item" onclick="irPara('terr',this)"><span class="nav-icon">🗺️</span> Ações por Território</button>
 
   <div class="nav-section">Governança</div>
   <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
@@ -633,6 +666,10 @@ body.present .exit-present { display:block; }
 
   <div id="panel-cisternas" class="panel">
     <div class="state-box" id="cisternas-content">Carregando...</div>
+  </div>
+
+  <div id="panel-terr" class="panel">
+    <div class="state-box" id="terr-content">Carregando...</div>
   </div>
 
   <div id="panel-pct" class="panel">
@@ -836,7 +873,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Entrega de Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', acordos:'Acordos', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1030,7 +1067,7 @@ function renderBenefConsol() {
 
 // ── DATAS DE ATUALIZAÇÃO (procura rótulo "atualiz…" ou a última data no final de cada aba) ──
 const _datasAba = {};
-const ABA_DO_PAINEL = { ind:'INDICADORES', prod:'PMR', benef:'PMR', aquis:'AQUISIÇÕES', cisternas:'ENTREGA DE CISTERNAS', pap:'PERFIL PAP', pct:'PCT', visao:'FINANCEIRO' };
+const ABA_DO_PAINEL = { ind:'INDICADORES', prod:'PMR', benef:'PMR', aquis:'AQUISIÇÕES', cisternas:'ENTREGA DE CISTERNAS', pap:'PERFIL PAP', pct:'PCT', terr:'AÇÃO POR TERRITÓRIO', visao:'FINANCEIRO' };
 function dataDaAba(rows) {
   if (!rows || !rows.length) return null;
   const fmt = v => {
@@ -1182,6 +1219,114 @@ function renderPCT(rows) {
       </div>` : ''}
     </div>
 
+  </div>`;
+}
+
+// ── AÇÕES POR TERRITÓRIO (aba AÇÃO POR TERRITÓRIO) ──
+const PI_MAPA = { d: 'M226.4,3.3 L234.8,8.9 L240.7,8.4 L249.2,9.7 L249.5,11.8 L251.9,12.3 L252.7,14.2 L252.7,18.6 L249.4,21.7 L243.8,33.5 L244.9,33.2 L245.7,35.9 L247.9,36.0 L248.9,40.1 L250.5,40.1 L249.1,40.8 L248.4,43.5 L246.6,44.2 L248.7,47.2 L248.2,50.2 L253.7,51.9 L252.9,55.3 L250.4,58.0 L251.7,57.9 L254.7,64.1 L252.7,69.1 L256.7,68.2 L260.3,69.4 L258.8,73.9 L261.6,76.3 L259.2,79.7 L260.0,84.9 L257.9,87.6 L256.2,94.8 L253.5,97.7 L254.6,98.1 L254.2,100.3 L257.1,102.9 L253.1,107.6 L255.3,108.7 L253.1,113.6 L254.6,117.3 L256.3,117.4 L259.9,121.0 L259.4,123.2 L261.2,123.4 L263.6,126.1 L264.6,125.5 L270.4,130.3 L269.6,133.5 L271.2,134.9 L271.1,137.1 L269.8,140.1 L271.1,142.3 L269.5,143.0 L270.9,145.5 L270.0,149.8 L271.7,153.2 L269.7,156.5 L273.2,172.2 L271.4,176.3 L273.2,177.0 L274.6,181.1 L274.3,185.9 L278.0,190.8 L276.8,194.9 L277.5,201.3 L281.2,206.9 L280.7,208.8 L287.6,212.1 L294.5,213.1 L296.7,217.3 L300.0,216.8 L296.9,220.0 L296.9,227.0 L298.1,227.6 L296.4,228.2 L296.9,229.1 L293.6,233.6 L292.5,243.3 L290.9,245.0 L290.5,248.2 L281.6,252.9 L286.6,262.5 L283.9,268.1 L290.9,272.0 L290.8,278.4 L287.6,286.2 L288.3,288.0 L286.0,288.1 L281.8,292.6 L278.0,294.1 L278.2,296.7 L276.0,297.8 L276.1,300.0 L274.0,300.9 L272.1,299.7 L270.3,304.4 L266.4,302.0 L264.3,303.7 L263.7,306.3 L262.2,305.8 L261.2,308.4 L258.4,309.1 L257.4,311.8 L255.1,312.8 L254.8,315.1 L251.1,315.9 L248.4,318.4 L246.1,318.4 L243.8,323.4 L239.2,327.4 L237.4,331.9 L234.1,331.7 L230.1,334.6 L227.8,334.7 L227.2,339.0 L223.7,341.9 L221.7,346.9 L220.0,346.6 L217.5,348.8 L211.9,347.3 L196.4,350.8 L190.4,356.2 L189.6,358.3 L187.0,358.6 L186.9,360.3 L181.8,360.5 L179.9,362.9 L174.6,362.3 L172.3,366.9 L169.3,367.0 L168.4,363.3 L166.3,363.9 L164.9,362.1 L162.6,361.6 L162.0,356.9 L160.4,355.4 L156.7,356.3 L156.6,355.2 L153.3,353.8 L151.3,354.1 L149.5,356.4 L148.3,355.3 L144.9,356.6 L135.3,347.9 L129.2,350.8 L123.0,356.4 L118.7,357.6 L114.4,363.2 L114.8,368.0 L117.1,370.9 L117.9,374.6 L124.9,378.7 L121.9,382.7 L122.9,383.6 L122.2,385.5 L124.4,387.5 L122.8,391.5 L118.7,391.9 L117.9,397.5 L115.2,400.4 L115.0,403.6 L110.9,407.8 L110.9,410.1 L107.6,410.3 L105.1,409.1 L105.0,412.7 L102.5,418.3 L99.4,421.2 L92.3,420.6 L88.0,416.6 L85.1,419.7 L82.0,419.8 L81.0,421.4 L78.5,422.0 L75.6,420.8 L72.9,423.4 L70.8,423.7 L70.8,427.8 L64.3,430.5 L61.3,435.3 L60.3,434.5 L56.7,436.9 L54.7,435.4 L49.1,432.2 L39.8,431.2 L38.5,428.6 L33.9,426.4 L32.9,422.7 L30.1,421.1 L29.2,417.0 L29.2,414.4 L31.9,411.1 L30.4,410.1 L30.1,406.5 L25.4,402.6 L25.0,400.0 L22.8,398.1 L21.9,393.6 L14.3,395.7 L13.9,399.5 L10.7,401.6 L6.2,400.1 L2.6,401.1 L2.1,399.0 L6.2,393.2 L8.1,384.2 L6.8,380.5 L9.2,375.2 L8.3,371.1 L9.3,367.0 L8.2,364.0 L11.3,359.6 L9.1,354.0 L5.7,352.6 L4.9,350.9 L5.2,343.9 L3.5,341.2 L2.7,334.8 L0.0,330.1 L2.6,325.5 L1.8,324.3 L6.9,318.8 L8.2,318.8 L10.5,313.3 L12.2,313.1 L10.7,311.8 L13.6,307.4 L14.0,302.6 L16.4,299.6 L17.7,294.0 L22.0,289.0 L23.1,283.2 L22.3,282.2 L23.7,281.4 L22.8,280.5 L23.4,278.2 L25.1,275.9 L24.2,273.4 L26.9,269.2 L28.0,264.0 L31.8,261.4 L32.0,260.0 L40.7,256.6 L41.4,257.6 L44.8,254.6 L50.5,254.6 L57.1,252.4 L62.8,246.6 L64.7,247.5 L66.7,246.6 L67.4,248.1 L69.7,248.3 L71.0,245.0 L73.4,243.8 L76.3,239.4 L86.1,233.6 L90.1,233.5 L92.4,227.2 L93.8,227.2 L95.6,223.7 L97.0,223.4 L99.7,218.5 L100.8,219.6 L100.2,216.9 L102.7,217.8 L104.6,214.5 L108.5,213.5 L110.1,215.1 L117.2,211.5 L121.6,211.2 L129.8,213.9 L134.0,218.5 L137.3,219.0 L146.7,214.8 L151.9,215.7 L155.3,213.8 L158.8,214.5 L164.0,209.7 L166.6,201.3 L166.3,196.2 L168.8,191.9 L167.2,191.6 L167.1,186.7 L161.4,183.5 L160.7,180.8 L157.1,179.3 L155.7,176.9 L157.1,174.0 L154.4,169.0 L155.6,166.9 L154.6,165.1 L154.3,161.3 L155.6,159.5 L154.4,154.4 L155.0,152.9 L157.9,152.2 L161.4,144.7 L169.0,139.2 L169.8,135.8 L168.9,133.1 L170.5,130.4 L167.5,117.1 L165.3,114.5 L165.2,112.2 L162.4,109.4 L164.0,106.6 L162.3,103.6 L166.3,98.5 L167.8,93.0 L165.5,88.9 L161.7,87.3 L160.3,79.7 L163.1,75.9 L165.7,75.6 L164.9,73.9 L167.0,72.2 L169.2,66.7 L170.5,67.1 L174.3,62.5 L177.4,56.1 L177.0,49.9 L180.5,45.2 L182.7,44.2 L186.2,38.2 L187.1,37.9 L188.6,39.8 L190.0,38.2 L191.2,39.3 L192.1,37.8 L195.4,37.1 L197.5,38.1 L202.2,37.2 L202.7,35.2 L205.0,34.6 L208.0,30.1 L206.1,28.6 L213.1,26.8 L215.0,23.5 L216.3,23.9 L217.2,19.7 L222.4,15.2 L223.9,11.8 L220.3,7.4 L221.1,1.8 L223.0,0.0 L226.4,3.3Z', minx: -45.99428239631673, maxy: -2.7393445144849418, sc: 53.34515355200163, W: 300, H: 436.9 };
+const SEDES_TD = [
+  { re:/guaribas/,           nome:'Vale do Guaribas',               lat:-7.08, lon:-41.47 },
+  { re:/itaim/,              nome:'Chapada do Vale do Rio Itaim',   lat:-8.13, lon:-41.15 },
+  { re:/caninde/,            nome:'Vale do Canindé',                lat:-7.02, lon:-42.13 },
+  { re:/itaueira|rios piaui/,nome:'Vale dos Rios Piauí e Itaueiras',lat:-6.77, lon:-43.02 },
+  { re:/capivara/,           nome:'Serra da Capivara',              lat:-9.01, lon:-42.70 },
+  { re:/sambito/,            nome:'Serra do Sambito',               lat:-6.40, lon:-41.75 },
+  { re:/entre rios/,         nome:'Entre Rios',                     lat:-5.09, lon:-42.80 },
+];
+let _terr = null, _terrSel = null;
+function parseTerr(rows) {
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const hi = rows.findIndex(r => r.some(c => /^territorio/.test(nt(c))) && r.some(c => /^acao/.test(nt(c))));
+  if (hi < 0) return null;
+  const H = rows[hi].map(nt);
+  const iT = H.findIndex(h => /^territorio/.test(h)), iC = H.findIndex(h => /^componente/.test(h)), iA = H.findIndex(h => /^acao/.test(h));
+  const iV = H.findIndex(h => /valor/.test(h));
+  const anos = H.map((h, i) => /^20\d\d$/.test(h) ? { i, a: +h } : null).filter(Boolean);
+  const num = v => { if (typeof v === 'number') return v; const t = String(v ?? '').replace(/R\$\s*/,'').replace(/\./g,'').replace(',','.').trim(); const n = parseFloat(t); return isNaN(n) ? 0 : n; };
+  const mapa = {}; let cur = null;
+  rows.slice(hi + 1).forEach(r => {
+    const t = String(r[iT] ?? '').trim();
+    if (t) cur = t;
+    const acao = String(r[iA] ?? '').trim();
+    if (!cur || !acao) return;
+    const T = mapa[cur] = mapa[cur] || { nome: cur, acoes: {}, valor: 0 };
+    const porAno = {}; anos.forEach(({ i, a }) => { const n = num(r[i]); if (n) porAno[a] = n; });
+    const tot = Object.values(porAno).reduce((s, v) => s + v, 0);
+    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot };
+    if (iV >= 0) T.valor += num(r[iV]);
+  });
+  return { ters: Object.values(mapa), anos: anos.map(x => x.a),
+           acoes: [...new Set(Object.values(mapa).flatMap(T => Object.keys(T.acoes)))] };
+}
+function selTerr(n) { _terrSel = n; renderTerr(); }
+function renderTerr(rows) {
+  const box = document.getElementById('terr-content'); if (!box) return;
+  if (rows !== undefined) {
+    _terr = rows && rows.length ? parseTerr(rows) : null;
+    if (!_terr) { box.outerHTML = '<div id="terr-content" class="state-box error">Aba AÇÃO POR TERRITÓRIO não encontrada.</div>'; return; }
+  }
+  const D = _terr, nt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
+  const mi = v => 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi';
+  const ativo = T => Object.values(T.acoes).some(a => a.tot > 0);
+  const comAcao = D.ters.filter(ativo);
+  const acoesUsadas = D.acoes.filter(a => D.ters.some(T => (T.acoes[a] || {}).tot > 0));
+  const valorTot = D.ters.reduce((s, T) => s + T.valor, 0);
+  const cist = D.ters.reduce((s, T) => s + ((T.acoes['Cisternas'] || {}).tot || 0), 0);
+  if (!_terrSel || !D.ters.find(T => T.nome === _terrSel)) _terrSel = (comAcao.slice().sort((a, b) => b.valor - a.valor)[0] || D.ters[0] || {}).nome;
+  // mapa
+  const maxV = Math.max(1, ...D.ters.map(T => T.valor));
+  const ordemV = D.ters.slice().sort((a, b) => b.valor - a.valor);
+  const numDe = T => ordemV.indexOf(T) + 1;
+  const pts = D.ters.map(T => {
+    const sd = SEDES_TD.find(x => x.re.test(nt(T.nome))); if (!sd) return '';
+    const x = (sd.lon - PI_MAPA.minx) * PI_MAPA.sc, y = (PI_MAPA.maxy - sd.lat) * PI_MAPA.sc;
+    const r = ativo(T) ? 10 + Math.sqrt(T.valor / maxV) * 12 : 9;
+    const sel = T.nome === _terrSel;
+    return `<g style="cursor:pointer" onclick="selTerr('${T.nome.replace(/'/g,"\\'")}')">
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${ativo(T) ? '#5DCAA5' : '#d9dee5'}" fill-opacity="${sel ? .95 : .7}" stroke="${sel ? '#0F6E56' : '#fff'}" stroke-width="${sel ? 2.5 : 1.5}"/>
+      <text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${ativo(T) ? '#fff' : '#7a8899'}">${numDe(T)}</text></g>`;
+  }).join('');
+  // matriz
+  const maxA = {}; acoesUsadas.forEach(a => maxA[a] = Math.max(1, ...D.ters.map(T => (T.acoes[a] || {}).tot || 0)));
+  const cel = (T, a) => { const v = (T.acoes[a] || {}).tot || 0; if (!v) return `<td class="tr-c tr-0">—</td>`;
+    const k = v / maxA[a]; const bg = k > .66 ? '#1D9E75' : k > .33 ? '#5DCAA5' : '#9FE1CB'; const fg = k > .33 ? '#fff' : '#085041';
+    return `<td class="tr-c" style="background:${bg};color:${fg}">${fN(v)}</td>`; };
+  const ordem = D.ters.slice().sort((a, b) => b.valor - a.valor);
+  const T = D.ters.find(t => t.nome === _terrSel);
+  const crono = T ? acoesUsadas.filter(a => (T.acoes[a] || {}).tot > 0).map(a => {
+    const A = T.acoes[a], mx = Math.max(1, ...D.anos.map(y => A.porAno[y] || 0));
+    return `<div class="tr-cr"><div class="tr-cr-n">${a}</div><div class="tr-cr-b">${D.anos.map(y => `<div><span style="height:${((A.porAno[y] || 0) / mx * 100).toFixed(0)}%"></span><small>${y}</small><b>${A.porAno[y] ? fN(A.porAno[y]) : ''}</b></div>`).join('')}</div></div>`;
+  }).join('') : '';
+  box.outerHTML = `<div id="terr-content">
+    <div class="tr-kpis">
+      <div><span>Territórios com ação prevista</span><b>${comAcao.length} <em>de ${D.ters.length}</em></b></div>
+      <div><span>Valor investido</span><b>${mi(valorTot)}</b></div>
+      <div><span>Cisternas ${D.anos[0]}–${D.anos[D.anos.length - 1]}</span><b>${fN(cist)}</b></div>
+      <div><span>Tipos de ação com previsão</span><b>${acoesUsadas.length} <em>de ${D.acoes.length}</em></b></div>
+    </div>
+    <div class="tr-row">
+      <div class="card tr-map">
+        <div class="card-title">Território de atuação do PSI</div>
+        <div class="tr-mapwrap"><svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:100%;max-height:440px">
+          <path d="${PI_MAPA.d}" fill="#f3f7f5" stroke="#9fb9ad" stroke-width="1.2"/>${pts}</svg>
+          <div class="tr-leg">${ordemV.map(t => `<div class="${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><i style="background:${ativo(t) ? '#5DCAA5' : '#d9dee5'}">${numDe(t)}</i>${t.nome.toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}</div>`).join('')}</div></div>
+        <div class="tr-note">Círculo maior = mais investimento · cinza = sem ação prevista · posições aproximadas (sedes dos territórios). Clique para ver o cronograma.</div>
+      </div>
+      <div class="tr-side">
+        <div class="card">
+          <div class="card-title">Investimento por território</div>
+          ${ordemV.map(t => `<div class="tr-inv ${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><div><span>${t.nome}</span><b>${t.valor ? mi(t.valor) : '—'}</b></div><div class="tr-bar"><span style="width:${(t.valor / maxV * 100).toFixed(0)}%"></span></div></div>`).join('')}
+        </div>
+        ${T ? `<div class="card"><div class="card-title">Cronograma · ${T.nome}</div>${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Matriz território × ação <span style="font-weight:400;text-transform:none;letter-spacing:0">· total ${D.anos[0]}–${D.anos[D.anos.length - 1]}</span></div>
+      <div style="overflow-x:auto"><table class="tr-mx"><thead><tr><th></th>${acoesUsadas.map(a => `<th>${a}</th>`).join('')}</tr></thead>
+        <tbody>${ordem.map(t => `<tr><td class="tr-n">${t.nome}</td>${acoesUsadas.map(a => cel(t, a)).join('')}</tr>`).join('')}</tbody></table></div>
+      ${D.acoes.length > acoesUsadas.length ? `<div class="tr-note">Ainda sem previsão em nenhum território: ${D.acoes.filter(a => !acoesUsadas.includes(a)).join(', ')}.</div>` : ''}
+    </div>
   </div>`;
 }
 
@@ -2761,6 +2906,7 @@ async function carregarTudo() {
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
+      try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
       catch (e) { console.error('[PMR]', e); }
       renderAquis(
