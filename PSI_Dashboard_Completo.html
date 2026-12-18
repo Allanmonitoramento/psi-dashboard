@@ -229,6 +229,18 @@ body {
 .bf-st small { display:block; font-weight:400; font-size:9.5px; opacity:.85; }
 .bf-leg { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-left:auto; }
 .bf-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; }
+.pub-strip { background:#fff; border:1px solid var(--border); border-radius:12px; padding:12px 18px 14px; margin-bottom:14px; }
+.pub-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.pub-h span { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+.pub-h a { font-size:12px; color:#1a5f9e; cursor:pointer; }
+.pub-g { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
+@media (max-width:900px){ .pub-g { grid-template-columns:1fr 1fr; } }
+.pub-it span { font-size:11.5px; color:var(--muted); }
+.pub-it b { display:block; font-size:24px; font-weight:700; color:var(--c); margin:2px 0 6px; }
+.pub-bar { position:relative; height:5px; background:#eef1f5; border-radius:3px; }
+.pub-bar i { position:absolute; left:0; top:0; bottom:0; background:var(--c); opacity:.65; border-radius:3px; }
+.pub-bar em { position:absolute; top:-3px; bottom:-3px; width:2px; background:#1a3a5c; opacity:.55; }
+.pub-it small { display:block; font-size:10.5px; color:var(--muted); margin-top:4px; }
 .bc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
 .bc-card { background:#fff; border:1px solid var(--border); border-top:3px solid var(--c); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:6px; }
 .bc-top { display:flex; align-items:center; gap:8px; }
@@ -1864,6 +1876,27 @@ function renderVisaoGeral(dados) {
       if (!isNaN(n) && n > 0) comprUSD = n * 1e6;
     }
   }
+  // Público atendido (PMR + PCT)
+  let publicoHTML = '';
+  if (typeof _benef !== 'undefined' && _benef && _benef.length) {
+    const espP = percEsperado();
+    const fNp = v => Math.round(v || 0).toLocaleString('pt-BR');
+    const grp = (k, ic, t, cor) => {
+      const its = _benef.filter(x => x.tags && x.tags.includes(k)); if (!its.length) return '';
+      const ex = its.reduce((s,x) => s + (x.exec26 || 0), 0);
+      const cm = its.filter(x => x.meta), meta = cm.reduce((s,x) => s + x.meta, 0), exM = cm.reduce((s,x) => s + (x.exec26 || 0), 0);
+      const pm = meta ? exM / meta : null;
+      return `<div class="pub-it" style="--c:${cor}"><span>${ic} ${t}</span><b>${fNp(ex)}</b>
+        ${pm !== null ? `<div class="pub-bar"><i style="width:${Math.min(pm*100,100).toFixed(0)}%"></i><em style="left:${(espP*100).toFixed(1)}%"></em></div><small>${(pm*100).toFixed(0)}% da meta</small>` : '<small>sem meta no PMR</small>'}</div>`;
+    };
+    let pctIt = '';
+    if (typeof _pct !== 'undefined' && _pct && _pct.length) {
+      const at = _pct.filter(x => (x.fam || 0) > 0 || (x.aCon || 0) > 0);
+      pctIt = `<div class="pub-it" style="--c:#b45309"><span>🌿 Comunidades tradicionais</span><b>${fNp(at.length)}</b><small>em ${new Set(at.map(x => x.mun).filter(Boolean)).size} municípios</small></div>`;
+    }
+    publicoHTML = `<div class="pub-strip"><div class="pub-h"><span>Público atendido até 2026</span><a onclick="irPara('benef', document.querySelector('.nav-item[onclick*=\\'benef\\']'))">ver beneficiários ›</a></div>
+      <div class="pub-g">${grp('Famílias','🏠','Famílias','#1a5f9e')}${grp('Mulheres','👩','Mulheres','#b4477a')}${grp('Jovens','🧑','Jovens','#2e7d32')}${pctIt}</div></div>`;
+  }
   const mi = (v, cur) => cur + ' ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi';
 
   document.getElementById('vg-content').outerHTML = `
@@ -1904,6 +1937,7 @@ function renderVisaoGeral(dados) {
         <div class="kpi-sub">${ex ? `${((esp - ex.ritmoFin)*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} p.p. ${ex.ritmoFin < esp ? 'abaixo' : 'acima'} do esperado` : 'aguardando dados'}</div>
       </div>
     </div>
+    ${publicoHTML}
 
     <div class="vg-cards">
       <div class="card">
