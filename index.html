@@ -292,7 +292,7 @@ fetch(API_PSI).then(r => r.json()).then(d => {
   const k = Object.keys(d).find(x => /orcamento/.test(nrmTxt(x).replace(/[_\s]/g,'')));
   if (k) _orcOrg = parseOrcOrg(d[k]);
   else _orcErro = 'A aba ORÇAMENTO ORGÃO não está sendo enviada pelo Apps Script.';
-  // Valor em contratos (aba FINANCEIRO, coluna D, linha TOTAL, em US$ mi)
+  // Valor comprometido (aba FINANCEIRO, coluna D, linha TOTAL, em US$ mi)
   const fk = Object.keys(d).find(x => nrmTxt(x) === 'financeiro');
   const tot = fk ? (d[fk]||[]).find(r => nrmTxt(r[0]) === 'total') : null;
   if (tot) {
@@ -305,7 +305,7 @@ fetch(API_PSI).then(r => r.json()).then(d => {
       const b = document.querySelector(`#comp-${k} .comp-body`); if (b && !b.hidden) renderComp(k);
     });
     const el = document.getElementById('kpi-contr');
-    if (el) el.innerHTML = _comprUSD !== null ? kpiContr() : '<div class="k-lbl">Valor em contratos</div><div class="k-pct">aba FINANCEIRO indisponível</div>';
+    if (el) el.innerHTML = _comprUSD !== null ? kpiContr() : '<div class="k-lbl">Valor comprometido</div><div class="k-pct">aba FINANCEIRO indisponível</div>';
   });
 
 const META = {
@@ -564,7 +564,7 @@ let _comprUSD = null;
 function kpiContr(rate) {
   const r = rate || window._cotacao || COTACAO_PADRAO;
   const p = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
-  return `<div class="k-lbl">Valor em contratos</div>` + (_comprUSD !== null
+  return `<div class="k-lbl">Valor comprometido</div>` + (_comprUSD !== null
     ? `<div class="k-brl">${usd(_comprUSD)}</div><div class="k-usd">${brl(_comprUSD*r)}</div><div class="k-pct">${p(_comprUSD/PROJETO_USD*100)}% do valor do projeto</div>`
     : `<div class="k-brl">US$ —</div><div class="k-usd">&nbsp;</div><div class="k-pct">carregando aba FINANCEIRO…</div>`);
 }
