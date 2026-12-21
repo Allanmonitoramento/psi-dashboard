@@ -1067,11 +1067,19 @@ function renderMetaPMR(rows) {
   const fN = v => (v === null || v === undefined) ? '—' : Math.round(v).toLocaleString('pt-BR');
   const fP = v => (v === null || !isFinite(v)) ? '—' : (v*100).toLocaleString('pt-BR',{maximumFractionDigits:0}) + '%';
   const COMP = { 1:'Segurança hídrica e saneamento rural', 2:'Adaptação às mudanças climáticas e recuperação ambiental', 3:'Fortalecimento institucional', 4:'Gestão e monitoramento' };
-  // produtos + subprodutos anexados
-  const prods = []; let cur = null;
+  // Itens selecionados para a Meta Física (o componente vem do próprio PMR)
+  const SEL = ['cisternas domiciliares para captacao','sistemas coletivos de abastecimento','sistema de reuso de aguas cinzas','fossas verdes construidas','pilotos de coleta seletiva','sistemas de saneamento domiciliar e fossas','passagens molhadas',
+    'agricultores familiares capacitados em praticas','agricultores familiares beneficiados por planos de negocios','planos de recuperacao ambiental para areas de 5 ha','participaram de acoes de educacao ambiental','participaram dos intercambios',
+    'familias beneficiadas pela titulacao','agricultores familiares beneficiados pela titulacao','mulheres agricultoras beneficiadas pela titulacao','jovens agricultores beneficiados pela titulacao',
+    'familias de comunidades tradicionais, principalmente quilombolas, beneficiadas pela titulacao','mulheres de comunidades tradicionais','jovens de comunidades tradicionais','propriedades rurais beneficiadas anualmente com regularizacao'];
+  const nz = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const prods = []; let pai = '', vistos = new Set();
   _benef.forEach(x => {
-    if (/^produto/i.test(x.cod)) { cur = { ...x, subs: [] }; prods.push(cur); }
-    else if (cur) cur.subs.push(x);
+    if (/^produto/i.test(x.cod)) pai = x.cod;
+    const d = nz(x.desc);
+    if (!SEL.some(k => d.includes(k)) || vistos.has(d)) return;
+    vistos.add(d);
+    prods.push({ ...x, cod: /^produto/i.test(x.cod) ? x.cod : pai, subs: [] });
   });
   const stDe = x => { if (!x.plan26) return 'cinza'; const r = (x.exec26 || 0) / x.plan26; return r >= 1 ? 'verde' : r >= 0.8 ? 'amarelo' : 'vermelho'; };
   const ST = { verde:['🟢','No ritmo','#7cc49a'], amarelo:['🟠','Próximo','#f0c36b'], vermelho:['🔴','Abaixo','#ec9a9a'], cinza:['⚪','Sem planejado até 2026','#d9dee5'] };
@@ -1114,10 +1122,10 @@ function renderMetaPMR(rows) {
   }).join('');
   const chip = (k) => `<button class="mf-chip ${_mfSt === k ? 'on' : ''}" onclick="filtrarMF('${k}')">${ST[k][0]} <b>${cont(k)}</b> ${ST[k][1].toLowerCase()}</button>`;
   box.outerHTML = `<div id="prod-content">
-    <div class="mf-top"><span class="mf-tot"><b>${prods.length}</b> produtos</span>${chip('verde')}${chip('amarelo')}${chip('vermelho')}${cont('cinza') ? chip('cinza') : ''}
+    <div class="mf-top"><span class="mf-tot"><b>${prods.length}</b> metas acompanhadas</span>${chip('verde')}${chip('amarelo')}${chip('vermelho')}${cont('cinza') ? chip('cinza') : ''}
       ${_mfSt !== 'Todos' ? `<button class="btn-clear" onclick="filtrarMF('${_mfSt}')">mostrar todos</button>` : ''}</div>
     <div class="card" style="padding:6px 18px">${blocos}</div>
-    <div class="bf-note">Fonte: aba PMR. Executado = soma das linhas A até 2026; planejado = soma das linhas P(a) até 2026. Status: no ritmo ≥ 100% do planejado · próximo 80–99% · abaixo &lt; 80%. Clique num produto para ver a meta, os anos e os subprodutos (mulheres, jovens, PCT).</div>
+    <div class="bf-note">Fonte: aba PMR. Executado = soma das linhas A até 2026; planejado = soma das linhas P(a) até 2026. Status: no ritmo ≥ 100% do planejado · próximo 80–99% · abaixo &lt; 80%. Clique numa linha para ver a meta do projeto e o executado ano a ano.</div>
   </div>`;
 }
 
