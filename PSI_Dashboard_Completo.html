@@ -396,6 +396,9 @@ body {
 .pt-acts { margin-left:auto; display:flex; gap:8px; }
 .pt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 @media (max-width:1000px){ .pt-grid { grid-template-columns:1fr; } }
+.pt-geral { flex:1; background:#fdecec; color:#8f2f2b; border:1px solid #f3c9c7; border-radius:10px; padding:11px 16px; font-weight:600; font-size:14px; }
+.pt-ol { margin:12px 0 0; padding-left:20px; } .pt-ol li { font-size:13.5px; padding:7px 0; border-bottom:1px solid #f1f3f6; line-height:1.4; }
+.pt-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px; }
 .pt-stack { display:flex; flex-direction:column; gap:10px; }
 .pt-card2 { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
 .pt-h2 { display:flex; align-items:center; gap:16px; padding:14px 18px; cursor:pointer; }
@@ -1521,72 +1524,66 @@ function renderPautas(dados) {
       if (d > 0.5) add(0, 3, `Déficit de execução — ${k.toUpperCase()}`, `Executou R$ ${(exe/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi de R$ ${(plan/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi planejados até 2026 (déficit de ${pc(d)}).`);
     });
   }
-  const sevTxt = { 3:['Crítico','#b5443f','#fdecec'], 2:['Atenção','#a87412','#fdf4e0'] };
   const fx = v => v == null ? '—' : fN(v);
-  const tabProd = (arr, sev) => {
-    const it = arr.filter(p => p.sev === sev).sort((a,b) => a.r - b.r);
-    if (!it.length) return '';
-    return `<div class="pt-sec"><div class="pt-sech" style="color:${sevTxt[sev][1]}">${sev === 3 ? '🔴 Produtos críticos' : '🟠 Produtos em atenção'} <small>${sev === 3 ? 'abaixo de 50% do planejado' : 'entre 50% e 80% do planejado'}</small></div>
-      <table class="pt-tab"><thead><tr><th>Produto</th><th>Órgão</th><th>Planejado até 2026</th><th>Executado</th><th>%</th><th style="color:#2b6cb0">Planejado 2027</th></tr></thead><tbody>
-      ${it.map(p => `<tr><td><b>${p.x.cod.replace(/^produto\s*/i,'')}</b> ${p.x.desc}</td><td>${(p.x.org||'—').replace(/\n/g,' ')}</td><td>${fx(p.x.plan26)}</td><td><b>${fx(p.x.exec26)}</b></td><td style="color:${sevTxt[sev][1]};font-weight:700">${pc(p.r)}</td><td style="color:#2b6cb0">${fx(p.x.plan27)}</td></tr>`).join('')}
-      </tbody></table></div>`;
-  };
-  const todas = [1,2].map(c => ({ c, arr: P[c], pr: PR[c] }));  // só C1 e C2: C3 e C4 têm baixo valor e não têm produtos críticos para o impacto
-  todas.forEach(g => g.arr.sort((a,b) => b.sev - a.sev));
-  const nCrit = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 3).length, 0);
-  const nAt = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 2).length, 0);
-  const nGest = todas.reduce((s, g) => s + g.arr.length, 0);
+  const ORG = ['SAF','SEMARH','INTERPI','SEPLAN'];
+  const O = {}; ORG.forEach(k => O[k] = { k, def:null, plan:0, exe:0, itens:[] });
+  // déficit por órgão (execução orçamentária)
+  let planT = 0, exeT = 0;
+  if (_exec) ORG.forEach(k => {
+    const rows = (_exec[k.toLowerCase()] || []).filter(r => r.ano <= 2026);
+    const plan = rows.reduce((s,r) => s + r.plan, 0), exe = rows.reduce((s,r) => s + (r.exec || 0), 0);
+    planT += plan; exeT += exe;
+    if (plan) { O[k].def = 1 - exe/plan; O[k].plan = plan; O[k].exe = exe;
+      if (O[k].def > 0.5) O[k].itens.push({ sev:3, t:`Déficit de ${pc(O[k].def)} de execução em relação ao planejado (R$ ${(exe/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi de R$ ${(plan/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi até 2026)` });
+      else if (O[k].def > 0.2) O[k].itens.push({ sev:2, t:`Déficit de ${pc(O[k].def)} de execução em relação ao planejado` }); }
+  });
+  // pautas qualitativas (aba PAUTAS da planilha: Órgão | Pauta)
+  const man = dados ? findKey(dados, 'PAUTAS') : null;
+  if (man) man.forEach((r, i) => {
+    const o = String(r[0] ?? '').toUpperCase().trim(), t = String(r[1] ?? '').trim();
+    if (!t || i === 0 && /pauta/i.test(t)) return;
+    ORG.filter(k => o.includes(k)).forEach(k => O[k].itens.push({ sev:3, t, man:true }));
+  });
+  // produtos do PMR abaixo de 50% do planejado → órgão responsável
+  Object.values(PR).flat().filter(p => p.sev === 3).sort((a,b) => a.r - b.r).forEach(p => {
+    const o = String(p.x.org || '').toUpperCase();
+    ORG.filter(k => o.includes(k)).forEach(k => O[k].itens.push({ sev:3, t:`${p.x.desc.replace(/\s*\(.*?\)\s*$/,'')}: ${fx(p.x.exec26)} de ${fx(p.x.plan26)} até 2026 (${pc(p.r)})` }));
+  });
+  // cisternas → SAF
+  const Cs = window._cistRes;
+  if (Cs && Cs.nSem) O.SAF.itens.push({ sev:2, t:`${Cs.nSem} lote(s) de cisternas sem contrato assinado` });
+  if (Cs && Cs.parados && Cs.parados.length) O.SAF.itens.push({ sev:3, t:`Contratos de cisternas sem nenhuma entrega há 3 meses ou mais (${Cs.parados.length})` });
+  const lista = ORG.map(k => O[k]).sort((a,b) => (b.def ?? -1) - (a.def ?? -1));
+  const pGeral = window._finTotal && window._finTotal.pExe != null ? window._finTotal.pExe : (finC && Object.keys(finC).length ? (() => { let e=0; Object.values(finC).forEach(f => e += f.exe || 0); return e / 147.5; })() : null);
+  const geral = pGeral != null ? `Baixa execução geral: ~${Math.round(pGeral*100)}% do valor total do projeto executado` : 'Baixa execução geral do projeto';
   const card = g => {
-    const c = g.c, f = finC[c];
-    const pc3 = g.pr.filter(p => p.sev === 3).length, pc2 = g.pr.filter(p => p.sev === 2).length, ng = g.arr.length;
-    const tot = pc3 + pc2 + ng;
-    const st = pc3 || g.arr.some(p => p.sev === 3) ? ['#b5443f','Crítico'] : tot ? ['#a87412','Atenção'] : ['#2f8a57','Sem pontos'];
-    return `<div class="pt-card2">
+    const n = g.itens.length;
+    const cor = g.def == null ? '#6b7a89' : g.def > 0.5 ? '#b5443f' : g.def > 0.2 ? '#a87412' : '#2f8a57';
+    return `<div class="pt-card2 ${g === lista[0] ? 'open' : ''}">
       <div class="pt-h2" onclick="this.parentNode.classList.toggle('open')">
         <span class="pt-car">▸</span>
-        <div class="pt-nm"><span class="pt-c">${c ? 'Componente ' + c : 'Transversal'}</span><b>${c ? COMP[c] : 'Execução por órgão'}</b></div>
-        <div class="pt-tot"><b style="color:${st[0]}">${tot}</b><span>pautas</span></div>
-        <div class="pt-chips">
-          <span class="pt-ch" style="color:#b5443f;background:#fdecec">🔴 ${pc3} produto${pc3===1?'':'s'} crítico${pc3===1?'':'s'}</span>
-          <span class="pt-ch" style="color:#a87412;background:#fdf4e0">🟠 ${pc2} em atenção</span>
-          <span class="pt-ch" style="color:#41566b;background:#eef2f6">📌 ${ng} de gestão</span>
-        </div>
+        <div class="pt-nm"><b style="font-size:16px">${g.k}</b></div>
+        ${g.def != null ? `<div class="pt-tot"><b style="color:${cor};font-size:18px">${pc(g.def)}</b><span>déficit</span></div>` : ''}
+        <div class="pt-tot"><b>${n}</b><span>pauta${n === 1 ? '' : 's'}</span></div>
       </div>
-      <div class="pt-body">
-        ${f ? `<div class="pt-fin"><span>Executado <b>${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</b> do planejado</span><span>Comprometido <b>${f.pComp != null ? f.pComp.toLocaleString('pt-BR') + '%' : '—'}</b> do disponível</span><span>Esperado <b>${pc(esp)}</b></span></div>` : ''}
-        ${tabProd(g.pr, 3)}${tabProd(g.pr, 2)}
-        ${ng ? `<div class="pt-sec"><div class="pt-sech" style="color:#41566b">📌 Pontos de gestão</div><ol class="pt-list">${g.arr.map(p => `<li><span class="pt-sev" style="color:${sevTxt[p.sev][1]};background:${sevTxt[p.sev][2]}">${sevTxt[p.sev][0]}</span><b>${p.titulo}</b><p>${p.texto}</p></li>`).join('')}</ol></div>` : ''}
-        ${!tot ? '<div class="pt-ok">Nenhum ponto crítico identificado nos dados.</div>' : ''}
-      </div>
+      <div class="pt-body">${n ? `<ol class="pt-ol">${g.itens.map(i => `<li><span class="pt-dot" style="background:${i.sev === 3 ? '#d9534f' : '#e0a33a'}"></span>${i.t}</li>`).join('')}</ol>` : '<div class="pt-ok">Sem pautas críticas.</div>'}</div>
     </div>`;
   };
   window._pautaTexto = () => {
-    let n = 0; const L = [`PAUTA — Reunião de gestão do PSI (BR-L1542) · ${new Date().toLocaleDateString('pt-BR')}`, ''];
-    const lp = p => `${++n}. Produto ${p.x.cod.replace(/^produto\s*/i,'')} — ${p.x.desc}: executado ${fx(p.x.exec26)} de ${fx(p.x.plan26)} até 2026 (${pc(p.r)}); planejado 2027: ${fx(p.x.plan27)}${p.x.org ? ' · ' + p.x.org.replace(/\n/g,' ') : ''}.`;
-    todas.forEach(g => {
-      if (!g.arr.length && !g.pr.length) return;
-      L.push((g.c ? `COMPONENTE ${g.c} — ${COMP[g.c]}` : 'TEMAS TRANSVERSAIS').toUpperCase());
-      const c3 = g.pr.filter(p => p.sev === 3).sort((a,b)=>a.r-b.r), c2 = g.pr.filter(p => p.sev === 2).sort((a,b)=>a.r-b.r);
-      if (c3.length) { L.push('Produtos críticos:'); c3.forEach(p => L.push(lp(p))); }
-      if (c2.length) { L.push('Produtos em atenção:'); c2.forEach(p => L.push(lp(p))); }
-      if (g.arr.length) { L.push('Pontos de gestão:'); g.arr.forEach(p => L.push(`${++n}. [${sevTxt[p.sev][0]}] ${p.titulo}: ${p.texto}`)); }
-      L.push('');
-    });
+    let n = 0; const L = [`PAUTA — Reunião de gestão do PSI (BR-L1542) · ${new Date().toLocaleDateString('pt-BR')}`, '', `${++n}. ${geral}`, ''];
+    lista.forEach(g => { if (!g.itens.length) return; L.push(g.k); g.itens.forEach(i => L.push(`${++n}. ${i.t}`)); L.push(''); });
     return L.join('\n');
   };
   box.outerHTML = `<div id="pautas-content">
     <div class="pt-top">
-      <div class="pt-sum"><b style="color:#b5443f">${nCrit}</b><span>produtos críticos</span></div>
-      <div class="pt-sum"><b style="color:#a87412">${nAt}</b><span>produtos em atenção</span></div>
-      <div class="pt-sum"><b style="color:#41566b">${nGest}</b><span>pontos de gestão</span></div>
-      <div class="pt-sum"><b>${pc(esp)}</b><span>esperado para a data</span></div>
+      <div class="pt-geral">⚠️ ${geral}</div>
       <div class="pt-acts">
         <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(()=>{this.textContent='✓ Pauta copiada'})">📋 Copiar pauta da reunião</button>
         <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="document.querySelectorAll('.pt-card2').forEach(e=>e.classList.add('open'));modoApresentacao()">🖨️ Imprimir</button>
       </div>
     </div>
-    <div class="pt-stack">${todas.map(card).join('')}</div>
-    <div class="bf-note">Gerado automaticamente a partir das abas FINANCEIRO (execução por componente), PMR (metas físicas dos produtos), Cisternas e Execução orçamentária. Crítico: abaixo de 50% do esperado; Atenção: entre 50% e 80%.</div>
+    <div class="pt-stack">${lista.map(card).join('')}</div>
+    <div class="bf-note">Pautas automáticas: déficit de execução (Execução orçamentária), produtos abaixo de 50% do planejado até 2026 (PMR, pelo órgão responsável) e cisternas (SAF). Pautas qualitativas vêm da aba <b>PAUTAS</b> da planilha (coluna A: órgão · coluna B: pauta).</div>
   </div>`;
 }
 
