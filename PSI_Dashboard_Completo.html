@@ -1531,7 +1531,7 @@ function renderPautas(dados) {
       ${it.map(p => `<tr><td><b>${p.x.cod.replace(/^produto\s*/i,'')}</b> ${p.x.desc}</td><td>${(p.x.org||'—').replace(/\n/g,' ')}</td><td>${fx(p.x.plan26)}</td><td><b>${fx(p.x.exec26)}</b></td><td style="color:${sevTxt[sev][1]};font-weight:700">${pc(p.r)}</td><td style="color:#2b6cb0">${fx(p.x.plan27)}</td></tr>`).join('')}
       </tbody></table></div>`;
   };
-  const todas = [1,2,3,4].map(c => ({ c, arr: P[c], pr: PR[c] })).concat((P[0].length || PR[0].length) ? [{ c:0, arr:P[0], pr:PR[0] }] : []);
+  const todas = [1,2].map(c => ({ c, arr: P[c], pr: PR[c] }));  // só C1 e C2: C3 e C4 têm baixo valor e não têm produtos críticos para o impacto
   todas.forEach(g => g.arr.sort((a,b) => b.sev - a.sev));
   const nCrit = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 3).length, 0);
   const nAt = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 2).length, 0);
