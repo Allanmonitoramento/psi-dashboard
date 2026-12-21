@@ -1089,7 +1089,7 @@ function renderMetaPMR(rows) {
   const comps = [...new Set(prods.map(x => x.comp || 0))].sort();
   const linha = x => {
     const r = x.plan26 ? (x.exec26 || 0) / x.plan26 : null;
-    const id = 'mf-' + x.cod.replace(/\W/g,'');
+    const id = 'mf-' + prods.indexOf(x);
     const det = `<div class="mf-det" id="${id}" hidden>
       <div class="mf-det-g">
         <div><span>Meta do projeto</span><b>${fN(x.meta)}</b></div>
