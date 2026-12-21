@@ -357,6 +357,26 @@ body {
 .tr-n { font-weight:600; white-space:nowrap; padding-right:10px; }
 .tr-c { min-width:110px; text-align:center; border-radius:6px; padding:9px 6px; font-weight:600; }
 .tr-0 { background:#f4f6f8; color:#b6c0ca; font-weight:400; }
+.pt-top { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+.pt-sum { background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px 18px; display:flex; align-items:baseline; gap:8px; }
+.pt-sum b { font-size:24px; } .pt-sum span { font-size:12px; color:var(--muted); }
+.pt-acts { margin-left:auto; display:flex; gap:8px; }
+.pt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+@media (max-width:1000px){ .pt-grid { grid-template-columns:1fr; } }
+.pt-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
+.pt-h { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; margin-bottom:10px; }
+.pt-c { display:block; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+.pt-h b { font-size:14px; color:#134f5c; }
+.pt-st { font-size:11.5px; font-weight:600; white-space:nowrap; color:var(--text); }
+.pt-fin { display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); background:#f8fafc; border-radius:8px; padding:7px 10px; margin-bottom:10px; }
+.pt-fin b { color:var(--text); }
+.pt-list { margin:0; padding-left:20px; }
+.pt-list li { padding:7px 0; border-bottom:1px solid #f0f2f5; font-size:12.5px; }
+.pt-list li:last-child { border-bottom:none; }
+.pt-list b { color:var(--text); }
+.pt-list p { margin:3px 0 0; color:#5a6670; font-size:12px; line-height:1.45; }
+.pt-sev { font-size:10px; font-weight:700; padding:1px 7px; border-radius:8px; margin-right:6px; }
+.pt-ok { font-size:12px; color:#2b7a4b; background:#e9f6ee; border-radius:8px; padding:8px 12px; }
 .bf-note { font-size:10.5px; color:var(--subtle); margin-top:12px; }
 .pc-meta { margin-top:8px; display:grid; gap:2px; }
 .pc-meta div { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); }
@@ -638,6 +658,7 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('pct',this)"><span class="nav-icon">🌿</span> Comunidades Tradicionais</button>
 
   <div class="nav-section">Governança</div>
+  <button class="nav-item" onclick="irPara('pautas',this)"><span class="nav-icon">🧭</span> Pautas Críticas</button>
   <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
 
   <div class="sidebar-footer">
@@ -704,6 +725,10 @@ body.present .exit-present { display:block; }
 
   <div id="panel-pap" class="panel">
     <div class="state-box" id="pap-content">Carregando...</div>
+  </div>
+
+  <div id="panel-pautas" class="panel">
+    <div class="state-box" id="pautas-content">Carregando...</div>
   </div>
 
   <div id="panel-acordos" class="panel">
@@ -895,7 +920,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', acordos:'Acordos', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', acordos:'Acordos', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -933,14 +958,15 @@ function parsePMR(rows) {
     else if (i > iT) { const m = t.match(/20(2[3-9]|3\d)\b(?!.*20\d\d)/); if (m && t.length <= 12) anos[i] = +('20' + m[1]); }
   }));
   const num = v => { if (typeof v === 'number') return v; const t = String(v ?? '').replace(/\./g,'').replace(',','.').replace(/[^\d.\-]/g,''); const n = parseFloat(t); return isNaN(n) ? null : n; };
-  const out = []; let cur = null;
+  const out = []; let cur = null, curComp = null;
   const txt = (r, i) => String(r[i] ?? '').replace(/\s+/g,' ').trim();
   rows.forEach(r => {
+    r.forEach(c => { const m = nt(c).match(/^componente\s*(\d)/); if (m) curComp = +m[1]; });
     const tp = tipoDe(r[iT]);
     if (!tp) { cur = null; return; }
     const novoTexto = cur && cur.desc && txt(r, iT - 3) && txt(r, iT - 3) !== cur.desc;
     if (tp === 'P' || !cur || cur[tp] || novoTexto) {
-      cur = { cod:'', desc:'', unid:'', org:'', P:null, Pa:null, A:null };
+      cur = { cod:'', desc:'', unid:'', org:'', P:null, Pa:null, A:null, comp: curComp };
       out.push(cur);
     }
     for (let i = 0; i < iT; i++) {
@@ -1361,6 +1387,94 @@ function renderTerr(rows) {
         <tbody>${ordem.map(t => `<tr><td class="tr-n">${t.nome}</td>${acoesUsadas.map(a => cel(t, a)).join('')}</tr>`).join('')}</tbody></table></div>
       ${D.acoes.length > acoesUsadas.length ? `<div class="tr-note">Ainda sem previsão em nenhum território: ${D.acoes.filter(a => !acoesUsadas.includes(a)).join(', ')}.</div>` : ''}
     </div>
+  </div>`;
+}
+
+// ── PAUTAS CRÍTICAS (balanço automático por componente) ──
+function renderPautas(dados) {
+  const box = document.getElementById('pautas-content'); if (!box) return;
+  const esp = percEsperado();
+  const pc = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace('%','').replace(/\./g,'').replace(',','.')); return isNaN(n) ? null : n; };
+  const COMP = { 1:'Segurança hídrica e saneamento rural', 2:'Adaptação às mudanças climáticas e recuperação ambiental', 3:'Fortalecimento institucional', 4:'Gestão e monitoramento' };
+  const P = { 1:[], 2:[], 3:[], 4:[], 0:[] };
+  const add = (c, sev, titulo, texto) => (P[c] || P[0]).push({ sev, titulo, texto });
+  // 1) Financeiro por componente (aba FINANCEIRO)
+  const fin = dados ? findKey(dados, 'FINANCEIRO') : null;
+  const finC = {};
+  if (fin) fin.forEach(r => {
+    const m = nt(r[0]).match(/^c0?(\d)/); if (!m) return;
+    const c = +m[1], disp = num(r[1]), plan = num(r[2]), comp = num(r[3]), pComp = num(r[4]), exe = num(r[5]), pExe = num(r[6]);
+    finC[c] = { disp, plan, comp, pComp, exe, pExe };
+    if (pExe === null) return;
+    const ratio = (pExe / 100) / esp;
+    if (ratio < 0.8) add(c, ratio < 0.5 ? 3 : 2, 'Execução financeira abaixo do esperado',
+      `Executado US$ ${String(r[5]).trim()} mi de US$ ${String(r[2]).trim()} mi planejados (${pExe.toLocaleString('pt-BR')}%), contra ${pc(esp)} esperado para a data.`);
+    if (pComp !== null && pComp < 30) add(c, 2, 'Pouco recurso comprometido',
+      `Só ${pComp.toLocaleString('pt-BR')}% do disponível (US$ ${String(r[1]).trim()} mi) está comprometido em contratos.`);
+    if (plan && disp && plan > disp) add(c, 2, 'Planejado acima do disponível',
+      `Planejado acumulado (US$ ${String(r[2]).trim()} mi) supera o disponível do componente (US$ ${String(r[1]).trim()} mi).`);
+  });
+  // 2) Metas físicas do PMR (produtos)
+  if (_benef && _benef.length) {
+    _benef.filter(x => /^produto/i.test(x.cod) && x.plan26 > 0).forEach(x => {
+      const r = (x.exec26 || 0) / x.plan26;
+      if (r < 0.8) add(x.comp || 0, r < 0.5 ? 3 : 2, `Meta física: ${x.cod.replace(/^produto\s*/i,'Produto ')}`,
+        `${x.desc} — executado ${fN(x.exec26)} de ${fN(x.plan26)} planejados até 2026 (${pc(r)})${x.org ? ' · ' + x.org.replace(/\n/g,' ') : ''}.`);
+    });
+  }
+  // 3) Cisternas (componente 1)
+  const C = window._cistRes;
+  if (C && C.meta) {
+    const pE = C.entregues / C.meta;
+    add(1, pE < esp * 0.5 ? 3 : 2, 'Baixa execução de cisternas',
+      `${fN(C.entregues)} entregues de ${fN(C.meta)} contratadas/previstas (${pc(pE)}). Ritmo atual de ${C.ritmo.toLocaleString('pt-BR',{maximumFractionDigits:1})} cisternas/mês${C.ritmo > 0 ? ` — as ${fN(C.falta)} restantes levariam ~${Math.ceil(C.falta / C.ritmo)} meses` : ''}.`);
+    if (C.nSem) add(1, 2, 'Lotes de cisternas sem contrato', `${C.nSem} lote(s) ainda sem contrato assinado (R$ ${(C.valorComprometido/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi comprometidos).`);
+    if (C.parados.length) add(1, 3, 'Contratos de cisternas sem entrega', `Assinados há 3 meses ou mais e sem nenhuma entrega: ${C.parados.join('; ')}.`);
+  }
+  // 4) Transversal: déficit por órgão (execução orçamentária)
+  if (_exec) {
+    ['interpi','saf','semarh','seplan'].forEach(k => {
+      const rows = (_exec[k] || []).filter(r => r.ano <= 2026);
+      const plan = rows.reduce((s,r) => s + r.plan, 0), exe = rows.reduce((s,r) => s + (r.exec || 0), 0);
+      if (!plan) return; const d = 1 - exe / plan;
+      if (d > 0.5) add(0, 3, `Déficit de execução — ${k.toUpperCase()}`, `Executou R$ ${(exe/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi de R$ ${(plan/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi planejados até 2026 (déficit de ${pc(d)}).`);
+    });
+  }
+  const sevTxt = { 3:['Crítico','#b5443f','#fdecec'], 2:['Atenção','#a87412','#fdf4e0'] };
+  const status = arr => arr.some(p => p.sev === 3) ? ['🔴','Crítico'] : arr.length ? ['🟠','Atenção'] : ['🟢','Sem pontos críticos'];
+  const card = (c, nome, arr) => {
+    arr.sort((a, b) => b.sev - a.sev);
+    const st = status(arr), f = finC[c];
+    return `<div class="pt-card">
+      <div class="pt-h"><div><span class="pt-c">${c ? 'Componente ' + c : 'Transversal'}</span><b>${nome}</b></div><span class="pt-st">${st[0]} ${st[1]}${arr.length ? ` · ${arr.length} ponto${arr.length > 1 ? 's' : ''}` : ''}</span></div>
+      ${f ? `<div class="pt-fin"><span>Executado <b>${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</b> do planejado</span><span>Comprometido <b>${f.pComp != null ? f.pComp.toLocaleString('pt-BR') + '%' : '—'}</b> do disponível</span><span>Esperado <b>${pc(esp)}</b></span></div>` : ''}
+      ${arr.length ? `<ol class="pt-list">${arr.map(p => `<li><span class="pt-sev" style="color:${sevTxt[p.sev][1]};background:${sevTxt[p.sev][2]}">${sevTxt[p.sev][0]}</span><b>${p.titulo}</b><p>${p.texto}</p></li>`).join('')}</ol>` : '<div class="pt-ok">Nenhum ponto crítico identificado nos dados.</div>'}
+    </div>`;
+  };
+  const todas = [1,2,3,4].map(c => ({ c, arr: P[c] })).concat(P[0].length ? [{ c:0, arr:P[0] }] : []);
+  const nCrit = todas.reduce((s, g) => s + g.arr.filter(p => p.sev === 3).length, 0);
+  const nAt = todas.reduce((s, g) => s + g.arr.filter(p => p.sev === 2).length, 0);
+  window._pautaTexto = () => {
+    let n = 0; const L = [`PAUTA — Reunião de gestão do PSI (BR-L1542) · ${new Date().toLocaleDateString('pt-BR')}`, ''];
+    todas.forEach(g => { if (!g.arr.length) return; L.push((g.c ? `COMPONENTE ${g.c} — ${COMP[g.c]}` : 'TEMAS TRANSVERSAIS').toUpperCase());
+      g.arr.forEach(p => L.push(`${++n}. [${sevTxt[p.sev][0]}] ${p.titulo}: ${p.texto}`)); L.push(''); });
+    return L.join('\n');
+  };
+  box.outerHTML = `<div id="pautas-content">
+    <div class="pt-top">
+      <div class="pt-sum"><b style="color:#b5443f">${nCrit}</b><span>pontos críticos</span></div>
+      <div class="pt-sum"><b style="color:#a87412">${nAt}</b><span>pontos de atenção</span></div>
+      <div class="pt-sum"><b>${pc(esp)}</b><span>esperado para a data</span></div>
+      <div class="pt-acts">
+        <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(()=>{this.textContent='✓ Pauta copiada'})">📋 Copiar pauta da reunião</button>
+        <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="modoApresentacao()">🖨️ Imprimir</button>
+      </div>
+    </div>
+    <div class="pt-grid">${todas.map(g => card(g.c, g.c ? COMP[g.c] : 'Execução por órgão', g.arr)).join('')}</div>
+    <div class="bf-note">Gerado automaticamente a partir das abas FINANCEIRO (execução por componente), PMR (metas físicas dos produtos), Cisternas e Execução orçamentária. Crítico: abaixo de 50% do esperado; Atenção: entre 50% e 80%.</div>
   </div>`;
 }
 
@@ -2877,6 +2991,8 @@ function renderCisternas(rows) {
   }).join('');
 
   const pE = pc(totalGeralE, metaGeral), pP = pc(totalGeralP, valorContratado);
+  window._cistRes = { entregues: totalGeralE, meta: metaGeral, ritmo: ritmoTot, falta: faltaTot, nSem, valorComprometido,
+    parados: contratos.filter(c => assinado(c) && c.meses >= 3 && c.total === 0).map(c => c.nome) };
   document.getElementById('cisternas-content').outerHTML = `
   <div id="cisternas-content">
     <div class="cs-kpis">
@@ -3018,6 +3134,7 @@ async function carregarTudo() {
     if (primeiraComDados) fonteAtiva = primeiraComDados;
     renderAcordos(filtroAtivo);
     renderVisaoGeral(_dadosPSI);
+    try { renderPautas(_dadosPSI); } catch (e) { console.error('[PAUTAS]', e); }
 
     const now = new Date();
     const ts = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')} · ${now.toLocaleDateString('pt-BR')}`;
