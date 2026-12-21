@@ -252,7 +252,7 @@ body {
 .mf-cnt { margin-left:auto; font-size:12px; white-space:nowrap; }
 .mf-caret { color:#8a99a8; transition:transform .15s; display:inline-block; }
 .mf-caret.open { transform:rotate(90deg); }
-.mf-head, .mf-row { display:grid; grid-template-columns:52px minmax(0,1fr) 160px 120px 48px 24px; gap:12px; align-items:center; }
+.mf-head, .mf-row { display:grid; grid-template-columns:52px minmax(0,1fr) 110px 110px 170px 24px; gap:12px; align-items:center; }
 .mf-head { font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; padding:0 0 6px; }
 .mf-row { padding:9px 4px; border-top:1px solid #f1f3f6; cursor:pointer; font-size:12.5px; }
 .mf-row:hover, .mf-row.open { background:#f8fafc; }
@@ -261,13 +261,15 @@ body {
 .mf-bar { height:7px; background:#eef1f5; border-radius:4px; overflow:hidden; }
 .mf-bar span { display:block; height:100%; border-radius:4px; }
 .mf-num { text-align:right; font-weight:600; } .mf-num small { font-weight:400; color:var(--muted); }
-.mf-pc { text-align:right; font-weight:700; }
+.mf-pc { text-align:right; font-weight:700; width:44px; flex:none; }
+.mf-pcw { display:flex; align-items:center; gap:8px; } .mf-pcw .mf-bar { flex:1; }
+.mf-pl { color:#5a6b7c; font-weight:500 !important; }
 .mf-det { background:#f8fafc; border-radius:0 0 8px 8px; padding:10px 14px 12px 68px; margin-bottom:6px; }
 .mf-det-g { display:flex; gap:22px; flex-wrap:wrap; }
 .mf-det-g span { display:block; font-size:10px; color:var(--muted); text-transform:uppercase; }
 .mf-det-g b { font-size:15px; } .mf-det-g small { font-size:10px; color:var(--muted); margin-left:3px; }
 .mf-subs { margin-top:10px; border-top:1px solid #e8edf2; padding-top:6px; }
-.mf-subs div { display:grid; grid-template-columns:1fr 110px 44px; gap:10px; font-size:11.5px; padding:4px 0; color:#4a5560; }
+.mf-subs div { display:grid; grid-template-columns:1fr 190px 44px; gap:10px; font-size:11.5px; padding:4px 0; color:#4a5560; }
 .mf-subs b { text-align:right; } .mf-subs small { color:var(--muted); font-weight:400; } .mf-subs em { font-style:normal; text-align:right; color:var(--muted); }
 .bc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
 .bc-card { background:#fff; border:1px solid var(--border); border-top:3px solid var(--c); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:6px; }
@@ -1062,17 +1064,17 @@ function renderMetaPMR(rows) {
     const det = `<div class="mf-det" id="${id}" hidden>
       <div class="mf-det-g">
         <div><span>Meta do projeto</span><b>${fN(x.meta)}</b></div>
-        ${x.serie.map(s => `<div><span>${s.a}</span><b>${fN(s.ex)}</b><small>de ${fN(s.pa)}</small></div>`).join('')}
+        ${x.serie.map(s => `<div><span>${s.a}</span><small style="margin:0;display:block">Plan. ${fN(s.pa)}</small><b>Exec. ${fN(s.ex)}</b></div>`).join('')}
         <div><span>Responsável</span><b style="font-size:12px">${(x.org || '—').replace(/\n/g,' ')}</b></div>
       </div>
-      ${x.subs.length ? `<div class="mf-subs">${x.subs.map(z => { const rz = z.plan26 ? (z.exec26||0)/z.plan26 : null; return `<div><span>${z.desc}</span><b>${fN(z.exec26)} <small>/ ${fN(z.plan26)}</small></b><em>${fP(rz)}</em></div>`; }).join('')}</div>` : ''}
+      ${x.subs.length ? `<div class="mf-subs">${x.subs.map(z => { const rz = z.plan26 ? (z.exec26||0)/z.plan26 : null; return `<div><span>${z.desc}</span><b><small>Plan. ${fN(z.plan26)} · </small>Exec. ${fN(z.exec26)}</b><em>${fP(rz)}</em></div>`; }).join('')}</div>` : ''}
     </div>`;
     return `<div class="mf-row" onclick="const d=document.getElementById('${id}');d.hidden=!d.hidden;this.classList.toggle('open')">
         <span class="mf-cod">${x.cod.replace(/^produto\s*/i,'')}</span>
         <span class="mf-nome">${x.desc}<small>${x.unid || ''}</small></span>
-        <div class="mf-bar"><span style="width:${r !== null ? Math.min(r*100,100).toFixed(0) : 0}%;background:${ST[x.st][2]}"></span></div>
-        <span class="mf-num">${fN(x.exec26)} <small>/ ${fN(x.plan26)}</small></span>
-        <span class="mf-pc">${fP(r)}</span>
+        <span class="mf-num mf-pl">${fN(x.plan26)}</span>
+        <span class="mf-num">${fN(x.exec26)}</span>
+        <div class="mf-pcw"><div class="mf-bar"><span style="width:${r !== null ? Math.min(r*100,100).toFixed(0) : 0}%;background:${ST[x.st][2]}"></span></div><span class="mf-pc">${fP(r)}</span></div>
         <span class="mf-st" title="${ST[x.st][1]}">${ST[x.st][0]}</span>
       </div>${det}`;
   };
@@ -1086,7 +1088,7 @@ function renderMetaPMR(rows) {
       <div class="mf-ch" onclick="toggleMFComp(${c})"><span class="mf-caret ${aberto ? 'open' : ''}">▸</span>
         <b>${c ? `Componente ${c} — ${COMP[c] || ''}` : 'Outros'}</b>
         <span class="mf-cnt">${n('vermelho') ? `🔴 ${n('vermelho')}` : ''} ${n('amarelo') ? `🟠 ${n('amarelo')}` : ''} ${n('verde') ? `🟢 ${n('verde')}` : ''} ${n('cinza') ? `⚪ ${n('cinza')}` : ''}</span></div>
-      ${aberto ? `<div class="mf-head"><span>Produto</span><span></span><span>Executado até 2026</span><span style="text-align:right">Exec. / plan.</span><span style="text-align:right">%</span><span></span></div>${its.map(linha).join('')}` : ''}
+      ${aberto ? `<div class="mf-head"><span>Produto</span><span></span><span style="text-align:right">Planejado até 2026</span><span style="text-align:right">Executado até 2026</span><span>% do planejado executado</span><span></span></div>${its.map(linha).join('')}` : ''}
     </div>`;
   }).join('');
   const chip = (k) => `<button class="mf-chip ${_mfSt === k ? 'on' : ''}" onclick="filtrarMF('${k}')">${ST[k][0]} <b>${cont(k)}</b> ${ST[k][1].toLowerCase()}</button>`;
