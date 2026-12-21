@@ -1534,8 +1534,7 @@ function renderPautas(dados) {
     const plan = rows.reduce((s,r) => s + r.plan, 0), exe = rows.reduce((s,r) => s + (r.exec || 0), 0);
     planT += plan; exeT += exe;
     if (plan) { O[k].def = 1 - exe/plan; O[k].plan = plan; O[k].exe = exe;
-      if (O[k].def > 0.5) O[k].itens.push({ sev:3, t:`Déficit de ${pc(O[k].def)} de execução em relação ao planejado (R$ ${(exe/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi de R$ ${(plan/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi até 2026)` });
-      else if (O[k].def > 0.2) O[k].itens.push({ sev:2, t:`Déficit de ${pc(O[k].def)} de execução em relação ao planejado` }); }
+      if (O[k].def > 0.5) O[k].itens.push({ sev:3, t:`Déficit de ${pc(O[k].def)} de execução em relação ao planejado` }); }
   });
   // pautas qualitativas (aba PAUTAS da planilha: Órgão | Pauta)
   const man = dados ? findKey(dados, 'PAUTAS') : null;
@@ -1544,16 +1543,7 @@ function renderPautas(dados) {
     if (!t || i === 0 && /pauta/i.test(t)) return;
     ORG.filter(k => o.includes(k)).forEach(k => O[k].itens.push({ sev:3, t, man:true }));
   });
-  // produtos do PMR abaixo de 50% do planejado → órgão responsável
-  Object.values(PR).flat().filter(p => p.sev === 3).sort((a,b) => a.r - b.r).forEach(p => {
-    const o = String(p.x.org || '').toUpperCase();
-    ORG.filter(k => o.includes(k)).forEach(k => O[k].itens.push({ sev:3, t:`${p.x.desc.replace(/\s*\(.*?\)\s*$/,'')}: ${fx(p.x.exec26)} de ${fx(p.x.plan26)} até 2026 (${pc(p.r)})` }));
-  });
-  // cisternas → SAF
-  const Cs = window._cistRes;
-  if (Cs && Cs.nSem) O.SAF.itens.push({ sev:2, t:`${Cs.nSem} lote(s) de cisternas sem contrato assinado` });
-  if (Cs && Cs.parados && Cs.parados.length) O.SAF.itens.push({ sev:3, t:`Contratos de cisternas sem nenhuma entrega há 3 meses ou mais (${Cs.parados.length})` });
-  const lista = ORG.map(k => O[k]).sort((a,b) => (b.def ?? -1) - (a.def ?? -1));
+  const lista = ORG.map(k => O[k]).filter(g => g.itens.length).sort((a,b) => (b.def ?? -1) - (a.def ?? -1));
   const pGeral = window._finTotal && window._finTotal.pExe != null ? window._finTotal.pExe : (finC && Object.keys(finC).length ? (() => { let e=0; Object.values(finC).forEach(f => e += f.exe || 0); return e / 147.5; })() : null);
   const geral = pGeral != null ? `Baixa execução geral: ~${Math.round(pGeral*100)}% do valor total do projeto executado` : 'Baixa execução geral do projeto';
   const card = g => {
@@ -1583,7 +1573,7 @@ function renderPautas(dados) {
       </div>
     </div>
     <div class="pt-stack">${lista.map(card).join('')}</div>
-    <div class="bf-note">Pautas automáticas: déficit de execução (Execução orçamentária), produtos abaixo de 50% do planejado até 2026 (PMR, pelo órgão responsável) e cisternas (SAF). Pautas qualitativas vêm da aba <b>PAUTAS</b> da planilha (coluna A: órgão · coluna B: pauta).</div>
+    <div class="bf-note">Pontos para discussão de maior impacto. As pautas vêm da aba <b>PAUTAS</b> da planilha (coluna A: órgão · coluna B: pauta); o déficit acima de 50% entra automaticamente. A conferência de metas está na aba Meta Física.</div>
   </div>`;
 }
 
