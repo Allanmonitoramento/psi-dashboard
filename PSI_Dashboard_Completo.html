@@ -252,7 +252,7 @@ body {
 .mf-cnt { margin-left:auto; font-size:12px; white-space:nowrap; }
 .mf-caret { color:#8a99a8; transition:transform .15s; display:inline-block; }
 .mf-caret.open { transform:rotate(90deg); }
-.mf-head, .mf-row { display:grid; grid-template-columns:52px minmax(0,1fr) 110px 110px 170px 24px; gap:12px; align-items:center; }
+.mf-head, .mf-row { display:grid; grid-template-columns:44px minmax(0,1fr) 100px 100px 160px 100px 24px; gap:12px; align-items:center; }
 .mf-head { font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; padding:0 0 6px; }
 .mf-row { padding:9px 4px; border-top:1px solid #f1f3f6; cursor:pointer; font-size:12.5px; }
 .mf-row:hover, .mf-row.open { background:#f8fafc; }
@@ -263,6 +263,7 @@ body {
 .mf-num { text-align:right; font-weight:600; } .mf-num small { font-weight:400; color:var(--muted); }
 .mf-pc { text-align:right; font-weight:700; width:44px; flex:none; }
 .mf-pcw { display:flex; align-items:center; gap:8px; } .mf-pcw .mf-bar { flex:1; }
+.mf-27 { color:#2b6cb0; background:#eef5fd; border-radius:6px; padding:3px 6px; }
 .mf-pl { color:#5a6b7c; font-weight:500 !important; }
 .mf-det { background:#f8fafc; border-radius:0 0 8px 8px; padding:10px 14px 12px 68px; margin-bottom:6px; }
 .mf-det-g { display:flex; gap:22px; flex-wrap:wrap; }
@@ -1021,7 +1022,7 @@ function parsePMR(rows) {
   return out.filter(x => x.desc && (x.A || x.Pa)).map(x => {
     const ate = (o, lim) => o ? Object.entries(o.porAno).filter(([a]) => +a <= lim).reduce((s,[,v]) => s + v, 0) : null;
     const meta = x.P ? (x.P.fim ?? Object.values(x.P.porAno).reduce((s,v)=>s+v,0)) : (x.Pa ? (x.Pa.fim ?? null) : null);
-    return { ...x, cat: catDe(x), meta, plan26: ate(x.Pa, 2026), exec26: ate(x.A, 2026),
+    return { ...x, cat: catDe(x), meta, plan26: ate(x.Pa, 2026), plan27: (x.Pa && x.Pa.porAno[2027] != null) ? x.Pa.porAno[2027] : (x.P ? (x.P.porAno[2027] ?? null) : null), exec26: ate(x.A, 2026),
              serie: [2024,2025,2026].map(a => ({ a, pa: x.Pa ? (x.Pa.porAno[a] ?? null) : null, ex: x.A ? (x.A.porAno[a] ?? null) : null })) };
   }).map(x => {
     const t = nt(x.desc + ' ' + x.unid);
@@ -1075,6 +1076,7 @@ function renderMetaPMR(rows) {
         <span class="mf-num mf-pl">${fN(x.plan26)}</span>
         <span class="mf-num">${fN(x.exec26)}</span>
         <div class="mf-pcw"><div class="mf-bar"><span style="width:${r !== null ? Math.min(r*100,100).toFixed(0) : 0}%;background:${ST[x.st][2]}"></span></div><span class="mf-pc">${fP(r)}</span></div>
+        <span class="mf-num mf-27">${fN(x.plan27)}</span>
         <span class="mf-st" title="${ST[x.st][1]}">${ST[x.st][0]}</span>
       </div>${det}`;
   };
@@ -1088,7 +1090,7 @@ function renderMetaPMR(rows) {
       <div class="mf-ch" onclick="toggleMFComp(${c})"><span class="mf-caret ${aberto ? 'open' : ''}">▸</span>
         <b>${c ? `Componente ${c} — ${COMP[c] || ''}` : 'Outros'}</b>
         <span class="mf-cnt">${n('vermelho') ? `🔴 ${n('vermelho')}` : ''} ${n('amarelo') ? `🟠 ${n('amarelo')}` : ''} ${n('verde') ? `🟢 ${n('verde')}` : ''} ${n('cinza') ? `⚪ ${n('cinza')}` : ''}</span></div>
-      ${aberto ? `<div class="mf-head"><span>Produto</span><span></span><span style="text-align:right">Planejado até 2026</span><span style="text-align:right">Executado até 2026</span><span>% do planejado executado</span><span></span></div>${its.map(linha).join('')}` : ''}
+      ${aberto ? `<div class="mf-head"><span>Produto</span><span></span><span style="text-align:right">Planejado até 2026</span><span style="text-align:right">Executado até 2026</span><span>% executado</span><span style="text-align:right;color:#2b6cb0">Planejado 2027</span><span></span></div>${its.map(linha).join('')}` : ''}
     </div>`;
   }).join('');
   const chip = (k) => `<button class="mf-chip ${_mfSt === k ? 'on' : ''}" onclick="filtrarMF('${k}')">${ST[k][0]} <b>${cont(k)}</b> ${ST[k][1].toLowerCase()}</button>`;
