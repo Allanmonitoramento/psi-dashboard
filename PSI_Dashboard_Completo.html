@@ -1487,12 +1487,11 @@ function renderPautas(dados) {
   });
   // 2) Metas físicas do PMR (produtos)
   if (_benef && _benef.length) {
-    let pai = '';
-    _benef.forEach(x => {
-      if (/^produto/i.test(x.cod)) pai = x.cod.replace(/^produto\s*/i,'');
-      if (x.cat !== 'Produto' || !(x.plan26 > 0)) return;   // só entregas físicas (sem famílias/pessoas)
+    _benef.filter(x => /^produto/i.test(x.cod) && x.plan26 > 0).forEach(x => {
       const r = (x.exec26 || 0) / x.plan26;
-      if (r < 0.8) addProd({ ...x, cod: /^produto/i.test(x.cod) ? x.cod : pai }, r);
+      if (r < 0.8) addProd(x, r);
+      if (false) add(x.comp || 0, r < 0.5 ? 3 : 2, `Meta física: ${x.cod.replace(/^produto\s*/i,'Produto ')}`,
+        `${x.desc} — executado ${fN(x.exec26)} de ${fN(x.plan26)} planejados até 2026 (${pc(r)})${x.org ? ' · ' + x.org.replace(/\n/g,' ') : ''}.`);
     });
   }
   // 3) Cisternas (componente 1)
@@ -1523,7 +1522,7 @@ function renderPautas(dados) {
       ${it.map(p => `<tr><td><b>${p.x.cod.replace(/^produto\s*/i,'')}</b> ${p.x.desc}</td><td>${(p.x.org||'—').replace(/\n/g,' ')}</td><td>${fx(p.x.plan26)}</td><td><b>${fx(p.x.exec26)}</b></td><td style="color:${sevTxt[sev][1]};font-weight:700">${pc(p.r)}</td><td style="color:#2b6cb0">${fx(p.x.plan27)}</td></tr>`).join('')}
       </tbody></table></div>`;
   };
-  const todas = [1,2,3,4].map(c => ({ c, arr: [], pr: PR[c] }));
+  const todas = [1,2,3,4].map(c => ({ c, arr: P[c], pr: PR[c] })).concat((P[0].length || PR[0].length) ? [{ c:0, arr:P[0], pr:PR[0] }] : []);
   todas.forEach(g => g.arr.sort((a,b) => b.sev - a.sev));
   const nCrit = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 3).length, 0);
   const nAt = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 2).length, 0);
@@ -1541,13 +1540,14 @@ function renderPautas(dados) {
         <div class="pt-chips">
           <span class="pt-ch" style="color:#b5443f;background:#fdecec">🔴 ${pc3} produto${pc3===1?'':'s'} crítico${pc3===1?'':'s'}</span>
           <span class="pt-ch" style="color:#a87412;background:#fdf4e0">🟠 ${pc2} em atenção</span>
+          <span class="pt-ch" style="color:#41566b;background:#eef2f6">📌 ${ng} de gestão</span>
         </div>
       </div>
       <div class="pt-body">
-        ${false && f ? `<div class="pt-fin"><span>Executado <b>${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</b> do planejado</span><span>Comprometido <b>${f.pComp != null ? f.pComp.toLocaleString('pt-BR') + '%' : '—'}</b> do disponível</span><span>Esperado <b>${pc(esp)}</b></span></div>` : ''}
+        ${f ? `<div class="pt-fin"><span>Executado <b>${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</b> do planejado</span><span>Comprometido <b>${f.pComp != null ? f.pComp.toLocaleString('pt-BR') + '%' : '—'}</b> do disponível</span><span>Esperado <b>${pc(esp)}</b></span></div>` : ''}
         ${tabProd(g.pr, 3)}${tabProd(g.pr, 2)}
         ${ng ? `<div class="pt-sec"><div class="pt-sech" style="color:#41566b">📌 Pontos de gestão</div><ol class="pt-list">${g.arr.map(p => `<li><span class="pt-sev" style="color:${sevTxt[p.sev][1]};background:${sevTxt[p.sev][2]}">${sevTxt[p.sev][0]}</span><b>${p.titulo}</b><p>${p.texto}</p></li>`).join('')}</ol></div>` : ''}
-        ${!tot ? '<div class="pt-ok">Nenhum produto crítico ou em atenção.</div>' : ''}
+        ${!tot ? '<div class="pt-ok">Nenhum ponto crítico identificado nos dados.</div>' : ''}
       </div>
     </div>`;
   };
@@ -1569,6 +1569,7 @@ function renderPautas(dados) {
     <div class="pt-top">
       <div class="pt-sum"><b style="color:#b5443f">${nCrit}</b><span>produtos críticos</span></div>
       <div class="pt-sum"><b style="color:#a87412">${nAt}</b><span>produtos em atenção</span></div>
+      <div class="pt-sum"><b style="color:#41566b">${nGest}</b><span>pontos de gestão</span></div>
       <div class="pt-sum"><b>${pc(esp)}</b><span>esperado para a data</span></div>
       <div class="pt-acts">
         <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(()=>{this.textContent='✓ Pauta copiada'})">📋 Copiar pauta da reunião</button>
@@ -1576,7 +1577,7 @@ function renderPautas(dados) {
       </div>
     </div>
     <div class="pt-stack">${todas.map(card).join('')}</div>
-    <div class="bf-note">Gerado automaticamente a partir da aba PMR. Entram apenas as entregas físicas (cisternas, sistemas, passagens etc.) — indicadores de público (famílias, pessoas, mulheres, jovens, PCT) ficam na aba Beneficiários. Crítico: abaixo de 50% do planejado até 2026; Atenção: entre 50% e 80%.</div>
+    <div class="bf-note">Gerado automaticamente a partir das abas FINANCEIRO (execução por componente), PMR (metas físicas dos produtos), Cisternas e Execução orçamentária. Crítico: abaixo de 50% do esperado; Atenção: entre 50% e 80%.</div>
   </div>`;
 }
 
