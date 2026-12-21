@@ -1071,7 +1071,8 @@ function renderMetaPMR(rows) {
   const SEL = ['cisternas domiciliares para captacao','sistemas coletivos de abastecimento','sistema de reuso de aguas cinzas','fossas verdes construidas','pilotos de coleta seletiva','sistemas de saneamento domiciliar e fossas','passagens molhadas',
     'agricultores familiares capacitados em praticas','agricultores familiares beneficiados por planos de negocios','planos de recuperacao ambiental para areas de 5 ha','participaram de acoes de educacao ambiental','participaram dos intercambios',
     'familias beneficiadas pela titulacao','agricultores familiares beneficiados pela titulacao','mulheres agricultoras beneficiadas pela titulacao','jovens agricultores beneficiados pela titulacao',
-    'familias de comunidades tradicionais, principalmente quilombolas, beneficiadas pela titulacao','mulheres de comunidades tradicionais','jovens de comunidades tradicionais','propriedades rurais beneficiadas anualmente com regularizacao'];
+    'familias de comunidades tradicionais, principalmente quilombolas, beneficiadas pela titulacao','mulheres de comunidades tradicionais','jovens de comunidades tradicionais','propriedades rurais beneficiadas anualmente com regularizacao',
+    'planos de fortalecimento da capacidade institucional elaborados','sistemas de monitoramento e avaliacao elaborados','plano de inovacao para empreendimentos','cooperativas apoiadas com acoes de inovacao'];
   const nz = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
   const prods = []; let pai = '', vistos = new Set();
   _benef.forEach(x => {
