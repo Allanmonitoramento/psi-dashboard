@@ -396,6 +396,23 @@ body {
 .pt-acts { margin-left:auto; display:flex; gap:8px; }
 .pt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 @media (max-width:1000px){ .pt-grid { grid-template-columns:1fr; } }
+.pt-stack { display:flex; flex-direction:column; gap:10px; }
+.pt-card2 { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.pt-h2 { display:flex; align-items:center; gap:16px; padding:14px 18px; cursor:pointer; }
+.pt-h2:hover { background:#f8fafc; }
+.pt-car { color:#8a99a8; transition:transform .15s; } .pt-card2.open .pt-car { transform:rotate(90deg); }
+.pt-nm { flex:1; min-width:0; } .pt-nm b { display:block; font-size:14px; color:#134f5c; }
+.pt-tot { text-align:center; min-width:56px; } .pt-tot b { display:block; font-size:22px; line-height:1; } .pt-tot span { font-size:10px; color:var(--muted); text-transform:uppercase; }
+.pt-chips { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; max-width:470px; }
+.pt-ch { font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:12px; white-space:nowrap; }
+.pt-body { display:none; padding:0 18px 16px 48px; border-top:1px solid #f1f3f6; }
+.pt-card2.open .pt-body { display:block; }
+.pt-sec { margin-top:14px; } .pt-sech { font-size:12.5px; font-weight:700; margin-bottom:6px; } .pt-sech small { font-weight:400; color:var(--muted); margin-left:6px; }
+.pt-tab { width:100%; border-collapse:collapse; font-size:12px; }
+.pt-tab th { font-size:10px; text-transform:uppercase; color:var(--muted); font-weight:600; text-align:right; padding:5px 8px; border-bottom:1px solid var(--border); }
+.pt-tab th:first-child, .pt-tab th:nth-child(2) { text-align:left; }
+.pt-tab td { padding:7px 8px; border-bottom:1px solid #f1f3f6; text-align:right; vertical-align:top; }
+.pt-tab td:first-child, .pt-tab td:nth-child(2) { text-align:left; } .pt-tab td:nth-child(2) { color:#5a6b7c; white-space:nowrap; }
 .pt-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
 .pt-h { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; margin-bottom:10px; }
 .pt-c { display:block; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
@@ -1450,6 +1467,8 @@ function renderPautas(dados) {
   const COMP = { 1:'Segurança hídrica e saneamento rural', 2:'Adaptação às mudanças climáticas e recuperação ambiental', 3:'Fortalecimento institucional', 4:'Gestão e monitoramento' };
   const P = { 1:[], 2:[], 3:[], 4:[], 0:[] };
   const add = (c, sev, titulo, texto) => (P[c] || P[0]).push({ sev, titulo, texto });
+  const PR = { 1:[], 2:[], 3:[], 4:[], 0:[] };
+  const addProd = (x, r) => (PR[x.comp] || PR[0]).push({ sev: r < 0.5 ? 3 : 2, r, x });
   // 1) Financeiro por componente (aba FINANCEIRO)
   const fin = dados ? findKey(dados, 'FINANCEIRO') : null;
   const finC = {};
@@ -1470,7 +1489,8 @@ function renderPautas(dados) {
   if (_benef && _benef.length) {
     _benef.filter(x => /^produto/i.test(x.cod) && x.plan26 > 0).forEach(x => {
       const r = (x.exec26 || 0) / x.plan26;
-      if (r < 0.8) add(x.comp || 0, r < 0.5 ? 3 : 2, `Meta física: ${x.cod.replace(/^produto\s*/i,'Produto ')}`,
+      if (r < 0.8) addProd(x, r);
+      if (false) add(x.comp || 0, r < 0.5 ? 3 : 2, `Meta física: ${x.cod.replace(/^produto\s*/i,'Produto ')}`,
         `${x.desc} — executado ${fN(x.exec26)} de ${fN(x.plan26)} planejados até 2026 (${pc(r)})${x.org ? ' · ' + x.org.replace(/\n/g,' ') : ''}.`);
     });
   }
@@ -1493,36 +1513,70 @@ function renderPautas(dados) {
     });
   }
   const sevTxt = { 3:['Crítico','#b5443f','#fdecec'], 2:['Atenção','#a87412','#fdf4e0'] };
-  const status = arr => arr.some(p => p.sev === 3) ? ['🔴','Crítico'] : arr.length ? ['🟠','Atenção'] : ['🟢','Sem pontos críticos'];
-  const card = (c, nome, arr) => {
-    arr.sort((a, b) => b.sev - a.sev);
-    const st = status(arr), f = finC[c];
-    return `<div class="pt-card">
-      <div class="pt-h"><div><span class="pt-c">${c ? 'Componente ' + c : 'Transversal'}</span><b>${nome}</b></div><span class="pt-st">${st[0]} ${st[1]}${arr.length ? ` · ${arr.length} ponto${arr.length > 1 ? 's' : ''}` : ''}</span></div>
-      ${f ? `<div class="pt-fin"><span>Executado <b>${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</b> do planejado</span><span>Comprometido <b>${f.pComp != null ? f.pComp.toLocaleString('pt-BR') + '%' : '—'}</b> do disponível</span><span>Esperado <b>${pc(esp)}</b></span></div>` : ''}
-      ${arr.length ? `<ol class="pt-list">${arr.map(p => `<li><span class="pt-sev" style="color:${sevTxt[p.sev][1]};background:${sevTxt[p.sev][2]}">${sevTxt[p.sev][0]}</span><b>${p.titulo}</b><p>${p.texto}</p></li>`).join('')}</ol>` : '<div class="pt-ok">Nenhum ponto crítico identificado nos dados.</div>'}
+  const fx = v => v == null ? '—' : fN(v);
+  const tabProd = (arr, sev) => {
+    const it = arr.filter(p => p.sev === sev).sort((a,b) => a.r - b.r);
+    if (!it.length) return '';
+    return `<div class="pt-sec"><div class="pt-sech" style="color:${sevTxt[sev][1]}">${sev === 3 ? '🔴 Produtos críticos' : '🟠 Produtos em atenção'} <small>${sev === 3 ? 'abaixo de 50% do planejado' : 'entre 50% e 80% do planejado'}</small></div>
+      <table class="pt-tab"><thead><tr><th>Produto</th><th>Órgão</th><th>Planejado até 2026</th><th>Executado</th><th>%</th><th style="color:#2b6cb0">Planejado 2027</th></tr></thead><tbody>
+      ${it.map(p => `<tr><td><b>${p.x.cod.replace(/^produto\s*/i,'')}</b> ${p.x.desc}</td><td>${(p.x.org||'—').replace(/\n/g,' ')}</td><td>${fx(p.x.plan26)}</td><td><b>${fx(p.x.exec26)}</b></td><td style="color:${sevTxt[sev][1]};font-weight:700">${pc(p.r)}</td><td style="color:#2b6cb0">${fx(p.x.plan27)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  };
+  const todas = [1,2,3,4].map(c => ({ c, arr: P[c], pr: PR[c] })).concat((P[0].length || PR[0].length) ? [{ c:0, arr:P[0], pr:PR[0] }] : []);
+  todas.forEach(g => g.arr.sort((a,b) => b.sev - a.sev));
+  const nCrit = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 3).length, 0);
+  const nAt = todas.reduce((s, g) => s + g.pr.filter(p => p.sev === 2).length, 0);
+  const nGest = todas.reduce((s, g) => s + g.arr.length, 0);
+  const card = g => {
+    const c = g.c, f = finC[c];
+    const pc3 = g.pr.filter(p => p.sev === 3).length, pc2 = g.pr.filter(p => p.sev === 2).length, ng = g.arr.length;
+    const tot = pc3 + pc2 + ng;
+    const st = pc3 || g.arr.some(p => p.sev === 3) ? ['#b5443f','Crítico'] : tot ? ['#a87412','Atenção'] : ['#2f8a57','Sem pontos'];
+    return `<div class="pt-card2">
+      <div class="pt-h2" onclick="this.parentNode.classList.toggle('open')">
+        <span class="pt-car">▸</span>
+        <div class="pt-nm"><span class="pt-c">${c ? 'Componente ' + c : 'Transversal'}</span><b>${c ? COMP[c] : 'Execução por órgão'}</b></div>
+        <div class="pt-tot"><b style="color:${st[0]}">${tot}</b><span>pautas</span></div>
+        <div class="pt-chips">
+          <span class="pt-ch" style="color:#b5443f;background:#fdecec">🔴 ${pc3} produto${pc3===1?'':'s'} crítico${pc3===1?'':'s'}</span>
+          <span class="pt-ch" style="color:#a87412;background:#fdf4e0">🟠 ${pc2} em atenção</span>
+          <span class="pt-ch" style="color:#41566b;background:#eef2f6">📌 ${ng} de gestão</span>
+        </div>
+      </div>
+      <div class="pt-body">
+        ${f ? `<div class="pt-fin"><span>Executado <b>${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</b> do planejado</span><span>Comprometido <b>${f.pComp != null ? f.pComp.toLocaleString('pt-BR') + '%' : '—'}</b> do disponível</span><span>Esperado <b>${pc(esp)}</b></span></div>` : ''}
+        ${tabProd(g.pr, 3)}${tabProd(g.pr, 2)}
+        ${ng ? `<div class="pt-sec"><div class="pt-sech" style="color:#41566b">📌 Pontos de gestão</div><ol class="pt-list">${g.arr.map(p => `<li><span class="pt-sev" style="color:${sevTxt[p.sev][1]};background:${sevTxt[p.sev][2]}">${sevTxt[p.sev][0]}</span><b>${p.titulo}</b><p>${p.texto}</p></li>`).join('')}</ol></div>` : ''}
+        ${!tot ? '<div class="pt-ok">Nenhum ponto crítico identificado nos dados.</div>' : ''}
+      </div>
     </div>`;
   };
-  const todas = [1,2,3,4].map(c => ({ c, arr: P[c] })).concat(P[0].length ? [{ c:0, arr:P[0] }] : []);
-  const nCrit = todas.reduce((s, g) => s + g.arr.filter(p => p.sev === 3).length, 0);
-  const nAt = todas.reduce((s, g) => s + g.arr.filter(p => p.sev === 2).length, 0);
   window._pautaTexto = () => {
     let n = 0; const L = [`PAUTA — Reunião de gestão do PSI (BR-L1542) · ${new Date().toLocaleDateString('pt-BR')}`, ''];
-    todas.forEach(g => { if (!g.arr.length) return; L.push((g.c ? `COMPONENTE ${g.c} — ${COMP[g.c]}` : 'TEMAS TRANSVERSAIS').toUpperCase());
-      g.arr.forEach(p => L.push(`${++n}. [${sevTxt[p.sev][0]}] ${p.titulo}: ${p.texto}`)); L.push(''); });
+    const lp = p => `${++n}. Produto ${p.x.cod.replace(/^produto\s*/i,'')} — ${p.x.desc}: executado ${fx(p.x.exec26)} de ${fx(p.x.plan26)} até 2026 (${pc(p.r)}); planejado 2027: ${fx(p.x.plan27)}${p.x.org ? ' · ' + p.x.org.replace(/\n/g,' ') : ''}.`;
+    todas.forEach(g => {
+      if (!g.arr.length && !g.pr.length) return;
+      L.push((g.c ? `COMPONENTE ${g.c} — ${COMP[g.c]}` : 'TEMAS TRANSVERSAIS').toUpperCase());
+      const c3 = g.pr.filter(p => p.sev === 3).sort((a,b)=>a.r-b.r), c2 = g.pr.filter(p => p.sev === 2).sort((a,b)=>a.r-b.r);
+      if (c3.length) { L.push('Produtos críticos:'); c3.forEach(p => L.push(lp(p))); }
+      if (c2.length) { L.push('Produtos em atenção:'); c2.forEach(p => L.push(lp(p))); }
+      if (g.arr.length) { L.push('Pontos de gestão:'); g.arr.forEach(p => L.push(`${++n}. [${sevTxt[p.sev][0]}] ${p.titulo}: ${p.texto}`)); }
+      L.push('');
+    });
     return L.join('\n');
   };
   box.outerHTML = `<div id="pautas-content">
     <div class="pt-top">
-      <div class="pt-sum"><b style="color:#b5443f">${nCrit}</b><span>pontos críticos</span></div>
-      <div class="pt-sum"><b style="color:#a87412">${nAt}</b><span>pontos de atenção</span></div>
+      <div class="pt-sum"><b style="color:#b5443f">${nCrit}</b><span>produtos críticos</span></div>
+      <div class="pt-sum"><b style="color:#a87412">${nAt}</b><span>produtos em atenção</span></div>
+      <div class="pt-sum"><b style="color:#41566b">${nGest}</b><span>pontos de gestão</span></div>
       <div class="pt-sum"><b>${pc(esp)}</b><span>esperado para a data</span></div>
       <div class="pt-acts">
         <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(()=>{this.textContent='✓ Pauta copiada'})">📋 Copiar pauta da reunião</button>
-        <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="modoApresentacao()">🖨️ Imprimir</button>
+        <button class="btn-dl" style="color:#1a3a5c;border-color:#c9d6e3;background:#f5f8fb" onclick="document.querySelectorAll('.pt-card2').forEach(e=>e.classList.add('open'));modoApresentacao()">🖨️ Imprimir</button>
       </div>
     </div>
-    <div class="pt-grid">${todas.map(g => card(g.c, g.c ? COMP[g.c] : 'Execução por órgão', g.arr)).join('')}</div>
+    <div class="pt-stack">${todas.map(card).join('')}</div>
     <div class="bf-note">Gerado automaticamente a partir das abas FINANCEIRO (execução por componente), PMR (metas físicas dos produtos), Cisternas e Execução orçamentária. Crítico: abaixo de 50% do esperado; Atenção: entre 50% e 80%.</div>
   </div>`;
 }
