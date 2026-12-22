@@ -3331,10 +3331,12 @@ async function carregarTudo() {
     fetch(comK(API_ACORDOS)).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
     fetch(comK(API_EXEC)).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
   ]);
-  if ([rPSI, rAcordos, rExec].some(r => r.status === 'fulfilled' && negado(r.value))) {
+  const recusou = [['Monitoramento Semanal', rPSI], ['Acordos', rAcordos], ['Execução orçamentária', rExec]]
+    .filter(([, r]) => r.status === 'fulfilled' && negado(r.value)).map(([n]) => n);
+  if (recusou.length) {
     _auth.k = ''; salvarAuth();
     document.getElementById('sync-bar').textContent = '🔒 Acesso restrito';
-    mostrarLogin('Senha incorreta ou expirada.');
+    mostrarLogin('Senha recusada pelo script: ' + recusou.join(', ') + '.');
     return;
   }
   _exec = rExec.status === 'fulfilled' ? rExec.value : null;
