@@ -691,6 +691,21 @@ body.present .exit-present { display:block; }
 .ac-form button { font-size:11px; padding:5px 10px; border-radius:6px; border:1px solid #c9d6e3; background:#fff; cursor:pointer; font-family:inherit; }
 .ac-form button.pri { background:#134f5c; color:#fff; border-color:#134f5c; }
 .ac-quem { display:block; font-size:10px; color:#8a99a8; margin-top:4px; font-style:italic; }
+#ac-modal { position:fixed; inset:0; z-index:9000; background:rgba(15,35,55,.35); display:flex; align-items:center; justify-content:center; }
+#ac-modal[hidden] { display:none; }
+.acm-box { background:#fff; border-radius:14px; padding:22px 24px; width:min(680px,94vw); max-height:90vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.acm-box h3 { margin:0 0 4px; color:#134f5c; font-size:17px; } .acm-box p { margin:0 0 14px; font-size:12px; color:#6b7a89; }
+.acm-box > input { width:100%; box-sizing:border-box; padding:10px; border:1px solid #cfd8e1; border-radius:8px; font:inherit; }
+.acm-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+.acm-box label { font-size:11px; font-weight:600; color:#4a5560; display:flex; flex-direction:column; gap:4px; }
+.acm-box label.full { grid-column:1 / -1; margin-bottom:10px; } .acm-grid label.full { margin-bottom:0; }
+.acm-box input, .acm-box select, .acm-box textarea { padding:8px 10px; border:1px solid #cfd8e1; border-radius:7px; font:inherit; font-size:13px; font-weight:400; }
+.acm-box textarea { min-height:64px; resize:vertical; }
+.acm-msg { color:#b5443f; font-size:12px; min-height:16px; margin:10px 0 4px; }
+.acm-acts { display:flex; justify-content:flex-end; gap:8px; }
+.acm-acts button, .adm-btn { padding:7px 14px; border-radius:7px; border:1px solid #c9d6e3; background:#fff; font:inherit; font-size:12px; cursor:pointer; }
+.acm-acts button.pri, .adm-btn.pri { background:#134f5c; color:#fff; border-color:#134f5c; font-weight:600; }
+.adm-bar { display:flex; align-items:center; gap:8px; } .adm-on { font-size:11px; color:#a87412; font-weight:600; }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
@@ -1842,7 +1857,7 @@ function obsCell(a, i) {
   const t = String(a.obs && a.obs !== '—' ? a.obs : '').trim();
   const id = 'aobs-' + i, h = _acHist[a._aba + '|' + a._row];
   const quem = h ? `<span class="ac-quem">Editado por ${h.quem} em ${fmtQuando(h.quando)}</span>` : '';
-  const ed = a._aba ? `<button class="ac-edit" onclick="editarObs(${i})">✏️ Editar</button>` : '';
+  const ed = !a._aba ? '' : _auth.ka ? `<button class="ac-edit" onclick="abrirAcordo(${i})">✏️ Editar acordo</button>` : `<button class="ac-edit" onclick="editarObs(${i})">✏️ Editar</button>`;
   if (!t) return `—${ed}${quem}`;
   return `<button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar':'📝 Ver'">📝 Ver</button>${ed}<div id="${id}" class="pc-obs-txt" hidden>${t.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>${quem}`;
 }
@@ -1852,6 +1867,74 @@ function editarObs(i) {
   td.innerHTML = `<div class="ac-form"><textarea id="acta-${i}"></textarea><div><button class="pri" onclick="salvarObs(${i})">Salvar</button><button onclick="document.getElementById('acobs-${i}').innerHTML=obsCell(_acLista[${i}],${i})">Cancelar</button></div><span class="ac-quem" id="acmsg-${i}"></span></div>`;
   const ta = document.getElementById('acta-' + i); ta.value = t; ta.focus();
 }
+// ── Modo administrador (senha própria, validada no Apps Script de Acordos) ──
+const AC_CAMPOS = [['atividade','Acordo / atividade','area'],['orgao','Órgão','org'],['setor','Setor'],['respUse','Responsável USE'],['respUcp','Responsável UCP'],
+  ['inicio','Início','date'],['prazo','Prazo final','date'],['status','Status','status'],['obs','Observação','area'],['indicador','Indicador vinculado']];
+const AC_ABAS = { reunioes:'REUNIÕES DE CONTROLE', missao26:'MISSÃO 2026', revisao:'REVISÃO DE CARTEIRA BID', matriz:'MATRIZ DE RISCOS' };
+async function postAcordos(corpo) {
+  const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify(Object.assign({ k:_auth.k, ka:_auth.ka, usuario:_auth.u }, corpo)) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.erro || 'falha'); return j;
+}
+function modalAc(html) {
+  let m = document.getElementById('ac-modal');
+  if (!m) { m = document.createElement('div'); m.id = 'ac-modal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="acm-box">${html}</div>`; m.hidden = false;
+}
+function fecharModalAc() { const m = document.getElementById('ac-modal'); if (m) m.hidden = true; }
+function pedirAdmin() {
+  modalAc(`<h3>🔑 Modo administrador</h3><p>Digite a senha de administrador.</p>
+    <input id="acm-ka" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')validarAdmin()">
+    <div class="acm-msg" id="acm-msg"></div>
+    <div class="acm-acts"><button onclick="fecharModalAc()">Cancelar</button><button class="pri" onclick="validarAdmin()">Entrar</button></div>`);
+  setTimeout(() => document.getElementById('acm-ka').focus(), 30);
+}
+async function validarAdmin() {
+  const ka = document.getElementById('acm-ka').value, msg = document.getElementById('acm-msg');
+  msg.textContent = 'Verificando…';
+  try { await postAcordos({ acao:'admin', ka }); _auth.ka = ka; salvarAuth(); fecharModalAc(); renderAcordos(); }
+  catch (e) { msg.textContent = /negado/.test(e.message) ? 'Senha de administrador incorreta.' : '⚠️ ' + e.message; }
+}
+function sairAdmin() { delete _auth.ka; salvarAuth(); renderAcordos(); }
+const dataBR2ISO = v => { const m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''; };
+const dataISO2BR = v => { const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+function abrirAcordo(i) {
+  const novo = i < 0, a = novo ? { _aba: AC_ABAS.reunioes } : _acLista[i];
+  const val = k => { const v = a[k === 'orgao' ? 'nivel' : k]; return v && v !== '—' ? String(v) : ''; };
+  const orgs = ['SAF','SEMARH','INTERPI','SEPLAN'];
+  const sts = ['Não iniciado','Em andamento','Em atraso','Concluído'];
+  const campo = ([k, rot, tipo]) => {
+    const v = val(k);
+    let inp;
+    if (tipo === 'area') inp = `<textarea id="acf-${k}">${v.replace(/</g,'&lt;')}</textarea>`;
+    else if (tipo === 'date') inp = `<input id="acf-${k}" type="date" value="${dataBR2ISO(v)}">`;
+    else if (tipo === 'org') inp = `<input id="acf-${k}" list="acf-orgs" value="${v}"><datalist id="acf-orgs">${orgs.map(o => `<option value="${o}">`).join('')}</datalist>`;
+    else if (tipo === 'status') inp = `<select id="acf-${k}">${[...new Set([v || 'Não iniciado', ...sts])].map(o => `<option ${o === (v || 'Não iniciado') ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    else inp = `<input id="acf-${k}" value="${v.replace(/"/g,'&quot;')}">`;
+    return `<label class="${tipo === 'area' ? 'full' : ''}">${rot}${inp}</label>`;
+  };
+  modalAc(`<h3>${novo ? '+ Novo acordo' : '✏️ Editar acordo'}</h3>
+    ${novo ? `<label class="full">Aba<select id="acf-aba">${Object.values(AC_ABAS).map(n => `<option ${n === AC_ABAS.reunioes ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : `<p>${a._aba} · linha ${a._row}</p>`}
+    <div class="acm-grid">${AC_CAMPOS.map(campo).join('')}</div>
+    <div class="acm-msg" id="acm-msg"></div>
+    <div class="acm-acts"><button onclick="fecharModalAc()">Cancelar</button><button class="pri" onclick="salvarAcordo(${i})">Salvar</button></div>`);
+}
+async function salvarAcordo(i) {
+  const novo = i < 0, a = novo ? null : _acLista[i], msg = document.getElementById('acm-msg');
+  const campos = {};
+  AC_CAMPOS.forEach(([k, , tipo]) => { const el = document.getElementById('acf-' + k); campos[k] = tipo === 'date' ? dataISO2BR(el.value) : el.value.trim(); });
+  if (!campos.atividade || !campos.orgao) { msg.textContent = 'Preencha ao menos o acordo e o órgão.'; return; }
+  msg.textContent = 'Salvando…';
+  try {
+    if (novo) await postAcordos({ acao:'novo', aba: document.getElementById('acf-aba').value, campos });
+    else await postAcordos({ acao:'editar', aba:a._aba, linha:a._row, atividade:a.atividade, campos });
+    msg.textContent = '✓ Salvo. Atualizando…';
+    setTimeout(() => { fecharModalAc(); carregarTudo(); }, 500);
+  } catch (e) {
+    if (/negado/.test(e.message)) { delete _auth.ka; salvarAuth(); }
+    msg.textContent = '⚠️ Não foi possível salvar: ' + e.message;
+  }
+}
+
 async function salvarObs(i) {
   const a = _acLista[i], novo = document.getElementById('acta-' + i).value.trim(), msg = document.getElementById('acmsg-' + i);
   msg.textContent = 'Salvando…';
@@ -2047,7 +2130,12 @@ function renderAcordos(filtro, fonte) {
     <!-- Seletor de fonte/aba -->
     <div class="card" style="padding:10px 16px;margin-bottom:8px">
       <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Selecionar aba</div>
-      <div class="acord-filters">${fonteBtns}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div class="acord-filters">${fonteBtns}</div>
+        <div class="adm-bar">${_auth.ka
+          ? `<button class="adm-btn pri" onclick="abrirAcordo(-1)">+ Novo acordo</button><span class="adm-on">🔑 Administrador</span><button class="adm-btn" onclick="sairAdmin()">sair do modo admin</button>`
+          : `<button class="adm-btn" onclick="pedirAdmin()">🔑 Administrador</button>`}</div>
+      </div>
     </div>
 
     <div class="kpi-grid">
