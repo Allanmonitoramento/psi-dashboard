@@ -214,6 +214,8 @@ html.embed h1, html.embed .top-logo { display:none; }
 // ============================================================
 // ALTERE APENAS ESTA URL ao republicar o Apps Script
 // ============================================================
+let _k = ''; try { _k = (JSON.parse(localStorage.getItem('psi_auth') || '{}') || {}).k || ''; } catch (e) {}
+const comK = url => url + (url.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(_k);
 const API_URL = 'https://script.google.com/macros/s/AKfycbx02qkJqUf9Y3-nfwuLfGoiochoEYWtDYAa57nwVQhmLF8-FSjHrKoiShMu7ILftvLF/exec';
 // ============================================================
 
@@ -290,7 +292,7 @@ function toggleComp(key, btn) {
   btn.textContent = (abrir ? '▾ Ocultar' : '▸ Ver') + ' por componente e subcomponente';
   if (abrir) renderComp(key);
 }
-fetch(API_PSI).then(r => r.json()).then(d => {
+fetch(comK(API_PSI)).then(r => r.json()).then(d => {
   // Detalhamento por componente (aba ORÇAMENTO ORGÃO)
   const k = Object.keys(d).find(x => /orcamento/.test(nrmTxt(x).replace(/[_\s]/g,'')));
   if (k) _orcOrg = parseOrcOrg(d[k]);
@@ -596,7 +598,7 @@ function buildKPIs(data) {
   document.getElementById('kpi-fx').innerHTML = `Cotação fixa adotada no painel: US$ 1,00 = ${brl(rate)}`;
 }
 
-fetch(API_URL)
+fetch(comK(API_URL))
   .then(r => r.json())
   .then(data => {
     const dt = data.atualizado

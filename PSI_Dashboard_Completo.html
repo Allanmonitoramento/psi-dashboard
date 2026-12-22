@@ -675,10 +675,38 @@ body.present .exit-present { display:block; }
   .ind-header > *:nth-child(2), .ind-header > *:nth-child(3),
   .ind-row > *:nth-child(2), .ind-row > *:nth-child(3) { display: none; }
 }
+#login-ov { position:fixed; inset:0; z-index:9999; background:linear-gradient(135deg,#eef4f3,#e7eef6); display:flex; align-items:center; justify-content:center; }
+#login-ov[hidden] { display:none; }
+.login-box { background:#fff; border:1px solid #dde5ec; border-radius:16px; padding:30px 32px; width:340px; box-shadow:0 10px 40px rgba(20,50,80,.10); display:flex; flex-direction:column; text-align:center; }
+.login-box h2 { margin:0; font-size:18px; color:#134f5c; } .login-box p { margin:4px 0 18px; font-size:12.5px; color:#6b7a89; }
+.login-box label { text-align:left; font-size:11.5px; font-weight:600; color:#4a5560; margin-bottom:12px; }
+.login-box input { display:block; width:100%; box-sizing:border-box; margin-top:5px; padding:10px 12px; border:1px solid #cfd8e1; border-radius:8px; font:inherit; font-size:14px; }
+.login-box button { margin-top:4px; padding:11px; border:none; border-radius:8px; background:#134f5c; color:#fff; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+.login-box small { margin-top:12px; font-size:11px; color:#8a99a8; }
+#login-msg { color:#b5443f; font-size:12px; min-height:16px; margin-bottom:6px; }
+.ac-edit { font-size:11px; border:none; background:none; color:#6b7a89; cursor:pointer; padding:0 0 0 8px; font-family:inherit; }
+.ac-edit:hover { color:#134f5c; text-decoration:underline; }
+.ac-form textarea { width:100%; box-sizing:border-box; min-height:90px; font:inherit; font-size:12px; padding:8px; border:1px solid #c9d6e3; border-radius:6px; margin-top:6px; }
+.ac-form div { display:flex; gap:6px; margin-top:6px; }
+.ac-form button { font-size:11px; padding:5px 10px; border-radius:6px; border:1px solid #c9d6e3; background:#fff; cursor:pointer; font-family:inherit; }
+.ac-form button.pri { background:#134f5c; color:#fff; border-color:#134f5c; }
+.ac-quem { display:block; font-size:10px; color:#8a99a8; margin-top:4px; font-style:italic; }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
 <body>
+<div id="login-ov" hidden>
+  <form class="login-box" onsubmit="entrar(event)">
+    <img src="logo-psi.png" alt="PSI" style="height:44px;margin-bottom:10px" onerror="this.remove()">
+    <h2>Painel de Monitoramento PSI</h2>
+    <p>Acesso restrito à equipe do projeto.</p>
+    <label>Seu nome<input id="login-nome" autocomplete="name" placeholder="Ex.: Allan Cronemberger"></label>
+    <label>Senha<input id="login-senha" type="password" autocomplete="current-password"></label>
+    <div id="login-msg"></div>
+    <button type="submit">Entrar</button>
+    <small>Seu nome fica registrado nas alterações que você fizer.</small>
+  </form>
+</div>
 
 <button class="exit-present" onclick="sairApresentacao()">✕ Sair da apresentação (Ctrl+P para PDF)</button>
 <div class="app">
@@ -731,6 +759,7 @@ body.present .exit-present { display:block; }
     <div class="header-actions">
       <span class="pill pill-blue">Monitoramento &amp; Avaliação</span>
       <button class="btn-refresh" onclick="carregarTudo()">↻ Atualizar</button>
+      <button class="btn-refresh" onclick="sair()" title="Sair"><span id="sidebar-user"></span> · Sair</button>
       <button class="btn-refresh" onclick="modoApresentacao()" title="Versão limpa para apresentar ou salvar em PDF">🖨️ Apresentar / PDF</button>
     </div>
   </div>
@@ -802,6 +831,30 @@ body.present .exit-present { display:block; }
    CONFIGURAÇÃO
 ══════════════════════════════════════════════════ */
 // API principal — planilha com INDICADORES, CISTERNAS, PRODUTOS, etc.
+// ── Acesso por senha (verificada no Apps Script) ──
+let _auth = {};
+try { _auth = JSON.parse(localStorage.getItem('psi_auth') || '{}') || {}; } catch (e) { _auth = {}; }
+const comK = url => url + (url.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(_auth.k || '');
+function salvarAuth() { try { localStorage.setItem('psi_auth', JSON.stringify(_auth)); } catch (e) {} }
+function mostrarLogin(msg) {
+  const ov = document.getElementById('login-ov');
+  ov.hidden = false;
+  document.getElementById('login-msg').textContent = msg || '';
+  document.getElementById('login-nome').value = _auth.u || '';
+  setTimeout(() => document.getElementById(_auth.u ? 'login-senha' : 'login-nome').focus(), 50);
+}
+function entrar(ev) {
+  ev.preventDefault();
+  const u = document.getElementById('login-nome').value.trim(), k = document.getElementById('login-senha').value;
+  if (!u || !k) { document.getElementById('login-msg').textContent = 'Informe seu nome e a senha.'; return; }
+  _auth = { u, k }; salvarAuth();
+  document.getElementById('login-ov').hidden = true;
+  const sb = document.getElementById('sidebar-user'); if (sb) sb.textContent = '👤 ' + u;
+  carregarTudo();
+}
+function sair() { _auth = { u: _auth.u }; salvarAuth(); mostrarLogin(); }
+const negado = v => v && typeof v === 'object' && /acesso negado/i.test(String(v.erro || ''));
+
 const API_PSI     = 'https://script.google.com/macros/s/AKfycbzvr5VaDcm_BDufG97_xc8qvShPkOZoprvjncaE-tK8yYdTLbgimU-41d91znBlLURkkg/exec';
 // API de Acordos — planilha com MISSÃO 2026, REVISÃO BID, REUNIÕES, MATRIZ
 const API_ACORDOS = 'https://script.google.com/macros/s/AKfycbxVyXETJEyhJKI_0fsxKCxSlx_lALRG0veIMubMLPE9kM2K2P6sQQq_01Y2XV6r2Doq/exec';
@@ -1699,6 +1752,7 @@ let filtroResp  = 'Todos';
 let fonteAtiva  = 'missao26'; // 'missao26' | 'revisao' | 'reunioes' | 'matriz'
 
 // Armazena dados de cada fonte
+let _acHist = {}, _acLista = [];
 const ACORDOS_FONTES = { missao26: [], revisao: [], reunioes: [], matriz: [] };
 
 // Parser para aba ACORDO GERAL
@@ -1759,7 +1813,7 @@ function parseAcordosMissao(rows) {
   const iInd     = colIdx('indicador','ind vinc') ?? 9;
 
 
-  const dataRows = rows.slice(2).filter(r => r[iAtvd] && String(r[iAtvd]).trim().length > 3);
+  const dataRows = rows.map((r, i) => (Array.isArray(r) ? Object.assign(r.slice(), { _i: i }) : r)).slice(2).filter(r => r[iAtvd] && String(r[iAtvd]).trim().length > 3);
 
   if (dataRows.length > 0)
 
@@ -1776,8 +1830,39 @@ function parseAcordosMissao(rows) {
     indicador: String(r[iInd]||'').trim() || '—',
     // compat: resp mantido para código que ainda use esse campo
     resp:      [String(r[iRespUse]||'').trim(), String(r[iRespUcp]||'').trim()].filter(Boolean).join(' / ') || '—',
-    evidencia: String(r[iObs]||'').trim() || '—'
+    evidencia: String(r[iObs]||'').trim() || '—',
+    _row: r._i + 1, _col: iObs + 1, _colAtv: iAtvd + 1
   })).filter(a => a.atividade.length > 0);
+}
+
+function fmtQuando(v) {
+  const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+}
+function obsCell(a, i) {
+  const t = String(a.obs && a.obs !== '—' ? a.obs : '').trim();
+  const id = 'aobs-' + i, h = _acHist[a._aba + '|' + a._row];
+  const quem = h ? `<span class="ac-quem">Editado por ${h.quem} em ${fmtQuando(h.quando)}</span>` : '';
+  const ed = a._aba ? `<button class="ac-edit" onclick="editarObs(${i})">✏️ Editar</button>` : '';
+  if (!t) return `—${ed}${quem}`;
+  return `<button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar':'📝 Ver'">📝 Ver</button>${ed}<div id="${id}" class="pc-obs-txt" hidden>${t.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>${quem}`;
+}
+function editarObs(i) {
+  const a = _acLista[i], td = document.getElementById('acobs-' + i);
+  const t = String(a.obs && a.obs !== '—' ? a.obs : '');
+  td.innerHTML = `<div class="ac-form"><textarea id="acta-${i}"></textarea><div><button class="pri" onclick="salvarObs(${i})">Salvar</button><button onclick="document.getElementById('acobs-${i}').innerHTML=obsCell(_acLista[${i}],${i})">Cancelar</button></div><span class="ac-quem" id="acmsg-${i}"></span></div>`;
+  const ta = document.getElementById('acta-' + i); ta.value = t; ta.focus();
+}
+async function salvarObs(i) {
+  const a = _acLista[i], novo = document.getElementById('acta-' + i).value.trim(), msg = document.getElementById('acmsg-' + i);
+  msg.textContent = 'Salvando…';
+  try {
+    const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify({ k:_auth.k, usuario:_auth.u, aba:a._aba, linha:a._row, colObs:a._col, colAtv:a._colAtv, atividade:a.atividade, obs:novo }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro || 'falha ao salvar');
+    a.obs = novo || '—'; a.evidencia = a.obs;
+    _acHist[a._aba + '|' + a._row] = { quem:_auth.u, quando:new Date().toISOString() };
+    document.getElementById('acobs-' + i).innerHTML = obsCell(a, i);
+  } catch (e) { msg.textContent = '⚠️ Não foi possível salvar: ' + e.message; }
 }
 
 function dadosAcordosAtivos() {
@@ -1895,6 +1980,7 @@ function renderAcordos(filtro, fonte) {
   });
 
 
+  _acLista = [];
   const abertos = dados.filter(a => classifyStatus(a.status) !== 'concluido');
   const rows = abertos.map((a,i) => {
     const [cls,ic] = pillAcord(a.status);
@@ -1908,12 +1994,7 @@ function renderAcordos(filtro, fonte) {
       <td style="font-size:11px;white-space:nowrap">${a.inicio || '—'}</td>
       <td style="font-size:11px;white-space:nowrap">${a.prazo || '—'}</td>
       <td><span class="pill ${cls}">${ic} ${a.status}</span></td>
-      <td style="font-size:11px;color:var(--muted);max-width:220px">${(() => {
-        const t = String(a.obs || a.evidencia || '').trim();
-        if (!t) return '—';
-        const id = 'aobs-' + Math.random().toString(36).slice(2,9);
-        return `<button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar':'📝 Ver'">📝 Ver</button><div id="${id}" class="pc-obs-txt" hidden>${t.replace(/\n/g,'<br>')}</div>`;
-      })()}</td>
+      <td style="font-size:11px;color:var(--muted);max-width:240px" id="acobs-${_acLista.push(a) - 1}">${obsCell(a, _acLista.length - 1)}</td>
       <td style="font-size:10px;color:var(--muted)">${a.indicador || '—'}</td>
     </tr>`;
   }).join('');
@@ -3158,10 +3239,16 @@ async function carregarTudo() {
 
   // Dispara as 2 APIs em paralelo
   const [rPSI, rAcordos, rExec] = await Promise.allSettled([
-    fetch(API_PSI).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
-    fetch(API_ACORDOS).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
-    fetch(API_EXEC).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    fetch(comK(API_PSI)).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+    fetch(comK(API_ACORDOS)).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+    fetch(comK(API_EXEC)).then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
   ]);
+  if ([rPSI, rAcordos, rExec].some(r => r.status === 'fulfilled' && negado(r.value))) {
+    _auth.k = ''; salvarAuth();
+    document.getElementById('sync-bar').textContent = '🔒 Acesso restrito';
+    mostrarLogin('Senha incorreta ou expirada.');
+    return;
+  }
   _exec = rExec.status === 'fulfilled' ? rExec.value : null;
   let _dadosPSI = null;
 
@@ -3224,6 +3311,15 @@ async function carregarTudo() {
       ACORDOS_FONTES.revisao  = rawRevisao  ? parseAcordosMissao(rawRevisao)  : [];
       ACORDOS_FONTES.reunioes = rawReunioes ? parseAcordosMissao(rawReunioes) : [];
       ACORDOS_FONTES.matriz   = rawMatriz   ? parseAcordosMissao(rawMatriz)   : [];
+      // nome real de cada aba (para gravar as observações) e histórico de edições
+      const abaDe = raw => Object.keys(ac).find(k => ac[k] === raw) || '';
+      [['missao26', rawMissao26], ['revisao', rawRevisao], ['reunioes', rawReunioes], ['matriz', rawMatriz]].forEach(([f, raw]) => {
+        const nome = abaDe(raw); ACORDOS_FONTES[f].forEach(a => a._aba = nome);
+      });
+      _acHist = {};
+      (findKey(ac, 'HISTORICO', 'HISTÓRICO') || []).slice(1).forEach(r => {
+        if (r && r[2]) _acHist[r[2] + '|' + r[3]] = { quando: r[0], quem: r[1] };
+      });
     } else {
       console.error('[PSI-API] Falha acordos:', rAcordos.reason);
     }
@@ -3255,7 +3351,8 @@ async function carregarTudo() {
   }
 }
 
-carregarTudo();
+{ const sb = document.getElementById('sidebar-user'); if (sb && _auth.u) sb.textContent = '👤 ' + _auth.u; }
+if (_auth.k) carregarTudo(); else mostrarLogin();
 </script>
 </body>
 </html>
