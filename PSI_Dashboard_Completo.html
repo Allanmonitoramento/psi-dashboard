@@ -1813,7 +1813,7 @@ function parseAcordosMissao(rows) {
   const iInd     = colIdx('indicador','ind vinc') ?? 9;
 
 
-  const dataRows = rows.map((r, i) => (Array.isArray(r) ? Object.assign(r.slice(), { _i: i }) : r)).slice(2).filter(r => r[iAtvd] && String(r[iAtvd]).trim().length > 3);
+  const dataRows = rows.map((r, i) => (Array.isArray(r) ? Object.assign(r.slice(), { _i: i }) : r)).slice(hdr === hdr0 ? 1 : 2).filter(r => r[iAtvd] && String(r[iAtvd]).trim().length > 3);
 
   if (dataRows.length > 0)
 
