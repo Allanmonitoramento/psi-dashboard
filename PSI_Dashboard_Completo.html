@@ -825,6 +825,8 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('acinz',this)">Reúso de Águas Cinzas</button>
   <button class="nav-item" onclick="irPara('rfund',this)">Regularização Fundiária</button>
   <button class="nav-item" onclick="irPara('pneg',this)">Planos de Negócio</button>
+  <button class="nav-item" onclick="irPara('educ',this)">Educação Ambiental</button>
+  <button class="nav-item" onclick="irPara('estmet',this)">Estações Meteorológicas</button>
 
   <div class="nav-section">Território e público</div>
   <button class="nav-item" onclick="irPara('terr',this)">Ações por Território</button>
@@ -902,6 +904,8 @@ body.present .exit-present { display:block; }
 
   <div id="panel-pmol" class="panel"><div class="state-box" id="pmol-content">Carregando...</div></div>
   <div id="panel-acinz" class="panel"><div class="state-box" id="acinz-content">Carregando...</div></div>
+  <div id="panel-educ" class="panel"><div class="state-box" id="educ-content">Carregando...</div></div>
+  <div id="panel-estmet" class="panel"><div class="state-box" id="estmet-content">Carregando...</div></div>
   <div id="panel-pneg" class="panel"><div class="state-box" id="pneg-content">Carregando...</div></div>
   <div id="panel-rfund" class="panel"><div class="state-box" id="rfund-content">Carregando...</div></div>
 
@@ -1145,7 +1149,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', educ:'Educação Ambiental', estmet:'Estações Meteorológicas', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1450,7 +1454,20 @@ function pmPublico(lista) {
   return { fam, mul, jov };
 }
 // ══════════════ PROGRAMAS: Passagens molhadas, Águas cinzas, Regularização fundiária ══════════════
-let _ac = null, _rf = null, _pn = null, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas' };
+let _ac = null, _rf = null, _pn = null, _ea = null, _em = null, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas', educ:'Todas', estmet:'Todas' };
+const PESSOAS_FAM = 2.79; // pessoas por família (IBGE 2025)
+function parseEA(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('acao')) && h.some(x => x.includes('munic'))); if (!T) return null;
+  const c = { acao:T.c('acao'), mun:T.c('munic'), com:T.c('comunidade'), ter:T.c('territ'), sit:T.c('situa'), val:T.c('valor contratado'), pes:T.c('pessoas','participantes'), mul:T.c('mulher'), jov:T.c('jove'), lat:T.c('latitude'), lon:T.c('longitude') };
+  return T.data.filter(r => r[c.mun]).map(r => { const sit = String(r[c.sit] || ''); return { nome:String(r[c.com]||'').trim() || String(r[c.mun]).trim(), acao:String(r[c.acao]||'').trim(), mun:String(r[c.mun]).trim(), ter:String(r[c.ter]||'').trim(), qtd:1,
+    fam:_num(r[c.pes]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu/i.test(sit), exec:/execu|andamento/i.test(sit), pago:_num(r[c.val]), lat:grau(r[c.lat]), lon:grau(r[c.lon]) }; });
+}
+function parseEM(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('munic')) && h.some(x => x.includes('latitude'))); if (!T) return null;
+  const c = { mun:T.c('munic'), ter:T.c('territ'), sit:T.c('situa'), dt:T.c('instala'), lat:T.c('latitude'), lon:T.c('longitude') };
+  return T.data.filter(r => r[c.mun]).map(r => { const sit = String(r[c.sit] || ''); return { nome:'Estação ' + String(r[c.mun]).trim(), mun:String(r[c.mun]).trim(), ter:String(r[c.ter]||'').trim(), qtd:1, fam:0,
+    sit, dt:String(r[c.dt]||''), conc:/^conclu|instalad|operan/i.test(sit), exec:/execu|andamento/i.test(sit), pago:0, lat:grau(r[c.lat]), lon:grau(r[c.lon]) }; });
+}
 function parseTab(rows, hdrTest) {
   if (!rows || !rows.length) return null;
   const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -1505,6 +1522,9 @@ function renderProgramas() {
     { id:'pmol', itens:(_pm || []).map(p => ({ ...p, nome:p.com, qtd:1 })), un:'passagens', fonte:'PASSAGENS MOLHADAS', comValor:true, dedupe:true, extra:p => p.cls },
     { id:'acinz', itens:_ac || [], un:'sistemas', fonte:'ÁGUAS CINZAS', comValor:true, dedupe:false, extra:p => p.nome },
     { id:'rfund', itens:_rf || [], un:'comunidades/assentamentos', fonte:'Regularização Fundiária', comValor:false, dedupe:false, extra:p => p.pct ? 'PCT' : 'Assentamento' },
+    { id:'educ', itens:_ea || [], un:'turmas/comunidades', fonte:'EDUCAÇÃO AMBIENTAL', comValor:true, valLabel:'Valor contratado', dedupe:false, extra:p => /curso/i.test(p.acao) ? 'Curso jovens e professores' : 'Campanha PCT', pubLabel:'Pessoas previstas',
+      rot:{ conc:['Concluída','concluída','concluídas'], exec:['Em execução','em execução','em execução'], prev:['Prevista','prevista','previstas'] } },
+    { id:'estmet', itens:_em || [], un:'estações', fonte:'ESTAÇÕES METEOROLÓGICAS', comValor:false, dedupe:false, extra:p => p.dt ? 'instalada em ' + p.dt : '', semPub:true },
     { id:'pneg', itens:_pn || [], un:'planos', fonte:'PLANOS DE NEGÓCIO', comValor:true, valLabel:'Valor proposto', dedupe:false, extra:p => p.atv, pubLabel:'Cooperados',
       rot:{ conc:['Aprovado','aprovado','aprovados'], exec:['Elaborado (em análise)','elaborado','elaborados'], prev:['Em elaboração','em elaboração','em elaboração'] } },
   ];
@@ -1520,7 +1540,7 @@ function renderProgramas() {
     const ters = [...new Set(cf.itens.map(p => terrNome(p.ter)))].sort();
     const linhaT = t => { const its = cf.itens.filter(p => terrNome(p.ter) === t), c = its.filter(p => p.conc);
       const pb = cf.dedupe ? pmPublico(c) : { fam: soma(cf.rot ? its : c,'fam') };
-      return `<tr><td>${t}</td><td class="num"><b>${fN(soma(c,'qtd'))}</b></td><td class="num">${fN(soma(its.filter(p=>p.exec),'qtd')) || '—'}</td><td class="num">${fN(soma(its.filter(p=>!p.conc&&!p.exec),'qtd')) || '—'}</td><td class="num">${fN(pb.fam)}</td>${cf.comValor ? `<td class="num">${soma(its,'pago') ? mi(soma(its,'pago')) : '—'}</td>` : ''}</tr>`; };
+      return `<tr><td>${t}</td><td class="num"><b>${fN(soma(c,'qtd'))}</b></td><td class="num">${fN(soma(its.filter(p=>p.exec),'qtd')) || '—'}</td><td class="num">${fN(soma(its.filter(p=>!p.conc&&!p.exec),'qtd')) || '—'}</td>${cf.semPub ? '' : `<td class="num">${fN(pb.fam)}</td>`}${cf.comValor ? `<td class="num">${soma(its,'pago') ? mi(soma(its,'pago')) : '—'}</td>` : ''}</tr>`; };
     const f = _progF[cf.id];
     const lista = cf.itens.filter(p => f === 'Todas' || st(p) === f).sort((a,b) => (a.conc === b.conc ? 0 : a.conc ? -1 : 1) || terrNome(a.ter).localeCompare(terrNome(b.ter)));
     const pill = p => p.conc ? `<span class="pill pill-green">✓ ${R.conc[0]}</span>` : p.exec ? `<span class="pill pill-yellow">${R.exec[0]}</span>` : `<span class="pill" style="background:#eef2f6;color:#5a6b7c">${p.sit || 'Prevista'}</span>`;
@@ -1530,16 +1550,16 @@ function renderProgramas() {
         <div class="kpi-card kpi-green"><div class="kpi-label">${R.conc[0].replace(/a$/,'as').replace(/o$/,'os')}</div><div class="kpi-value">${fN(soma(conc,'qtd'))}</div><div class="kpi-sub">${cf.un}</div></div>
         <div class="kpi-card kpi-yellow"><div class="kpi-label">${R.exec[0]}</div><div class="kpi-value">${fN(soma(exe,'qtd'))}</div></div>
         <div class="kpi-card"><div class="kpi-label">${cf.rot ? R.prev[0] : 'Previstas / em preparação'}</div><div class="kpi-value">${fN(soma(prev,'qtd'))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">${cf.rot ? PL + ' (total)' : PL}</div><div class="kpi-value">${fN(cf.rot ? soma(cf.itens,'fam') : pub.fam)}</div><div class="kpi-sub">${pub.mul ? fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>
+        ${cf.semPub ? `<div class="kpi-card"><div class="kpi-label">Municípios</div><div class="kpi-value">${new Set(cf.itens.map(p => p.mun)).size}</div><div class="kpi-sub">${ters.length} territórios</div></div>` : `<div class="kpi-card"><div class="kpi-label">${cf.rot ? PL + ' (total)' : PL}</div><div class="kpi-value">${fN(cf.rot ? soma(cf.itens,'fam') : pub.fam)}</div><div class="kpi-sub">${!cf.pubLabel ? '≈ ' + fN((cf.rot ? soma(cf.itens,'fam') : pub.fam) * PESSOAS_FAM) + ' pessoas' : ''}${pub.mul ? ' · ' + fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>`}
         ${cf.comValor ? `<div class="kpi-card"><div class="kpi-label">${VL}</div><div class="kpi-value" style="font-size:20px">${mi(soma(cf.itens,'pago'))}</div></div>` : ''}
       </div>
       ${mapaProg(cf.itens)}
       <div class="card"><div class="card-title">Por território</div>
-        <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">${R.conc[0]}</th><th style="text-align:right">${R.exec[0]}</th><th style="text-align:right">${R.prev[0]}</th><th style="text-align:right">${cf.rot ? PL : 'Famílias atendidas'}</th>${cf.comValor ? `<th style="text-align:right">${VL}</th>` : ''}</tr></thead>
+        <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">${R.conc[0]}</th><th style="text-align:right">${R.exec[0]}</th><th style="text-align:right">${R.prev[0]}</th>${cf.semPub ? '' : `<th style="text-align:right">${cf.rot ? PL : 'Famílias atendidas'}</th>`}${cf.comValor ? `<th style="text-align:right">${VL}</th>` : ''}</tr></thead>
         <tbody>${ters.map(linhaT).join('')}</tbody></table></div>
       <div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="card-title" style="margin:0;flex:1">Lista</div>${chip(R.conc[0], conc.length)}${chip(R.exec[0], exe.length)}${chip(R.prev[0], prev.length)}</div>
-        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Local</th><th>Município</th><th>Território</th><th>Tipo</th><th>Situação</th><th class="num">${cf.rot ? PL : 'Famílias'}</th>${cf.comValor ? `<th class="num">${VL}</th>` : ''}</tr></thead>
-        <tbody>${lista.map(p => `<tr><td>${p.nome}</td><td>${p.mun}</td><td>${terrNome(p.ter)}</td><td style="color:var(--muted)">${cf.extra(p) || '—'}</td><td>${pill(p)}</td><td class="num">${p.fam ? fN(p.fam) : '—'}</td>${cf.comValor ? `<td class="num">${p.pago ? mi(p.pago) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Local</th><th>Município</th><th>Território</th><th>Tipo</th><th>Situação</th>${cf.semPub ? '' : `<th class="num">${cf.rot ? PL : 'Famílias'}</th>`}${cf.comValor ? `<th class="num">${VL}</th>` : ''}</tr></thead>
+        <tbody>${lista.map(p => `<tr><td>${p.nome}</td><td>${p.mun}</td><td>${terrNome(p.ter)}</td><td style="color:var(--muted)">${cf.extra(p) || '—'}</td><td>${pill(p)}</td>${cf.semPub ? '' : `<td class="num">${p.fam ? fN(p.fam) : '—'}</td>`}${cf.comValor ? `<td class="num">${p.pago ? mi(p.pago) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
       <div class="bf-note">Fonte: aba ${cf.fonte} da planilha PSI_Monitoramento_Semanal.${cf.dedupe ? ' Passagens na mesma comunidade contam as famílias uma única vez.' : ''}</div>
     </div>`;
   });
@@ -2715,7 +2735,7 @@ function renderVisaoGeral(dados) {
       const ex = its.reduce((s,x) => s + (x.exec26 || 0), 0);
       const cm = its.filter(x => x.meta), meta = cm.reduce((s,x) => s + x.meta, 0), exM = cm.reduce((s,x) => s + (x.exec26 || 0), 0);
       const pm = meta ? exM / meta : null;
-      return `<div class="pub-it" style="--c:${cor}"><span>${t}</span><b>${fNp(ex)}</b>
+      return `<div class="pub-it" style="--c:${cor}"><span>${t}${k === 'Famílias' ? ` <em style="font-style:normal;color:var(--muted)">· ≈ ${fNp(ex * PESSOAS_FAM)} pessoas</em>` : ''}</span><b>${fNp(ex)}</b>
         ${pm !== null ? `<div class="pub-bar"><i style="width:${Math.min(pm*100,100).toFixed(0)}%"></i><em style="left:${(espP*100).toFixed(1)}%"></em></div><small>${(pm*100).toFixed(0)}% da meta</small>` : '<small>sem meta no PMR</small>'}</div>`;
     };
     let pctIt = '';
@@ -3861,7 +3881,7 @@ async function carregarTudo() {
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
       try { _pm = parsePM(findKey(dados, 'PASSAGENS MOLHADAS', 'PASSAGENS_MOLHADAS')); } catch (e) { console.error('[PM]', e); }
-      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
+      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); _ea = parseEA(findKey(dados, 'EDUCAÇÃO AMBIENTAL', 'EDUCACAO AMBIENTAL')); _em = parseEM(findKey(dados, 'ESTAÇÕES METEOROLÓGICAS', 'ESTACOES METEOROLOGICAS')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
