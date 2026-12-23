@@ -706,6 +706,48 @@ body.present .exit-present { display:block; }
 .acm-acts button, .adm-btn { padding:7px 14px; border-radius:7px; border:1px solid #c9d6e3; background:#fff; font:inherit; font-size:12px; cursor:pointer; }
 .acm-acts button.pri, .adm-btn.pri { background:#134f5c; color:#fff; border-color:#134f5c; font-weight:600; }
 .adm-bar { display:flex; align-items:center; gap:8px; } .adm-on { font-size:11px; color:#a87412; font-weight:600; }
+.rl-wrap { max-width:900px; }
+.rl-intro, .rl-dica { font-size:13px; color:var(--muted); }
+.rl-opts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0; }
+.rl-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:22px; display:flex; flex-direction:column; }
+.rl-card h3 { margin:6px 0; color:#134f5c; } .rl-card p { font-size:13px; color:#4a5560; flex:1; }
+.rl-ic { font-size:30px; }
+.rl-btn { align-self:flex-start; margin-top:10px; padding:10px 20px; border:none; border-radius:8px; background:#134f5c; color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+#rel-print { display:none; }
+@media print {
+  body.rel-printing > *:not(#rel-print) { display:none !important; }
+  body.rel-printing #rel-print { display:block; font-family:'Inter',Arial,sans-serif; color:#1d2733; font-size:10.5pt; }
+  body.rel-printing { background:#fff !important; }
+  @page { size:A4; margin:10mm 14mm; }
+  .rp-frame { width:100%; border-collapse:collapse; } .rp-frame > thead > tr > td, .rp-frame > tfoot > tr > td, .rp-frame > tbody > tr > td { padding:0; border:none; background:none !important; }
+  #rel-print * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .rp-head { height:14mm; margin-bottom:5mm; display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:2px solid #134f5c; font-size:7.5pt; color:#4a5560; text-align:center; }
+  .rp-head img { height:11mm; }
+  .rp-foot { height:10mm; margin-top:4mm; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #c9d6e3; font-size:7pt; color:#6b7a89; }
+  .rp-foot img { height:7mm; margin-left:8px; }
+  .rp-capa { height:272mm; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; background:linear-gradient(160deg,#134f5c 0%,#1d6b6b 55%,#e8f1ef 55.2%); border-radius:4mm; padding:14mm; color:#fff; position:relative; z-index:2; }
+  .rp-capa-logos { display:flex; gap:10mm; align-items:center; background:#fff; border-radius:3mm; padding:4mm 6mm; align-self:flex-start; } .rp-capa-logos img { height:16mm; }
+  .rp-capa-tit small { text-transform:uppercase; letter-spacing:2px; font-size:10pt; opacity:.85; } .rp-capa-tit h1 { font-size:26pt; line-height:1.15; margin:3mm 0; } .rp-capa-tit p { font-size:12pt; opacity:.9; }
+  .rp-capa-info { color:#1d2733; background:#fff; border-radius:3mm; padding:5mm 6mm; display:grid; grid-template-columns:1fr 1fr; gap:4mm 10mm; } .rp-capa-info span { display:block; font-size:8pt; color:#5a6b7c; text-transform:uppercase; } .rp-capa-info b { font-size:11pt; }
+  .rp-capa-fin { display:flex; gap:10mm; } .rp-capa-fin img { height:13mm; }
+  .rp-body h2 { color:#134f5c; font-size:15pt; border-bottom:2px solid #134f5c; padding-bottom:2mm; margin:2mm 0 4mm; break-after:avoid; }
+  .rp-body h3 { color:#1d6b6b; font-size:11.5pt; margin:5mm 0 2mm; break-after:avoid; }
+  .rp-body p { line-height:1.5; text-align:justify; margin:0 0 3mm; }
+  .rp-body section + section { break-before:page; }
+  .rp-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; margin-bottom:4mm; }
+  .rp-kpi { border:1px solid #c9d6e3; border-radius:2mm; padding:3mm; } .rp-kpi span { display:block; font-size:7.5pt; color:#5a6b7c; text-transform:uppercase; } .rp-kpi b { font-size:13pt; color:#134f5c; } .rp-kpi small { display:block; font-size:8pt; color:#5a6b7c; }
+  .rp-tab { width:100%; border-collapse:collapse; font-size:8.5pt; margin-bottom:3mm; }
+  .rp-tab th { background:#134f5c; color:#fff; padding:1.8mm; text-align:left; font-weight:600; } .rp-tab td { padding:1.6mm 1.8mm; border-bottom:1px solid #e2e8ee; vertical-align:top; }
+  .rp-tab tr { break-inside:avoid; } .rp-tab tbody tr:nth-child(even) td { background:#f6f9fa; }
+  .rp-nota { font-size:9pt; color:#4a5560; font-style:italic; }
+  .rp-org { border:1px solid #c9d6e3; border-radius:2mm; padding:3mm 4mm; margin-bottom:3mm; break-inside:avoid; }
+  .rp-org-h { display:flex; justify-content:space-between; font-size:12pt; color:#134f5c; margin-bottom:2mm; } .rp-org-h span { font-size:10pt; font-weight:700; }
+  .rp-org-g { display:grid; grid-template-columns:repeat(5,1fr); gap:2mm; } .rp-org-g span { display:block; font-size:7pt; color:#5a6b7c; text-transform:uppercase; } .rp-org-g b { font-size:10.5pt; }
+  .rp-pts { margin-top:2mm; font-size:9pt; } .rp-pts > span { font-size:7.5pt; color:#b5443f; text-transform:uppercase; font-weight:700; } .rp-pts ul { margin:1mm 0 0 4mm; padding:0; }
+  .rp-lst { font-size:9.5pt; line-height:1.45; } .rp-lst small { color:#6b7a89; }
+  .rp-resumo { font-size:10.5pt; } .rp-resumo h2 { font-size:12.5pt; margin:5mm 0 2mm; } .rp-resumo p { margin-bottom:2mm; }
+  .rp-res-tit { border-left:4px solid #134f5c; padding-left:4mm; margin-bottom:4mm; } .rp-res-tit small { text-transform:uppercase; letter-spacing:1.5px; color:#1d6b6b; font-size:8.5pt; } .rp-res-tit h1 { font-size:16pt; margin:1mm 0; color:#134f5c; } .rp-res-tit p { font-size:9pt; color:#5a6b7c; margin:0; }
+}
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
 </head>
@@ -756,6 +798,7 @@ body.present .exit-present { display:block; }
   <div class="nav-section">Governança</div>
   <button class="nav-item" onclick="irPara('pautas',this)"><span class="nav-icon">🧭</span> Pautas Críticas</button>
   <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
+  <button class="nav-item" onclick="irPara('relat',this)"><span class="nav-icon">📑</span> Relatórios</button>
 
   <div class="sidebar-footer">
     <div id="sidebar-sync">⏳ Carregando...</div>
@@ -826,6 +869,25 @@ body.present .exit-present { display:block; }
 
   <div id="panel-pautas" class="panel">
     <div class="state-box" id="pautas-content">Carregando...</div>
+  </div>
+
+  <div id="panel-relat" class="panel">
+    <div class="rl-wrap">
+      <p class="rl-intro">Os relatórios são gerados <b>na hora</b>, com os dados atuais do painel, e trazem sempre a data e a hora de geração. Nada fica salvo: gere um novo sempre que precisar.</p>
+      <div class="rl-opts">
+        <div class="rl-card">
+          <div class="rl-ic">📘</div><h3>Relatório completo</h3>
+          <p>Capa, panorama geral, realizações por componente, situação por secretaria, salvaguardas, gênero, jovens e PCT, riscos e avaliação do Monitoramento.</p>
+          <button class="rl-btn" onclick="gerarRelatorio('completo')">Gerar PDF</button>
+        </div>
+        <div class="rl-card">
+          <div class="rl-ic">📄</div><h3>Resumo executivo</h3>
+          <p>Texto corrido, em até 2 páginas, com a situação do projeto, os principais avanços, os gargalos e as recomendações.</p>
+          <button class="rl-btn" onclick="gerarRelatorio('resumo')">Gerar PDF</button>
+        </div>
+      </div>
+      <p class="rl-dica">Na janela de impressão, escolha <b>Salvar como PDF</b> e ative <b>Gráficos de plano de fundo</b> para manter as cores.</p>
+    </div>
   </div>
 
   <div id="panel-acordos" class="panel">
@@ -1041,7 +1103,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', acordos:'Acordos', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1125,6 +1187,11 @@ function parsePMR(rows) {
     return x;
   });
 }
+const MF_SEL = ['cisternas domiciliares para captacao','sistemas coletivos de abastecimento','sistema de reuso de aguas cinzas','fossas verdes construidas','pilotos de coleta seletiva','sistemas de saneamento domiciliar e fossas','passagens molhadas',
+    'agricultores familiares capacitados em praticas','agricultores familiares beneficiados por planos de negocios','planos de recuperacao ambiental para areas de 5 ha','participaram de acoes de educacao ambiental','participaram dos intercambios',
+    'familias beneficiadas pela titulacao','agricultores familiares beneficiados pela titulacao','mulheres agricultoras beneficiadas pela titulacao','jovens agricultores beneficiados pela titulacao',
+    'familias de comunidades tradicionais, principalmente quilombolas, beneficiadas pela titulacao','mulheres de comunidades tradicionais','jovens de comunidades tradicionais','propriedades rurais beneficiadas anualmente com regularizacao',
+    'planos de fortalecimento da capacidade institucional elaborados','sistemas de monitoramento e avaliacao elaborados','plano de inovacao para empreendimentos','cooperativas apoiadas com acoes de inovacao'];
 let _mfSt = 'Todos', _mfAbertos = new Set([1]);
 function filtrarMF(st) { _mfSt = _mfSt === st ? 'Todos' : st; renderMetaPMR(); }
 function toggleMFComp(c) { _mfAbertos.has(c) ? _mfAbertos.delete(c) : _mfAbertos.add(c); renderMetaPMR(); }
@@ -1139,11 +1206,7 @@ function renderMetaPMR(rows) {
   const fP = v => (v === null || !isFinite(v)) ? '—' : (v*100).toLocaleString('pt-BR',{maximumFractionDigits:0}) + '%';
   const COMP = { 1:'Segurança hídrica e saneamento rural', 2:'Adaptação às mudanças climáticas e recuperação ambiental', 3:'Fortalecimento institucional', 4:'Gestão e monitoramento' };
   // Itens selecionados para a Meta Física (o componente vem do próprio PMR)
-  const SEL = ['cisternas domiciliares para captacao','sistemas coletivos de abastecimento','sistema de reuso de aguas cinzas','fossas verdes construidas','pilotos de coleta seletiva','sistemas de saneamento domiciliar e fossas','passagens molhadas',
-    'agricultores familiares capacitados em praticas','agricultores familiares beneficiados por planos de negocios','planos de recuperacao ambiental para areas de 5 ha','participaram de acoes de educacao ambiental','participaram dos intercambios',
-    'familias beneficiadas pela titulacao','agricultores familiares beneficiados pela titulacao','mulheres agricultoras beneficiadas pela titulacao','jovens agricultores beneficiados pela titulacao',
-    'familias de comunidades tradicionais, principalmente quilombolas, beneficiadas pela titulacao','mulheres de comunidades tradicionais','jovens de comunidades tradicionais','propriedades rurais beneficiadas anualmente com regularizacao',
-    'planos de fortalecimento da capacidade institucional elaborados','sistemas de monitoramento e avaliacao elaborados','plano de inovacao para empreendimentos','cooperativas apoiadas com acoes de inovacao'];
+  const SEL = MF_SEL;
   const nz = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
   const prods = []; let pai = '', vistos = new Set();
   _benef.forEach(x => {
@@ -1946,6 +2009,178 @@ async function salvarObs(i) {
     _acHist[a._aba + '|' + a._row] = { quem:_auth.u, quando:new Date().toISOString() };
     document.getElementById('acobs-' + i).innerHTML = obsCell(a, i);
   } catch (e) { msg.textContent = '⚠️ Não foi possível salvar: ' + e.message; }
+}
+
+// ══════════════════════ RELATÓRIOS (gerados sob demanda) ══════════════════════
+function relColetar() {
+  const D = window._dadosPSI || {};
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace('%','').replace(/\./g,'').replace(',','.')); return isNaN(n) ? null : n; };
+  const esp = percEsperado();
+  const COMP = { 1:'Segurança hídrica e saneamento rural', 2:'Adaptação às mudanças climáticas e recuperação ambiental', 3:'Fortalecimento institucional', 4:'Gestão e monitoramento' };
+  // financeiro por componente (US$ mi)
+  const fin = {}; let exeT = 0, compT = 0;
+  (findKey(D, 'FINANCEIRO') || []).forEach(r => {
+    const m = nt(r[0]).match(/^c0?(\d)/); if (!m) return;
+    const c = +m[1]; fin[c] = { disp:num(r[1]), plan:num(r[2]), comp:num(r[3]), pComp:num(r[4]), exe:num(r[5]), pExe:num(r[6]) };
+    exeT += fin[c].exe || 0; compT += fin[c].comp || 0;
+  });
+  const totalUSD = PROJETO_USD / 1e6;
+  // metas físicas selecionadas
+  const nz = t => nt(t).replace(/\s+/g,' ');
+  const metas = []; const vist = new Set(); let pai = '';
+  (_benef || []).forEach(x => {
+    if (/^produto/i.test(x.cod)) pai = x.cod;
+    const d = nz(x.desc); if (!MF_SEL.some(k => d.includes(k)) || vist.has(d)) return; vist.add(d);
+    metas.push({ ...x, cod: (/^produto/i.test(x.cod) ? x.cod : pai).replace(/^produto\s*/i,'') });
+  });
+  // beneficiários
+  const grupo = k => { const its = (_benef || []).filter(x => x.tags && x.tags.includes(k));
+    const meta = its.filter(x => x.meta).reduce((s,x) => s + x.meta, 0);
+    return { ex: its.reduce((s,x) => s + (x.exec26 || 0), 0), meta }; };
+  const benef = { fam: grupo('Famílias'), mul: grupo('Mulheres'), jov: grupo('Jovens'), pct: grupo('PCT') };
+  // execução por órgão
+  const ORG = ['SAF','SEMARH','INTERPI','SEPLAN'];
+  const org = {}; ORG.forEach(k => org[k] = { k, plan:0, exe:0, def:null, ab:0, atr:0, conc:0, pautas:[] });
+  if (_exec) ORG.forEach(k => {
+    const rows = (_exec[k.toLowerCase()] || []).filter(r => r.ano <= 2026);
+    org[k].plan = rows.reduce((s,r) => s + r.plan, 0); org[k].exe = rows.reduce((s,r) => s + (r.exec || 0), 0);
+    if (org[k].plan) org[k].def = 1 - org[k].exe / org[k].plan;
+  });
+  const planT = ORG.reduce((s,k) => s + org[k].plan, 0);
+  // acordos
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const dt = v => { const m = String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], m[2]-1, +m[1]) : null; };
+  const todos = [].concat(ACORDOS_FONTES.missao26 || [], ACORDOS_FONTES.revisao || [], ACORDOS_FONTES.reunioes || [], ACORDOS_FONTES.matriz || []);
+  const atrasado = a => { const st = classifyStatus(a.status); if (st === 'concluido') return false; if (st === 'atraso') return true; const p = dt(a.prazo); return p && p < hoje; };
+  todos.forEach(a => { const o = String(a.nivel).toUpperCase(); ORG.filter(k => o.includes(k)).forEach(k => {
+    if (classifyStatus(a.status) === 'concluido') org[k].conc++; else { org[k].ab++; if (atrasado(a)) org[k].atr++; } }); });
+  const acT = { total: todos.length, conc: todos.filter(a => classifyStatus(a.status) === 'concluido').length, atr: todos.filter(atrasado).length };
+  acT.ab = acT.total - acT.conc;
+  const missao = (ACORDOS_FONTES.missao26 || []).filter(a => /missao out26|missão out26/i.test(a.atividade));
+  const missaoSt = { total: missao.length, conc: missao.filter(a => classifyStatus(a.status) === 'concluido').length, atr: missao.filter(atrasado).length };
+  // pautas manuais
+  (findKey(D, 'PAUTAS') || []).forEach((r, i) => { const o = String(r[0]||'').toUpperCase(), t = String(r[1]||'').trim();
+    if (!t || (i === 0 && /pauta/i.test(t))) return; ORG.filter(k => o.includes(k)).forEach(k => org[k].pautas.push(t)); });
+  // salvaguardas
+  const salv = todos.filter(a => /salvaguard/i.test(a.setor) || /salvaguard|pgas|clpi|socioambient/i.test(a.atividade));
+  const salvAb = salv.filter(a => classifyStatus(a.status) !== 'concluido');
+  // riscos
+  const riscos = {};
+  (window._rawMatriz || []).forEach((r, i) => { if (i === 0) return; const rk = String(r[10] || '').trim(), at = String(r[0] || '').trim(); if (!rk || !at) return;
+    (riscos[rk] = riscos[rk] || []).push({ at, st: String(r[7] || '').trim(), prazo: String(r[6] || '').trim() }); });
+  const pct = _pct || [];
+  const pctRes = { com: pct.length, fam: pct.reduce((s,x) => s + (x.fam || 0), 0), quil: pct.filter(x => x.quil > 0).length,
+    ind: pct.filter(x => x.ind > 0).length, mun: new Set(pct.map(x => x.mun)).size };
+  return { COMP, fin, exeT, compT, totalUSD, esp, metas, benef, org, ORG, planT, acT, missaoSt, salvAb, riscos, cist: window._cistRes || null, pctRes, terr: _terr };
+}
+
+function relAvaliacao(R) {
+  const P = v => (v*100).toLocaleString('pt-BR',{maximumFractionDigits:1}) + '%';
+  const pex = R.exeT / R.totalUSD;
+  const txt = [];
+  const ritmo = pex / R.esp;
+  txt.push(`<p>Decorridos ${P(R.esp)} do prazo de execução, o PSI executou <b>US$ ${R.exeT.toLocaleString('pt-BR',{maximumFractionDigits:1})} milhões (${P(pex)})</b> dos US$ ${R.totalUSD.toLocaleString('pt-BR',{maximumFractionDigits:1})} milhões do projeto. O ritmo financeiro equivale a ${P(ritmo)} do esperado para a data, o que caracteriza ${ritmo < 0.5 ? '<b>atraso crítico</b>' : ritmo < 0.8 ? '<b>atraso relevante</b>' : 'execução próxima do previsto'} e exige ${ritmo < 0.8 ? 'aceleração imediata das contratações e dos pagamentos, sobretudo nas ações de maior valor' : 'manutenção do ritmo atual'}.</p>`);
+  const crit = R.ORG.filter(k => R.org[k].def !== null && R.org[k].def > 0.5).sort((a,b) => R.org[b].def - R.org[a].def);
+  if (crit.length) txt.push(`<p>Na execução orçamentária por órgão, ${crit.map(k => `a <b>${k}</b> apresenta déficit de ${P(R.org[k].def)} em relação ao planejado até 2026`).join('; ')}. ${crit.includes('SAF') ? 'Como a SAF concentra a maior parte do orçamento, o seu desempenho determina a execução global do projeto e deve ser objeto de um plano de aceleração específico.' : ''}</p>`);
+  const abaixo = R.metas.filter(x => x.plan26 > 0 && (x.exec26 || 0) / x.plan26 < 0.5);
+  const acima = R.metas.filter(x => x.plan26 > 0 && (x.exec26 || 0) / x.plan26 >= 1);
+  txt.push(`<p>Nas metas físicas acompanhadas, <b>${acima.length}</b> estão no ritmo ou acima do planejado até 2026 e <b>${abaixo.length}</b> estão abaixo de 50% do planejado${abaixo.length ? ` (${abaixo.slice(0,5).map(x => x.desc.replace(/\s*\(.*?\)\s*/g,' ').trim().toLowerCase()).join('; ')}${abaixo.length > 5 ? '; entre outras' : ''})` : ''}.${R.cist && R.cist.meta ? ` Nas cisternas, foram entregues ${R.cist.entregues.toLocaleString('pt-BR')} de ${R.cist.meta.toLocaleString('pt-BR')} unidades contratadas (${P(R.cist.entregues / R.cist.meta)}), ritmo insuficiente para o cumprimento da meta.` : ''}</p>`);
+  txt.push(`<p>Quanto à governança, há <b>${R.acT.ab}</b> acordos em aberto, dos quais <b>${R.acT.atr}</b> com prazo vencido. Dos ${R.missaoSt.total} acordos da missão de outubro/2026, ${R.missaoSt.conc} foram concluídos e ${R.missaoSt.atr} estão em atraso. ${R.acT.atr > 10 ? 'O volume de pendências recomenda priorizar os acordos vinculados aos produtos críticos e intensificar o acompanhamento nas reuniões RR5.' : ''}</p>`);
+  const b = R.benef;
+  if (b.fam.ex || b.mul.ex) txt.push(`<p>No público atendido, ${b.fam.ex ? `${b.fam.ex.toLocaleString('pt-BR')} famílias` : ''}${b.mul.ex ? `, ${b.mul.ex.toLocaleString('pt-BR')} mulheres` : ''}${b.jov.ex ? `, ${b.jov.ex.toLocaleString('pt-BR')} jovens` : ''}${b.pct.ex ? ` e ${b.pct.ex.toLocaleString('pt-BR')} pessoas de povos e comunidades tradicionais` : ''} foram alcançados até 2026, com destaque para a regularização fundiária. O início dos repasses dos PAPs em 2027 deve ampliar significativamente esses números.</p>`);
+  txt.push(`<p><b>Recomendações do Monitoramento:</b> (i) plano de aceleração com a SAF, com foco em cisternas, sistemas coletivos de abastecimento e PAPs; (ii) cumprimento dos acordos da missão em atraso antes da próxima missão; (iii) definição das estratégias de implementação ainda pendentes; (iv) reforço da supervisão socioambiental das obras; e (v) preparação da Revisão de Meio Termo de 2027 com base nas evidências deste relatório.</p>`);
+  return txt.join('');
+}
+
+function gerarRelatorio(tipo) {
+  if (!window._dadosPSI) { alert('Aguarde o carregamento dos dados do painel.'); return; }
+  const R = relColetar();
+  const agora = new Date();
+  const quando = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+  const quem = (_auth && _auth.u) || '';
+  const fN = v => (v === null || v === undefined) ? '—' : Math.round(v).toLocaleString('pt-BR');
+  const P = v => (v === null || !isFinite(v)) ? '—' : (v*100).toLocaleString('pt-BR',{maximumFractionDigits:1}) + '%';
+  const US = v => v == null ? '—' : 'US$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}) + ' mi';
+  const RS = v => 'R$ ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}) + ' mi';
+  const pex = R.exeT / R.totalUSD;
+  const cab = `<div class="rp-head"><img src="logo-psi.png"><div><b>Projeto Piauí Sustentável e Inclusivo — PSI (BR-L1542)</b><br>UCP/PSI · SUTEF · SEPLAN-PI · Coordenação de Monitoramento e Avaliação</div><img src="logo-gov-piaui.png"></div>`;
+  const rod = `<div class="rp-foot"><span>Gerado em ${quando}${quem ? ' por ' + quem : ''} · dados do painel de monitoramento</span><span><img src="logo-bid.png"><img src="logo-fida.png"></span></div>`;
+  const stCor = r => r === null ? '#8a99a8' : r >= 1 ? '#2b7a4b' : r >= 0.8 ? '#a87412' : '#b5443f';
+  let corpo = '';
+
+  if (tipo === 'completo') {
+    const capa = `<section class="rp-capa">
+      <div class="rp-capa-logos"><img src="logo-psi.png"><img src="logo-gov-piaui.png"></div>
+      <div class="rp-capa-tit"><small>Relatório de situação</small><h1>Status de Implementação do Projeto Piauí Sustentável e Inclusivo</h1><p>PSI · BR-L1542 · Contratos BID e FIDA</p></div>
+      <div class="rp-capa-info"><div><span>Período de referência</span><b>nov/2023 a ${agora.toLocaleDateString('pt-BR',{month:'short',year:'numeric'})}</b></div><div><span>Gerado em</span><b>${quando}</b></div>${quem ? `<div><span>Gerado por</span><b>${quem}</b></div>` : ''}<div><span>Elaboração</span><b>Coordenação de Monitoramento e Avaliação — UCP/PSI</b></div></div>
+      <div class="rp-capa-fin"><img src="logo-bid.png"><img src="logo-fida.png"></div>
+    </section>`;
+    const kpi = (l, v, s) => `<div class="rp-kpi"><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+    const sec1 = `<section><h2>1. Panorama geral</h2>
+      <div class="rp-kpis">${kpi('Valor do projeto', US(R.totalUSD), 'BID + FIDA')}${kpi('Executado', US(R.exeT), P(pex) + ' do total')}${kpi('Comprometido', US(R.compT), P(R.compT / R.totalUSD) + ' do total')}${kpi('Prazo decorrido', P(R.esp), 'nov/2023 a nov/2029')}</div>
+      <p>O projeto executou ${P(pex)} dos recursos, frente a ${P(R.esp)} do prazo decorrido. ${R.planT ? `Até 2026 estavam planejados ${RS(R.planT)} nos órgãos executores.` : ''}</p>
+      <table class="rp-tab"><thead><tr><th>Componente</th><th>Disponível</th><th>Planejado</th><th>Comprometido</th><th>Executado</th><th>% exec.</th></tr></thead><tbody>
+      ${[1,2,3,4].filter(c => R.fin[c]).map(c => { const f = R.fin[c]; return `<tr><td>C${c} — ${R.COMP[c]}</td><td>${US(f.disp)}</td><td>${US(f.plan)}</td><td>${US(f.comp)}</td><td>${US(f.exe)}</td><td style="color:${stCor(f.pExe/100/R.esp)};font-weight:700">${f.pExe != null ? f.pExe.toLocaleString('pt-BR') + '%' : '—'}</td></tr>`; }).join('')}
+      </tbody></table></section>`;
+    const sec2 = `<section><h2>2. Realizações por componente</h2>
+      ${[1,2,3].map(c => { const ms = R.metas.filter(x => x.comp === c); if (!ms.length) return '';
+        return `<h3>Componente ${c} — ${R.COMP[c]}</h3><table class="rp-tab"><thead><tr><th>Meta</th><th>Planejado até 2026</th><th>Executado</th><th>%</th><th>Planejado 2027</th><th>Meta do projeto</th></tr></thead><tbody>
+        ${ms.map(x => { const r = x.plan26 ? (x.exec26 || 0) / x.plan26 : null; return `<tr><td><b>${x.cod}</b> ${x.desc}</td><td>${fN(x.plan26)}</td><td><b>${fN(x.exec26)}</b></td><td style="color:${stCor(r)};font-weight:700">${P(r)}</td><td>${fN(x.plan27)}</td><td>${fN(x.meta)}</td></tr>`; }).join('')}
+        </tbody></table>${c === 1 && R.cist && R.cist.meta ? `<p class="rp-nota">Cisternas: ${fN(R.cist.entregues)} entregues de ${fN(R.cist.meta)} contratadas (${P(R.cist.entregues / R.cist.meta)})${R.cist.nSem ? `; ${R.cist.nSem} lote(s) ainda sem contrato assinado` : ''}.</p>` : ''}`; }).join('')}
+    </section>`;
+    const sec3 = `<section><h2>3. Situação por secretaria</h2>
+      ${R.ORG.map(k => { const o = R.org[k]; return `<div class="rp-org"><div class="rp-org-h"><b>${k}</b>${o.def !== null ? `<span style="color:${o.def > 0.5 ? '#b5443f' : o.def > 0.2 ? '#a87412' : '#2b7a4b'}">Déficit de execução: ${P(o.def)}</span>` : ''}</div>
+        <div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos em aberto</span><b>${o.ab}</b></div><div><span>Acordos atrasados</span><b style="color:${o.atr ? '#b5443f' : 'inherit'}">${o.atr}</b></div><div><span>Acordos concluídos</span><b>${o.conc}</b></div></div>
+        ${o.pautas.length ? `<div class="rp-pts"><span>Pontos críticos</span><ul>${o.pautas.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`; }).join('')}
+    </section>`;
+    const b = R.benef;
+    const lin = (l, g) => g.ex || g.meta ? `<tr><td>${l}</td><td><b>${fN(g.ex)}</b></td><td>${g.meta ? fN(g.meta) : '—'}</td><td>${g.meta ? P(g.ex / g.meta) : '—'}</td></tr>` : '';
+    const sec4 = `<section><h2>4. Salvaguardas, Gênero, Jovens e Povos e Comunidades Tradicionais</h2>
+      <h3>Público atendido até 2026</h3><table class="rp-tab"><thead><tr><th>Público</th><th>Atendidos</th><th>Meta</th><th>% da meta</th></tr></thead><tbody>${lin('Famílias', b.fam)}${lin('Mulheres', b.mul)}${lin('Jovens', b.jov)}${lin('Povos e comunidades tradicionais', b.pct)}</tbody></table>
+      ${R.pctRes.com ? `<h3>Povos e comunidades tradicionais</h3><p>O projeto mapeia <b>${fN(R.pctRes.com)}</b> comunidades tradicionais em ${fN(R.pctRes.mun)} municípios${R.pctRes.quil ? `, das quais ${R.pctRes.quil} com público quilombola` : ''}${R.pctRes.ind ? ` e ${R.pctRes.ind} com público indígena` : ''}. A participação do Especialista em PCT nas consultas livres, prévias e informadas (CLPI) é acompanhada como acordo da missão de outubro/2026.</p>` : ''}
+      <h3>Salvaguardas ambientais e sociais</h3><p>Há <b>${R.salvAb.length}</b> acordos de salvaguardas, gênero e PCT em aberto.</p>
+      ${R.salvAb.length ? `<ul class="rp-lst">${R.salvAb.slice(0,12).map(a => `<li>${a.atividade.replace(/\(miss[aã]o out26\)/i,'')} <small>(${a.nivel}${a.prazo && a.prazo !== '—' ? ' · prazo ' + a.prazo : ''})</small></li>`).join('')}</ul>` : ''}
+    </section>`;
+    const rk = Object.entries(R.riscos);
+    const sec5 = rk.length ? `<section><h2>5. Riscos e ações de mitigação</h2>
+      ${rk.map(([n, acs]) => `<h3>${n}</h3><table class="rp-tab"><thead><tr><th>Ação de mitigação</th><th>Prazo</th><th>Status</th></tr></thead><tbody>${acs.map(a => `<tr><td>${a.at}</td><td>${a.prazo || '—'}</td><td>${a.st || '—'}</td></tr>`).join('')}</tbody></table>`).join('')}
+    </section>` : '';
+    const sec6 = `<section><h2>${rk.length ? 6 : 5}. Avaliação do Monitoramento</h2>${relAvaliacao(R)}</section>`;
+    corpo = capa + `<div class="rp-body">${sec1}${sec2}${sec3}${sec4}${sec5}${sec6}</div>`;
+  } else {
+    const b = R.benef;
+    const crit = R.ORG.filter(k => R.org[k].def !== null && R.org[k].def > 0.5);
+    const pautas = R.ORG.flatMap(k => R.org[k].pautas.slice(0, 3).map(t => `<li><b>${k}:</b> ${t}</li>`));
+    corpo = `<div class="rp-body rp-resumo">
+      <div class="rp-res-tit"><small>Resumo executivo</small><h1>Projeto Piauí Sustentável e Inclusivo — PSI (BR-L1542)</h1><p>Situação em ${agora.toLocaleDateString('pt-BR')} · gerado em ${quando}${quem ? ' por ' + quem : ''}</p></div>
+      <h2>Situação geral</h2>
+      <p>O PSI, financiado pelo BID e pelo FIDA no valor de US$ ${R.totalUSD.toLocaleString('pt-BR',{maximumFractionDigits:1})} milhões, encontra-se com ${P(R.esp)} do prazo decorrido e executou <b>${US(R.exeT)} (${P(pex)})</b>, com ${US(R.compT)} comprometidos em contratos. A execução está abaixo do esperado para a data${crit.length ? `, com déficits relevantes em ${crit.map(k => `${k} (${P(R.org[k].def)})`).join(', ')}` : ''}.</p>
+      <h2>Principais avanços</h2>
+      <p>Até 2026 foram alcançadas ${fN(b.fam.ex)} famílias${b.mul.ex ? `, ${fN(b.mul.ex)} mulheres` : ''}${b.jov.ex ? ` e ${fN(b.jov.ex)} jovens` : ''}, com destaque para a regularização fundiária conduzida pelo INTERPI e para as passagens molhadas. ${R.metas.filter(x => x.plan26 > 0 && (x.exec26||0) >= x.plan26).length} metas físicas acompanhadas estão no ritmo ou acima do planejado. Os Planos de Adaptação Produtiva (PAPs) avançaram na seleção e na estruturação da assistência técnica, com repasses previstos a partir de 2027.</p>
+      <h2>Principais gargalos</h2>
+      <ul class="rp-lst">${pautas.join('')}</ul>
+      <h2>Governança e acordos</h2>
+      <p>Estão em acompanhamento ${R.acT.total} acordos, sendo ${R.acT.ab} em aberto e ${R.acT.atr} com prazo vencido. Dos ${R.missaoSt.total} acordos da missão de outubro/2026, ${R.missaoSt.conc} foram concluídos e ${R.missaoSt.atr} estão em atraso.</p>
+      <h2>Avaliação e recomendações do Monitoramento</h2>
+      ${relAvaliacao(R).split('</p>').slice(-2).join('</p>')}
+    </div>`;
+  }
+
+  let box = document.getElementById('rel-print');
+  if (!box) { box = document.createElement('div'); box.id = 'rel-print'; document.body.appendChild(box); }
+  const capaHTML = corpo.startsWith('<section class="rp-capa">') ? corpo.slice(0, corpo.indexOf('</section>') + 10) : '';
+  const miolo = capaHTML ? corpo.slice(capaHTML.length) : corpo;
+  box.innerHTML = `${capaHTML}<table class="rp-frame"><thead><tr><td>${cab}</td></tr></thead><tfoot><tr><td>${rod}</td></tr></tfoot><tbody><tr><td>${miolo}</td></tr></tbody></table>`;
+  const imgs = [...box.querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
+    document.body.classList.add('rel-printing');
+    const tituloAnt = document.title;
+    document.title = `PSI_${tipo === 'completo' ? 'Relatorio_Completo' : 'Resumo_Executivo'}_${agora.toISOString().slice(0,10)}`;
+    setTimeout(() => { window.print(); }, 150);
+    const fim = () => { document.body.classList.remove('rel-printing'); document.title = tituloAnt; window.removeEventListener('afterprint', fim); };
+    window.addEventListener('afterprint', fim);
+  });
 }
 
 function dadosAcordosAtivos() {
@@ -3366,7 +3601,7 @@ async function carregarTudo() {
       renderPAP(
         findKey(dados, 'Perfil PAP', 'PERFIL PAP', 'perfil_pap', 'PERFIL_PAP')
       );
-      _dadosPSI = dados;
+      _dadosPSI = dados; window._dadosPSI = dados;
     } else {
       console.error('[PSI-API] Falha planilha principal:', rPSI.reason);
       ['ind','prod','aquis','orcamento','cisternas','pap'].forEach(id => {
@@ -3397,6 +3632,7 @@ async function carregarTudo() {
         'MATRIZ RISCOS', 'MATRIZ_RISCOS'
       );
 
+      window._rawMatriz = rawMatriz || null;
       ACORDOS_FONTES.missao26 = rawMissao26 ? parseAcordosMissao(rawMissao26) : [];
       ACORDOS_FONTES.revisao  = rawRevisao  ? parseAcordosMissao(rawRevisao)  : [];
       ACORDOS_FONTES.reunioes = rawReunioes ? parseAcordosMissao(rawReunioes) : [];
