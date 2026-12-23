@@ -904,6 +904,8 @@ body.present .exit-present { display:block; }
 
 
   <div id="panel-cisternas" class="panel">
+    <div class="state-box" id="cistp-content">Carregando...</div>
+    <div class="card-title" style="margin:20px 0 8px;font-size:13px">Entregas mensais por OSC / empresa</div>
     <div class="state-box" id="cisternas-content">Carregando...</div>
   </div>
 
@@ -926,7 +928,8 @@ body.present .exit-present { display:block; }
   <div id="panel-rfund" class="panel"><div class="state-box" id="rfund-content">Carregando...</div></div>
 
   <div id="panel-pap" class="panel">
-    <div class="state-box" id="pap-content">Carregando...</div>
+    <div class="state-box" id="papp-content">Carregando...</div>
+    <div style="display:none"><div class="state-box" id="pap-content">Carregando...</div></div>
   </div>
 
   <div id="panel-pautas" class="panel">
@@ -1470,12 +1473,30 @@ function pmPublico(lista) {
   return { fam, mul, jov };
 }
 // ══════════════ PROGRAMAS: Passagens molhadas, Águas cinzas, Regularização fundiária ══════════════
-let _ac = null, _rf = null, _pn = null, _ea = null, _em = null, _ra = null, _atu = {}, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas', educ:'Todas', estmet:'Todas', ramb:'Todas' };
+let _ci = null, _pp = null, _ac = null, _rf = null, _pn = null, _ea = null, _em = null, _ra = null, _atu = {}, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas', educ:'Todas', estmet:'Todas', ramb:'Todas', cistp:'Todas', papp:'Todas' };
 function parseRA(rows) {
   const T = parseTab(rows, h => h.some(x => x.includes('car')) && h.some(x => x.includes('comunidade'))); if (!T) return null;
   const c = { mun:T.c('munic'), com:T.c('comunidade'), ter:T.c('territ'), et:T.c('etapa'), sit:T.c('situa'), car:T.c('imoveis','car'), fam:T.c('famil'), lat:T.c('latitude'), lon:T.c('longitude') };
   return T.data.filter(r => r[c.com]).map(r => { const sit = String(r[c.sit] || ''); return { nome:String(r[c.com]).trim(), mun:String(r[c.mun]||'').trim(), ter:String(r[c.ter]||'').trim(), et:String(r[c.et]||'').replace(/ANO/,'Ano'), qtd:1, car:_num(r[c.car]),
     fam:_num(r[c.fam]), pct:/quilomb|ind[ií]gen/i.test(String(r[c.com])), sit, conc:/^conclu/i.test(sit), exec:/execu|andamento/i.test(sit), pago:0, lat:grau(r[c.lat]), lon:grau(r[c.lon]) }; });
+}
+function parseCI(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('cisternas previstas'))); if (!T) return null;
+  const c = { ter:T.c('territ'), mun:T.c('munic'), pv:T.c('previstas'), en:T.c('entregues'), mul:T.c('mulher'), jov:T.c('jove'), lat:T.c('latitude'), lon:T.c('longitude') };
+  const out = [];
+  T.data.filter(r => r[c.mun]).forEach(r => { const pv = _num(r[c.pv]), en = _num(r[c.en]), b = { ter:String(r[c.ter]||'').trim(), mun:String(r[c.mun]).trim(), nome:String(r[c.mun]).trim(), lat:grau(r[c.lat]), lon:grau(r[c.lon]), pago:0, exec:false };
+    if (en > 0) out.push({ ...b, qtd:en, fam:en, mul:_num(r[c.mul]), jov:_num(r[c.jov]), conc:true, sit:'Entregue' });
+    if (pv > en) out.push({ ...b, qtd:pv - en, fam:0, mul:0, jov:0, conc:false, sit:'A entregar' }); });
+  return out;
+}
+function parsePP(rows, munRows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('munic')) && h.some(x => x.includes('atividade'))); if (!T) return null;
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const mapa = {}; (munRows || []).forEach(r => { if (r && r[0] && r[1]) mapa[nt(r[0])] = String(r[1]); });
+  const c = { mun:T.c('munic'), atv:T.c('atividade'), fam:T.c('famil'), mul:T.c('mulher'), jov:T.c('jove'), val:T.c('valor estimado'), rep:T.c('valor do primeiro') };
+  return T.data.filter(r => r[c.mun] && !/^total/i.test(String(r[c.mun]).trim())).map(r => { const rep = _num(r[c.rep]);
+    return { mun:String(r[c.mun]).trim(), ter:mapa[nt(r[c.mun])] || '', nome:String(r[c.atv]||'').trim(), qtd:1, fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), pago:_num(r[c.val]),
+      conc: rep > 0, exec:false, sit: rep > 0 ? 'Com 1º repasse' : 'Aguardando repasse', lat:null, lon:null }; });
 }
 function parseAtu(rows) {
   const o = {}; (rows || []).slice(1).forEach(r => { if (r[0]) o[String(r[0]).trim().toUpperCase()] = { org:String(r[1]||''), dt:String(r[2]||'').trim(), por:String(r[3]||'') }; }); return o;
@@ -1552,6 +1573,10 @@ function renderProgramas() {
     { id:'pmol', itens:(_pm || []).map(p => ({ ...p, nome:p.com, qtd:1 })), un:'passagens', fonte:'PASSAGENS MOLHADAS', comValor:true, dedupe:true, extra:p => p.cls },
     { id:'acinz', itens:_ac || [], un:'sistemas', fonte:'ÁGUAS CINZAS', comValor:true, dedupe:false, extra:p => p.nome },
     { id:'rfund', itens:_rf || [], un:'comunidades/assentamentos', fonte:'Regularização Fundiária', comValor:false, dedupe:false, extra:p => p.pct ? 'PCT' : 'Assentamento' },
+    { id:'cistp', itens:_ci || [], un:'cisternas', fonte:'CISTERNAS RESUMO', comValor:false, dedupe:false, extra:() => '', pubLabel:'Famílias atendidas',
+      rot:{ conc:['Entregues','entregue','entregues'], exec:['Em execução','em execução','em execução'], prev:['A entregar','a entregar','a entregar'] } },
+    { id:'papp', itens:_pp || [], un:'PAPs', fonte:'Perfil PAP', comValor:true, valLabel:'Valor estimado', dedupe:false, extra:p => p.nome, pubLabel:'Famílias beneficiárias',
+      rot:{ conc:['Com 1º repasse','com repasse','com repasse'], exec:['Em execução','em execução','em execução'], prev:['Aguardando repasse','aguardando','aguardando'] } },
     { id:'ramb', itens:_ra || [], un:'comunidades', fonte:'REGULARIZAÇÃO AMBIENTAL', comValor:false, dedupe:false, extra:p => p.et + (p.pct ? ' · PCT' : ''), pubLabel:'Famílias beneficiadas' },
     { id:'educ', itens:_ea || [], un:'turmas/comunidades', fonte:'EDUCAÇÃO AMBIENTAL', comValor:true, valLabel:'Valor contratado', dedupe:false, extra:p => /curso/i.test(p.acao) ? 'Curso jovens e professores' : 'Campanha PCT', pubLabel:'Pessoas previstas',
       rot:{ conc:['Concluída','concluída','concluídas'], exec:['Em execução','em execução','em execução'], prev:['Prevista','prevista','previstas'] } },
@@ -1587,7 +1612,7 @@ function renderProgramas() {
     box.outerHTML = `<div id="${cf.id}-content">${atuInfo(cf.fonte)}
       <div class="bi-grid">
         ${tile(R.conc[0].replace(/a$/,'as').replace(/o$/,'os'), fN(soma(conc,'qtd')), cf.un, 'ok')}
-        ${tile(R.exec[0], fN(soma(exe,'qtd')), '', 'and')}
+        ${exe.length ? tile(R.exec[0], fN(soma(exe,'qtd')), '', 'and') : ''}
         ${tile(cf.rot ? R.prev[0] : 'Previstas', fN(soma(prev,'qtd')), '')}
         ${cf.semPub ? '' : tile(cf.rot ? PL : PL, fN(famTot), !cf.pubLabel ? '≈ ' + fN(famTot * PESSOAS_FAM) + ' pessoas' : (pub.mul ? fN(pub.mul) + ' mulheres' : ''), 'pub')}
         ${cf.comValor ? tile(VL, mi(soma(cf.itens,'pago')), '') : ''}
@@ -1598,7 +1623,7 @@ function renderProgramas() {
         ${mp}
         <div class="card"><div class="card-title">Por território</div>
           ${porT.map(x => `<div class="bi-bar"><span>${x.t}</span><div><i class="c" style="width:${(x.c/maxT*100).toFixed(1)}%"></i><i class="e" style="width:${(x.e/maxT*100).toFixed(1)}%"></i><i class="p" style="width:${(x.pv/maxT*100).toFixed(1)}%"></i></div><b>${fN(x.c + x.e + x.pv)}</b>${cf.semPub ? '' : `<small>${fN(x.f)} ${cf.pubLabel ? cf.pubLabel.toLowerCase().split(' ')[0] : 'famílias'}</small>`}</div>`).join('')}
-          <div class="bi-leg"><i class="c"></i>${R.conc[0]} <i class="e"></i>${R.exec[0]} <i class="p"></i>${R.prev[0]}</div>
+          <div class="bi-leg"><i class="c"></i>${R.conc[0]} ${exe.length ? `<i class="e"></i>${R.exec[0]} ` : ''}<i class="p"></i>${R.prev[0]}</div>
         </div>
       </div>
       <div class="bf-note">Fonte: aba ${cf.fonte} da planilha PSI_Monitoramento_Semanal.${cf.dedupe ? ' Passagens na mesma comunidade contam as famílias uma única vez.' : ''}</div>
@@ -3960,7 +3985,7 @@ async function carregarTudo() {
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
       try { _pm = parsePM(findKey(dados, 'PASSAGENS MOLHADAS', 'PASSAGENS_MOLHADAS')); } catch (e) { console.error('[PM]', e); }
-      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); _ea = parseEA(findKey(dados, 'EDUCAÇÃO AMBIENTAL', 'EDUCACAO AMBIENTAL')); _em = parseEM(findKey(dados, 'ESTAÇÕES METEOROLÓGICAS', 'ESTACOES METEOROLOGICAS')); _ra = parseRA(findKey(dados, 'REGULARIZAÇÃO AMBIENTAL', 'REGULARIZACAO AMBIENTAL')); _atu = parseAtu(findKey(dados, 'ATUALIZAÇÕES', 'ATUALIZACOES')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
+      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); _ea = parseEA(findKey(dados, 'EDUCAÇÃO AMBIENTAL', 'EDUCACAO AMBIENTAL')); _em = parseEM(findKey(dados, 'ESTAÇÕES METEOROLÓGICAS', 'ESTACOES METEOROLOGICAS')); _ra = parseRA(findKey(dados, 'REGULARIZAÇÃO AMBIENTAL', 'REGULARIZACAO AMBIENTAL')); _ci = parseCI(findKey(dados, 'CISTERNAS RESUMO')); _pp = parsePP(findKey(dados, 'Perfil PAP', 'PERFIL PAP'), findKey(dados, 'Municípios por território', 'MUNICÍPIOS POR TERRITÓRIO')); _atu = parseAtu(findKey(dados, 'ATUALIZAÇÕES', 'ATUALIZACOES')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
