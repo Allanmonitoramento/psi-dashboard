@@ -1417,15 +1417,31 @@ function parseTab(rows, hdrTest) {
 const _num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/[R$\s]/g,'').replace(/\./g,'').replace(',','.')); return isNaN(n) ? 0 : n; };
 function parseAC(rows) {
   const T = parseTab(rows, h => h.some(x => x.includes('sistemas')) && h.some(x => x.includes('munic'))); if (!T) return null;
-  const c = { ter:T.c('territ'), mun:T.c('munic'), ent:T.c('entidade'), sis:T.c('sistemas'), fam:T.c('famil'), mul:T.c('mulher'), jov:T.c('jove'), sit:T.c('situa'), ano:T.c('ano'), pago:T.c('pago') };
+  const c = { coo:T.c('coord'), ter:T.c('territ'), mun:T.c('munic'), ent:T.c('entidade'), sis:T.c('sistemas'), fam:T.c('famil'), mul:T.c('mulher'), jov:T.c('jove'), sit:T.c('situa'), ano:T.c('ano'), pago:T.c('pago') };
   return T.data.filter(r => r[c.mun]).map(r => { const sit = String(r[c.sit] || ''); return { ter:String(r[c.ter]||'').trim(), mun:String(r[c.mun]||'').trim(), nome:String(r[c.ent]||'').trim(),
-    qtd:_num(r[c.sis]), fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu|finaliz/i.test(sit), exec:/execu|andamento/i.test(sit), ano:+r[c.ano] || null, pago:_num(r[c.pago]) }; });
+    qtd:_num(r[c.sis]), fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu|finaliz/i.test(sit), exec:/execu|andamento/i.test(sit), ano:+r[c.ano] || null, pago:_num(r[c.pago]), ...coordDe(r[c.coo]) }; });
 }
 function parseRF(rows) {
   const T = parseTab(rows, h => h.some(x => x.includes('comunidade')) && h.some(x => x.includes('status'))); if (!T) return null;
-  const c = { ter:T.c('territ'), mun:T.c('munic'), com:T.c('comunidade'), sit:T.c('status'), pct:T.c('povos','tradiciona'), fam:T.c('familias','famil'), mul:T.c('mulher'), jov:T.c('jove') };
+  const c = { lat:T.c('latitude'), lon:T.c('longitude'), ter:T.c('territ'), mun:T.c('munic'), com:T.c('comunidade'), sit:T.c('status'), pct:T.c('povos','tradiciona'), fam:T.c('familias','famil'), mul:T.c('mulher'), jov:T.c('jove') };
   return T.data.filter(r => r[c.com]).map(r => { const sit = String(r[c.sit] || ''); return { ter:String(r[c.ter]||'').trim(), mun:String(r[c.mun]||'').trim(), nome:String(r[c.com]||'').replace(/\s+/g,' ').trim(),
-    pct:/^sim/i.test(String(r[c.pct]||'')), qtd:1, fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu/i.test(sit), exec:/andamento|execu/i.test(sit), pago:0 }; });
+    pct:/^sim/i.test(String(r[c.pct]||'')), qtd:1, fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu/i.test(sit), exec:/andamento|execu/i.test(sit), pago:0, lat:grau(r[c.lat]), lon:grau(r[c.lon]) }; });
+}
+function grau(v) {
+  const t = String(v ?? '').trim(); if (!t) return null;
+  const m = t.match(/(\d+)\D+(\d+)\D+([\d.,]+)/);
+  if (m && /[°º'"]/.test(t)) return -(+m[1] + +m[2] / 60 + parseFloat(m[3].replace(',', '.')) / 3600);
+  const n = parseFloat(t.replace(',', '.')); return isFinite(n) ? n : null;
+}
+function coordDe(v) { const cc = String(v ?? '').split(/,\s*(?=-)/).map(x => parseFloat(x)); return { lat: isFinite(cc[0]) ? cc[0] : null, lon: isFinite(cc[1]) ? cc[1] : null }; }
+function mapaProg(itens) {
+  const geo = itens.filter(p => p.lat !== null && p.lon !== null && p.lat < -2 && p.lat > -11 && p.lon < -40 && p.lon > -46);
+  if (!geo.length) return '';
+  const pt = p => { const x = (p.lon - PI_MAPA.minx) * PI_MAPA.sc, y = (PI_MAPA.maxy - p.lat) * PI_MAPA.sc, cor = p.conc ? '#2b7a4b' : p.exec ? '#e0a33a' : '#9aa8b5';
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${p.conc || p.exec ? cor : '#fff'}" stroke="${cor}" stroke-width="1.4"><title>${p.nome} · ${p.mun} · ${p.sit || ''}</title></circle>`; };
+  return `<div class="card"><div class="card-title">Localização</div><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+    <svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:320px;max-width:100%">${TERR_GEO.map(g => `<path d="${g.d}" fill="#eaf4ef" stroke="#c9d4dc" stroke-width="0.8"/>`).join('')}<path d="${PI_MAPA.d}" fill="none" stroke="#c9d4dc" stroke-width="1"/>${geo.filter(p => !p.conc).map(pt).join('')}${geo.filter(p => p.conc).map(pt).join('')}</svg>
+    <div class="tr-note" style="line-height:2"><span style="color:#2b7a4b">●</span> concluída<br><span style="color:#e0a33a">●</span> em execução<br><span style="color:#9aa8b5">○</span> prevista<br><small>${geo.length} de ${itens.length} com coordenadas. Passe o mouse sobre o ponto para ver o local.</small></div></div></div>`;
 }
 function filtrarProg(id, v) { _progF[id] = _progF[id] === v ? 'Todas' : v; renderProgramas(); }
 function renderProgramas() {
@@ -1461,6 +1477,7 @@ function renderProgramas() {
         <div class="kpi-card"><div class="kpi-label">Famílias atendidas</div><div class="kpi-value">${fN(pub.fam)}</div><div class="kpi-sub">${pub.mul ? fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>
         ${cf.comValor ? `<div class="kpi-card"><div class="kpi-label">Valor pago</div><div class="kpi-value" style="font-size:20px">${mi(soma(cf.itens,'pago'))}</div></div>` : ''}
       </div>
+      ${mapaProg(cf.itens)}
       <div class="card"><div class="card-title">Por território</div>
         <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">Concluídas</th><th style="text-align:right">Em execução</th><th style="text-align:right">Previstas</th><th style="text-align:right">Famílias atendidas</th>${cf.comValor ? '<th style="text-align:right">Valor pago</th>' : ''}</tr></thead>
         <tbody>${ters.map(linhaT).join('')}</tbody></table></div>
@@ -1696,7 +1713,7 @@ function renderTerr(rows) {
       <div class="card tr-map">
         <div class="card-title">Território de atuação do PSI</div>
         <div class="tr-mapwrap"><svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:100%;max-height:440px">
-          <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}${pmPts}</svg>
+          <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}</svg>
           <div class="tr-leg">${ordemV.map(t => `<div class="${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><i style="background:${ativo(t) ? '#2a9d72' : '#c3ccd5'}">${numDe(t)}</i>${t.nome.toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}</div>`).join('')}</div></div>
         <div class="tr-note">Verde mais forte = mais investimento · cinza = sem ação prevista · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.</div>
       </div>
