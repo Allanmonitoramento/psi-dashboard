@@ -491,11 +491,36 @@ body.present .present-logo { display:block; height:56px; margin-bottom:10px; }
 .alert-box .alert-title { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#b5543f; margin-bottom:8px; }
 .alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#4a4f57; padding:5px 0; border-top:1px solid #f5ebe8; cursor:pointer; }
 .alert-item strong { font-weight:600; color:#2b2f36; }
-.vg-kpis { grid-template-columns: repeat(7, minmax(0,1fr)); }
+#vg-content .kpi-grid.vg-kpis { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.vg-duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:14px; margin-bottom:14px; }
+@media (max-width:1000px){ .vg-duo { grid-template-columns:1fr; } }
+.vg-mapa-wrap { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+.vg-mapa { width:240px; max-width:100%; }
+.vg-mapa-t { font-size:9px; font-weight:700; fill:#33475b; pointer-events:none; }
+.vg-leg { flex:1; min-width:180px; font-size:12px; color:#4a4f57; }
+.vg-leg > div:not(.vg-leg-tot) { display:flex; align-items:center; gap:8px; padding:4px 0; border-top:1px solid #f0f2f5; }
+.vg-leg i { width:11px; height:11px; border-radius:3px; flex-shrink:0; }
+.vg-leg b { margin-left:auto; color:#2b2f36; }
+.vg-leg-tot { font-size:12px; margin-bottom:8px; color:var(--muted); }
+.vg-leg-tot b { color:var(--accent); font-size:15px; }
+.vg-link { display:inline-block; margin-top:10px; font-size:11px; color:var(--accent); cursor:pointer; }
+.vg-comp { border-left:3px solid var(--c); padding:2px 0 2px 12px; margin-bottom:14px; }
+.vg-comp-h { font-size:12px; font-weight:600; color:#2b2f36; margin-bottom:6px; }
+.vg-comp-h span { display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:var(--c); margin-right:8px; }
+.vg-meta-l { display:grid; grid-template-columns:150px 1fr; column-gap:12px; padding:5px 0; }
+.vg-meta-n { grid-row:span 3; } .vg-meta-n b { font-size:20px; color:var(--c); } .vg-meta-n span { display:block; font-size:10px; color:var(--muted); }
+.vg-meta-d { font-size:12px; color:#3a3f47; line-height:1.3; }
+.vg-meta-bar { height:5px; background:#eef1f5; border-radius:3px; margin:5px 0 2px; overflow:hidden; } .vg-meta-bar i { display:block; height:100%; }
+.vg-meta-s { font-size:10px; color:var(--muted); }
+.vg-sec { display:grid; grid-template-columns:80px 1fr 50px 90px; align-items:center; gap:12px; padding:7px 0; font-size:12px; border-top:1px solid #f0f2f5; }
+.vg-sec small { color:var(--muted); text-align:right; }
+.vg-sec-bar { position:relative; height:8px; background:#eef1f5; border-radius:4px; }
+.vg-sec-bar i { display:block; height:100%; background:#134f5c; border-radius:4px; }
+.vg-sec-bar em { position:absolute; top:-3px; bottom:-3px; width:2px; background:#b45309; }
 .kpi-card.kpi-pace { border-color:#f0dcc0; background:#fffaf3; }
 .kpi-card.kpi-pace .kpi-value { color:#b45309; }
 .kpi-pace .kpi-sub { white-space:normal; line-height:1.3; }
-@media (max-width:1100px){ .vg-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width:1100px){ .vg-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 .vg-cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; margin-bottom:14px; align-items:start; }
 @media (max-width:1000px){ .vg-cards { grid-template-columns:1fr; } }
 .alert-item:first-of-type { border-top:none; }
@@ -2690,96 +2715,71 @@ function renderVisaoGeral(dados) {
       const ex = its.reduce((s,x) => s + (x.exec26 || 0), 0);
       const cm = its.filter(x => x.meta), meta = cm.reduce((s,x) => s + x.meta, 0), exM = cm.reduce((s,x) => s + (x.exec26 || 0), 0);
       const pm = meta ? exM / meta : null;
-      return `<div class="pub-it" style="--c:${cor}"><span>${ic} ${t}</span><b>${fNp(ex)}</b>
+      return `<div class="pub-it" style="--c:${cor}"><span>${t}</span><b>${fNp(ex)}</b>
         ${pm !== null ? `<div class="pub-bar"><i style="width:${Math.min(pm*100,100).toFixed(0)}%"></i><em style="left:${(espP*100).toFixed(1)}%"></em></div><small>${(pm*100).toFixed(0)}% da meta</small>` : '<small>sem meta no PMR</small>'}</div>`;
     };
     let pctIt = '';
     if (typeof _pct !== 'undefined' && _pct && _pct.length) {
       const at = _pct.filter(x => (x.fam || 0) > 0 || (x.aCon || 0) > 0);
-      pctIt = `<div class="pub-it" style="--c:#b45309"><span>🌿 Comunidades tradicionais</span><b>${fNp(at.length)}</b><small>em ${new Set(at.map(x => x.mun).filter(Boolean)).size} municípios</small></div>`;
+      pctIt = `<div class="pub-it" style="--c:#b45309"><span>Comunidades tradicionais</span><b>${fNp(at.length)}</b><small>em ${new Set(at.map(x => x.mun).filter(Boolean)).size} municípios</small></div>`;
     }
     publicoHTML = `<div class="pub-strip"><div class="pub-h"><span>Público atendido até 2026</span><a onclick="irPara('benef', document.querySelector('.nav-item[onclick*=\\'benef\\']'))">ver beneficiários ›</a></div>
-      <div class="pub-g">${grp('Famílias','🏠','Famílias','#1a5f9e')}${grp('Mulheres','👩','Mulheres','#b4477a')}${grp('Jovens','🧑','Jovens','#2e7d32')}${pctIt}</div></div>`;
+      <div class="pub-g">${grp('Famílias','','Famílias','#1a5f9e')}${grp('Mulheres','','Mulheres','#b4477a')}${grp('Jovens','','Jovens','#2e7d32')}${pctIt}</div></div>`;
   }
   const mi = (v, cur) => cur + ' ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' mi';
 
+  // Metas gerais por componente (produtos do PMR)
+  const fN0 = v => Math.round(v || 0).toLocaleString('pt-BR');
+  const COMPN = { 1:['Componente 1','Segurança hídrica e saneamento rural','#1a5f9e'], 2:['Componente 2','Adaptação às mudanças climáticas e recuperação ambiental','#2b7a4b'], 3:['Componente 3','Fortalecimento institucional','#7a5c1e'] };
+  const prods = (_benef || []).filter(x => /^produto/i.test(String(x.cod||'').trim()) && x.meta > 0);
+  const curto = d => { const t = String(d).replace(/\s*\(.*?\)\s*/g,' ').replace(/^(Famílias|Família|Agricultores familiares|Número de)\s+/i,'').replace(/\s+/g,' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const metaHTML = [1,2,3].map(c => {
+    const ps = prods.filter(x => x.comp === c && (c === 3 || /fam[ií]l|agricult|passag/i.test(x.unid || ''))).slice(0, c === 3 ? 2 : 4); if (!ps.length) return '';
+    const [tag, nome, cor] = COMPN[c];
+    const linhas = ps.slice(0, 4).map(x => { const pr = x.exec26 && x.meta ? Math.min(x.exec26 / x.meta, 1) : 0;
+      return `<div class="vg-meta-l"><div class="vg-meta-n"><b>${fN0(x.meta)}</b> <span>${(x.unid || '').toLowerCase()}</span></div>
+        <div class="vg-meta-d">${curto(x.desc)}</div>
+        <div class="vg-meta-bar"><i style="width:${(pr*100).toFixed(0)}%;background:${cor}"></i></div>
+        <div class="vg-meta-s">${fN0(x.exec26)} realizados até 2026 · ${(pr*100).toFixed(0)}%</div></div>`; }).join('');
+    return `<div class="vg-comp" style="--c:${cor}"><div class="vg-comp-h"><span>${tag}</span>${nome}</div>${linhas}</div>`;
+  }).join('');
+
+  // Mapa de atuação: 7 territórios
+  const nMun = TERR_GEO.reduce((t, g) => t + (g.n || 0), 0);
+  const tit = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Do|Dos|Da|E)\b/g, w => w.toLowerCase());
+  const pal = ['#d6e8f5','#cfe6d8','#f3e3c3','#e4dcef','#d8ecec','#f2d9d4','#e6e9cf'];
+  const mapaHTML = `<svg viewBox="-6 -6 312 449" class="vg-mapa"><path d="${PI_MAPA.d}" fill="#f4f6f8" stroke="#c9d4dc" stroke-width="0.8"/>
+    ${TERR_GEO.map((g, i) => `<path d="${g.d}" fill="${pal[i % pal.length]}" stroke="#fff" stroke-width="1.2"><title>${tit(g.t)} · ${g.n} municípios</title></path>`).join('')}
+    ${TERR_GEO.map(g => `<text x="${g.cx}" y="${g.cy}" text-anchor="middle" class="vg-mapa-t">${g.n}</text>`).join('')}</svg>`;
+  const legHTML = TERR_GEO.map((g, i) => `<div><i style="background:${pal[i % pal.length]}"></i>${tit(g.t)}<b>${g.n}</b></div>`).join('');
+
+  const kpi = (lab, val, sub, cls='') => `<div class="kpi-card ${cls}"><div class="kpi-label">${lab}</div><div class="kpi-value">${val}</div><div class="kpi-sub">${sub}</div></div>`;
   document.getElementById('vg-content').outerHTML = `
   <div id="vg-content">
     <div class="kpi-grid vg-kpis">
-      <div class="kpi-card kpi-blue">
-        <div class="kpi-label">Valor total do projeto</div>
-        <div class="kpi-value">${mi(PROJETO_USD,'US$')}</div>
-        <div class="kpi-sub">${mi(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO),'R$')}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Valor comprometido</div>
-        <div class="kpi-value">${comprUSD !== null ? mi(comprUSD,'US$') : '—'}</div>
-        <div class="kpi-sub">${comprUSD !== null ? mi(comprUSD * (ex ? ex.rate : COTACAO_PADRAO),'R$') + ' · ' + pct(comprUSD/PROJETO_USD) + ' do valor do projeto' : 'aba FINANCEIRO não encontrada'}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Executado até 2026</div>
-        <div class="kpi-value">${ex ? mi(ex.gastoUSD,'US$') : mi(totalFin,'R$')}</div>
-        <div class="kpi-sub">${ex ? mi(ex.gasto,'R$')+' · '+pct(ex.gastoUSD/PROJETO_USD)+' do valor do projeto' : 'Corte: 30/09/2026'}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Indicadores no verde</div>
-        <div class="kpi-value">${indStats.total > 0 ? indStats.verde+'/'+indStats.total : '—'}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Acordos concluídos</div>
-        <div class="kpi-value">${acStats.conc}</div>
-        <div class="kpi-sub">de ${acStats.total} acordos</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Ritmo esperado</div>
-        <div class="kpi-value">${pct(esp)}</div>
-        <div class="kpi-sub">nov/23 → nov/29</div>
-      </div>
-      <div class="kpi-card kpi-pace" title="Executado ÷ planejado das 4 secretarias, 2024 a 2026">
-        <div class="kpi-label">Ritmo financeiro atual</div>
-        <div class="kpi-value">${ex ? pct(ex.ritmoFin) : '—'}</div>
-        <div class="kpi-sub">${ex ? `${((esp - ex.ritmoFin)*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} p.p. ${ex.ritmoFin < esp ? 'abaixo' : 'acima'} do esperado` : 'aguardando dados'}</div>
-      </div>
+      ${kpi('Valor total do projeto', mi(PROJETO_USD,'US$'), mi(PROJETO_USD * (ex ? ex.rate : COTACAO_PADRAO),'R$') + ' · BID, FIDA e Estado', 'kpi-blue')}
+      ${kpi('Valor comprometido', comprUSD !== null ? mi(comprUSD,'US$') : '—', comprUSD !== null ? pct(comprUSD/PROJETO_USD) + ' do valor do projeto' : 'aba FINANCEIRO não encontrada')}
+      ${kpi('Executado até 2026', ex ? mi(ex.gastoUSD,'US$') : mi(totalFin,'R$'), ex ? mi(ex.gasto,'R$') + ' · ' + pct(ex.gastoUSD/PROJETO_USD) + ' do projeto' : '')}
+      ${kpi('Ritmo financeiro', ex ? pct(ex.ritmoFin) : '—', ex ? `do planejado 2024–2026 · esperado ${pct(esp)}` : 'aguardando dados', 'kpi-pace')}
     </div>
+
+    <div class="vg-duo">
+      <div class="card"><div class="card-title">Onde o PSI atua</div>
+        <div class="vg-mapa-wrap">${mapaHTML}
+          <div class="vg-leg"><div class="vg-leg-tot"><b>7</b> territórios · <b>${nMun}</b> municípios do semiárido piauiense</div>${legHTML}
+          <a class="vg-link" onclick="irPara('terr', document.querySelector('.nav-item[onclick*=\\'terr\\']'))">ver ações por território ›</a></div></div></div>
+      <div class="card"><div class="card-title">Metas gerais do projeto (até 2029)</div>
+        ${metaHTML || '<div style="color:var(--muted);font-size:12px">Aguardando a aba PMR.</div>'}
+        <a class="vg-link" onclick="irPara('prod', document.querySelector('.nav-item[onclick*=\\'prod\\']'))">ver meta física completa ›</a></div>
+    </div>
+
     ${publicoHTML}
 
-    <div class="vg-cards">
-      <div class="card">
-        <div class="card-title">Indicadores</div>
-        ${indStats.total > 0 ? `
-          <div class="mini-list">
-            <div class="mini-item"><span class="mini-name"><span class="dot dot-green"></span> No prazo</span><span class="mini-val" style="color:var(--green)">${indStats.verde}</span></div>
-            <div class="mini-item"><span class="mini-name"><span class="dot dot-yellow"></span> Em andamento</span><span class="mini-val" style="color:var(--yellow)">${indStats.amarelo}</span></div>
-            <div class="mini-item"><span class="mini-name"><span class="dot dot-red"></span> Crítico</span><span class="mini-val" style="color:var(--red)">${indStats.vermelho}</span></div>
-          </div>` :
-          '<div style="color:var(--muted);font-size:12px;padding:8px 0">Aguardando dados da API.</div>'
-        }
-      </div>
-      <div class="card">
-        <div class="card-title">Acordos Geral 2026</div>
-        <div class="mini-list">
-          <div class="mini-item"><span class="mini-name"><span class="dot dot-green"></span> Concluído</span><span class="mini-val" style="color:var(--green)">${acStats.conc}</span></div>
-          <div class="mini-item"><span class="mini-name"><span class="dot dot-yellow"></span> Em andamento</span><span class="mini-val" style="color:var(--yellow)">${acStats.and}</span></div>
-          <div class="mini-item"><span class="mini-name"><span class="dot dot-red"></span> Em atraso</span><span class="mini-val" style="color:var(--red)">${acStats.atr}</span></div>
-          <div class="mini-item"><span class="mini-name"><span class="dot dot-grey"></span> Não iniciado</span><span class="mini-val">${acStats.ni}</span></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title">Execução por secretaria</div>
-        <div class="mini-list">
-          ${ex ? ex.porSec.map(x => `
-            <div class="mini-item">
-              <span class="mini-name" style="font-size:11px">${x.nome}</span>
-              <span class="mini-val" style="font-size:11px">${mi(x.exe,'R$')} <span style="color:var(--muted);font-weight:400">(${pct(x.perc)})</span></span>
-            </div>`).join('') + `<div style="font-size:10px;color:var(--muted);margin-top:6px">Executado 2024–2026 e % do planejado no período · US$ 1 = ${brl(ex.rate)}</div>` : FIN_DATA.secretarias.map(s => `
-            <div class="mini-item">
-              <span class="mini-name" style="font-size:11px">${s.nome.split('—')[0].trim()}</span>
-              <span class="mini-val" style="font-size:11px">${brl(s.totalPago)}</span>
-            </div>`).join('')}
-        </div>
-      </div>
+    <div class="card"><div class="card-title">Execução financeira por secretaria — 2024 a 2026</div>
+      ${ex ? ex.porSec.map(x => `<div class="vg-sec"><span>${x.nome}</span><div class="vg-sec-bar"><i style="width:${Math.min(x.perc*100,100).toFixed(0)}%"></i><em style="left:${(esp*100).toFixed(1)}%"></em></div><b>${pct(x.perc)}</b><small>${mi(x.exe,'R$')}</small></div>`).join('') +
+        `<div class="tr-note">Percentual executado do planejado no período. A marca vertical indica o ritmo esperado (${pct(esp)}). US$ 1 = ${brl(ex.rate)}.</div>`
+      : FIN_DATA.secretarias.map(s => `<div class="vg-sec"><span>${s.nome.split('—')[0].trim()}</span><b>${brl(s.totalPago)}</b></div>`).join('')}
     </div>
-    ${alertHTML}
   </div>`;
 }
 
