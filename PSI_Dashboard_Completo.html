@@ -814,26 +814,29 @@ body.present .exit-present { display:block; }
   <div class="nav-section">Resultados</div>
   <button class="nav-item" onclick="irPara('ind',this)">Indicadores</button>
   <button class="nav-item" onclick="irPara('prod',this)">Meta Física</button>
-  <button class="nav-item" onclick="irPara('benef',this)">Beneficiários</button>
+
+  <div class="nav-section">Público e território</div>
+  <button class="nav-item" onclick="irPara('benef',this)">Beneficiários e PCT</button>
+  <button class="nav-item" onclick="irPara('terr',this)">Ações por Território</button>
+
+  <div class="nav-section">Programas · C1 Água e saneamento</div>
+  <button class="nav-item" onclick="irPara('cisternas',this)">Cisternas</button>
+  <button class="nav-item" onclick="irPara('pmol',this)">Passagens Molhadas</button>
+  <button class="nav-item" onclick="irPara('acinz',this)">Reúso de Águas Cinzas</button>
+
+  <div class="nav-section">Programas · C2 Adaptação</div>
+  <button class="nav-item" onclick="irPara('pap',this)">Perfil PAP</button>
+  <button class="nav-item" onclick="irPara('pneg',this)">Planos de Negócio</button>
+  <button class="nav-item" onclick="irPara('rfund',this)">Regularização Fundiária</button>
+  <button class="nav-item" onclick="irPara('ramb',this)">Regularização Ambiental (CAR)</button>
+  <button class="nav-item" onclick="irPara('educ',this)">Educação Ambiental</button>
+
+  <div class="nav-section">Programas · C3 Institucional</div>
+  <button class="nav-item" onclick="irPara('estmet',this)">Estações Meteorológicas</button>
 
   <div class="nav-section">Recursos</div>
   <button class="nav-item" onclick="irPara('execorc',this)">Execução orçamentária</button>
   <button class="nav-item" onclick="irPara('aquis',this)">Aquisições</button>
-
-  <div class="nav-section">Programas</div>
-  <button class="nav-item" onclick="irPara('cisternas',this)">Cisternas</button>
-  <button class="nav-item" onclick="irPara('pap',this)">Perfil PAP</button>
-  <button class="nav-item" onclick="irPara('pmol',this)">Passagens Molhadas</button>
-  <button class="nav-item" onclick="irPara('acinz',this)">Reúso de Águas Cinzas</button>
-  <button class="nav-item" onclick="irPara('rfund',this)">Regularização Fundiária</button>
-  <button class="nav-item" onclick="irPara('pneg',this)">Planos de Negócio</button>
-  <button class="nav-item" onclick="irPara('ramb',this)">Regularização Ambiental (CAR)</button>
-  <button class="nav-item" onclick="irPara('educ',this)">Educação Ambiental</button>
-  <button class="nav-item" onclick="irPara('estmet',this)">Estações Meteorológicas</button>
-
-  <div class="nav-section">Território e público</div>
-  <button class="nav-item" onclick="irPara('terr',this)">Ações por Território</button>
-  <button class="nav-item" onclick="irPara('pct',this)">Comunidades Tradicionais</button>
 
   <div class="nav-section">Governança</div>
   <button class="nav-item" onclick="irPara('pautas',this)">Pautas Críticas</button>
@@ -897,12 +900,10 @@ body.present .exit-present { display:block; }
     <div class="state-box" id="terr-content">Carregando...</div>
   </div>
 
-  <div id="panel-pct" class="panel">
-    <div class="state-box" id="pct-content">Carregando...</div>
-  </div>
-
   <div id="panel-benef" class="panel">
     <div class="state-box" id="benef-content">Carregando...</div>
+    <div class="card-title" id="pct-sec" style="margin:22px 0 10px;font-size:13px">Povos e comunidades tradicionais</div>
+    <div class="state-box" id="pct-content">Carregando...</div>
   </div>
 
   <div id="panel-pmol" class="panel"><div class="state-box" id="pmol-content">Carregando...</div></div>
@@ -1153,7 +1154,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', ramb:'Regularização Ambiental Rural (CAR)', educ:'Educação Ambiental', estmet:'Estações Meteorológicas', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários e comunidades tradicionais', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', ramb:'Regularização Ambiental Rural (CAR)', educ:'Educação Ambiental', estmet:'Estações Meteorológicas', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1362,7 +1363,7 @@ function renderBenefConsol() {
       <div class="bc-pct-n"><div><b>${fN(at.length)}</b><span>comunidades</span></div>
         <div><b>${fN(u(at.map(x => x.mun)))}</b><span>municípios</span></div>
         <div><b>${fN(u(at.map(x => x.ter)))}</b><span>territórios</span></div></div>
-      <a class="bc-pct-l" onclick="irPara('pct', document.querySelector('.nav-item[onclick*=\\'pct\\']'))">ver detalhes ›</a>
+      <a class="bc-pct-l" onclick="document.getElementById('pct-sec').scrollIntoView({behavior:'smooth'})">ver detalhes ›</a>
     </div>`;
   }
   let pmStrip = '';
@@ -1739,17 +1740,49 @@ function parseTerr(rows) {
     const exAno = anos.filter(x => x.ex).reduce((s, x) => s + (porAno[x.a] || 0), 0);
     const exTot = iEx >= 0 ? num(r[iEx]) : 0;
     if (exTot > exAno) tot += exTot - exAno;
-    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot, exec: Math.max(exTot, exAno), semAno: exTot > exAno ? exTot - exAno : 0 };
+    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot, exec: Math.max(exTot, exAno), semAno: exTot > exAno ? exTot - exAno : 0, val: iV >= 0 ? num(r[iV]) : 0 };
     if (iV >= 0) T.valor += num(r[iV]);
   });
   return { ters: Object.values(mapa), anos: anos.map(x => x.a), anosEx: anos.filter(x => x.ex).map(x => x.a),
            acoes: [...new Set(Object.values(mapa).flatMap(T => Object.keys(T.acoes)))] };
 }
+// Ações que têm aba própria de programa: o território é calculado a partir dessas abas (só concluídas)
+function mesclarProgTerr(D) {
+  if (!D) return D;
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const chave = t => { const n = nt(t); return /itaim/.test(n) ? 'itaim' : /guarib/.test(n) ? 'guarib' : /canind/.test(n) ? 'canind' : /itaueira/.test(n) ? 'itaueira' : /capivara/.test(n) ? 'capivara' : /sambito/.test(n) ? 'sambito' : /entre rios/.test(n) ? 'entrerios' : n; };
+  const P = [
+    { re:/passag/, nome:'Passagens Molhadas', comp:'C1', it:_pm, q:() => 1, v:p => p.pago },
+    { re:/cinzas|reuso/, nome:'Sistemas de reúso de águas cinzas', comp:'C1', it:_ac, q:p => p.qtd, v:p => p.pago },
+    { re:/planos? de neg/, nome:'Planos de Negócios', comp:'C2', it:_pn, q:() => 1, v:p => p.pago },
+    { re:/regulariza.*fundi/, nome:'Regularização Fundiária', comp:'C2', it:_rf, q:p => p.fam, v:() => 0 },
+    { re:/regulariza.*ambient|\bcar\b/, nome:'Regularização Ambiental (CAR)', comp:'C2', it:_ra, q:p => p.fam, v:() => 0 },
+    { re:/educa.*ambient/, nome:'Educação Ambiental', comp:'C2', it:_ea, q:p => p.fam, v:p => p.pago },
+    { re:/estac.*meteor|alerta/, nome:'Estações meteorológicas', comp:'C3', it:_em, q:() => 1, v:() => 0 },
+  ];
+  D.calc = [];
+  P.forEach(pr => {
+    if (!pr.it || !pr.it.length) return;
+    const nomeA = D.acoes.find(a => pr.re.test(nt(a))) || pr.nome;
+    if (!D.acoes.includes(nomeA)) D.acoes.push(nomeA);
+    D.calc.push(nomeA);
+    const conc = pr.it.filter(p => p.conc);
+    D.ters.forEach(T => {
+      const its = conc.filter(p => chave(p.ter) === chave(T.nome));
+      const old = T.acoes[nomeA]; if (old) T.valor -= old.val || 0;
+      const porAno = {}; let tot = 0, val = 0;
+      its.forEach(p => { const q = pr.q(p) || 0; tot += q; val += pr.v(p) || 0; const an = p.rec || p.ano; if (an) porAno[an] = (porAno[an] || 0) + q; });
+      T.acoes[nomeA] = { comp: pr.comp, porAno, tot, exec: tot, semAno: 0, val };
+      T.valor += val;
+    });
+  });
+  return D;
+}
 function selTerr(n) { _terrSel = n; renderTerr(); }
 function renderTerr(rows) {
   const box = document.getElementById('terr-content'); if (!box) return;
   if (rows !== undefined) {
-    _terr = rows && rows.length ? parseTerr(rows) : null;
+    _terr = rows && rows.length ? mesclarProgTerr(parseTerr(rows)) : null;
     if (!_terr) { box.outerHTML = '<div id="terr-content" class="state-box error">Aba AÇÃO POR TERRITÓRIO não encontrada.</div>'; return; }
   }
   const D = _terr, nt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1824,6 +1857,7 @@ function renderTerr(rows) {
       <div class="card-title">Matriz território × ação <span style="font-weight:400;text-transform:none;letter-spacing:0">· total ${D.anos[0]}–${D.anos[D.anos.length - 1]}</span></div>
       <div style="overflow-x:auto"><table class="tr-mx"><thead><tr><th></th>${acoesUsadas.map(a => `<th>${a}</th>`).join('')}</tr></thead>
         <tbody>${ordem.map(t => `<tr><td class="tr-n">${t.nome}</td>${acoesUsadas.map(a => cel(t, a)).join('')}</tr>`).join('')}</tbody></table></div>
+      ${D.calc && D.calc.length ? `<div class="tr-note">Calculado automaticamente a partir das abas de programa (só ações concluídas): ${D.calc.join(', ')}. As demais ações vêm da aba AÇÃO POR TERRITÓRIO.</div>` : ''}
       ${D.acoes.length > acoesUsadas.length ? `<div class="tr-note">Ainda sem previsão em nenhum território: ${D.acoes.filter(a => !acoesUsadas.includes(a)).join(', ')}.</div>` : ''}
     </div>
   </div>`;
