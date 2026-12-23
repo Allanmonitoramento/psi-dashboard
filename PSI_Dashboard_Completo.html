@@ -1786,8 +1786,11 @@ function parseTerr(rows) {
     const exAno = anos.filter(x => x.ex).reduce((s, x) => s + (porAno[x.a] || 0), 0);
     const exTot = iEx >= 0 ? num(r[iEx]) : 0;
     if (exTot > exAno) tot += exTot - exAno;
-    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot, exec: Math.max(exTot, exAno), semAno: exTot > exAno ? exTot - exAno : 0, val: iV >= 0 ? num(r[iV]) : 0 };
-    if (iV >= 0) T.valor += num(r[iV]);
+    const exQ = Math.max(exTot, exAno), vCt = iV >= 0 ? num(r[iV]) : 0;
+    // valor da aba é do contrato (executado + previsto): conta só a parte executada, proporcional à quantidade
+    const vEx = tot > 0 ? vCt * Math.min(exQ / tot, 1) : 0;
+    T.acoes[acao] = { comp: String(r[iC] ?? '').trim(), porAno, tot, exec: exQ, semAno: exTot > exAno ? exTot - exAno : 0, val: vEx, valCt: vCt };
+    T.valor += vEx;
   });
   return { ters: Object.values(mapa), anos: anos.map(x => x.a), anosEx: anos.filter(x => x.ex).map(x => x.a),
            acoes: [...new Set(Object.values(mapa).flatMap(T => Object.keys(T.acoes)))] };
@@ -1890,7 +1893,7 @@ function renderTerr(rows) {
         <div class="tr-mapwrap"><svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:100%;max-height:440px">
           <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}</svg>
           <div class="tr-leg">${ordemV.map(t => `<div class="${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><i style="background:${ativo(t) ? '#2a9d72' : '#c3ccd5'}">${numDe(t)}</i>${t.nome.toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}</div>`).join('')}</div></div>
-        <div class="tr-note">Somente o que já foi executado. Verde mais forte = mais investimento · cinza = sem ação executada · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.</div>
+        <div class="tr-note">Somente o que já foi executado (valor de cisternas e sistemas coletivos proporcional às unidades entregues). Verde mais forte = mais investimento · cinza = sem ação executada · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.</div>
       </div>
       <div class="tr-side">
         <div class="card">
