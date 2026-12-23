@@ -723,7 +723,7 @@ body.present .exit-present { display:block; }
   #rel-print * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .rp-head { height:14mm; margin-bottom:5mm; display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:2px solid #134f5c; font-size:7.5pt; color:#4a5560; text-align:center; }
   .rp-head img { height:11mm; }
-  .rp-foot { height:10mm; margin-top:4mm; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #c9d6e3; font-size:7pt; color:#6b7a89; }
+  .rp-foot { min-height:10mm; margin-top:4mm; line-height:1.4; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #c9d6e3; font-size:7pt; color:#6b7a89; }
   .rp-foot img { height:7mm; margin-left:8px; }
   .rp-capa { height:272mm; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; background:linear-gradient(160deg,#134f5c 0%,#1d6b6b 55%,#e8f1ef 55.2%); border-radius:4mm; padding:14mm; color:#fff; position:relative; z-index:2; }
   .rp-capa-logos { display:flex; gap:10mm; align-items:center; background:#fff; border-radius:3mm; padding:4mm 6mm; align-self:flex-start; } .rp-capa-logos img { height:16mm; }
@@ -2120,7 +2120,7 @@ function gerarRelatorio(tipo) {
   const RS = v => 'R$ ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}) + ' mi';
   const pex = R.exeT / R.totalUSD;
   const cab = `<div class="rp-head"><img src="logo-psi.png"><div><b>Projeto Piauí Sustentável e Inclusivo — PSI (BR-L1542)</b><br>UCP/PSI · SUTEF · SEPLAN-PI · Coordenação de Monitoramento e Avaliação</div><img src="logo-gov-piaui.png"></div>`;
-  const rod = `<div class="rp-foot"><span>Gerado em ${quando}${quem ? ' por ' + quem : ''} · dados do painel de monitoramento</span><span><img src="logo-bid.png"><img src="logo-fida.png"></span></div>`;
+  const rod = `<div class="rp-foot"><span><b>Coexecutoras:</b> SEPLAN (UCP) · SAF · SADA · SEMARH · INTERPI<br>Gerado em ${quando}${quem ? ' por ' + quem : ''} · dados do painel de monitoramento</span><span><img src="logo-bid.png"><img src="logo-fida.png"></span></div>`;
   const stCor = r => r === null ? '#8a99a8' : r >= 1 ? '#2b7a4b' : r >= 0.8 ? '#a87412' : '#b5443f';
   let corpo = '';
 
