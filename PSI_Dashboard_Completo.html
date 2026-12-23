@@ -799,6 +799,7 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('pmol',this)">Passagens Molhadas</button>
   <button class="nav-item" onclick="irPara('acinz',this)">Reúso de Águas Cinzas</button>
   <button class="nav-item" onclick="irPara('rfund',this)">Regularização Fundiária</button>
+  <button class="nav-item" onclick="irPara('pneg',this)">Planos de Negócio</button>
 
   <div class="nav-section">Território e público</div>
   <button class="nav-item" onclick="irPara('terr',this)">Ações por Território</button>
@@ -875,6 +876,7 @@ body.present .exit-present { display:block; }
 
   <div id="panel-pmol" class="panel"><div class="state-box" id="pmol-content">Carregando...</div></div>
   <div id="panel-acinz" class="panel"><div class="state-box" id="acinz-content">Carregando...</div></div>
+  <div id="panel-pneg" class="panel"><div class="state-box" id="pneg-content">Carregando...</div></div>
   <div id="panel-rfund" class="panel"><div class="state-box" id="rfund-content">Carregando...</div></div>
 
   <div id="panel-pap" class="panel">
@@ -1117,7 +1119,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1338,8 +1340,17 @@ function renderBenefConsol() {
       <span class="bc-pct-l" style="cursor:default;color:var(--muted)">${_pm.filter(p => p.exec).length} em execução · público contado uma vez por comunidade</span>
     </div>`;
   }
+  let pnStrip = '';
+  if (_pn && _pn.length) {
+    const sm = k => _pn.reduce((t, p) => t + (p[k] || 0), 0);
+    pnStrip = `<div class="bc-pct" style="background:#fbf7ef;border-color:#efe3c8">
+      <span class="bc-pct-t" style="color:#8a5a12">Planos de negócio (cooperativas)</span>
+      <div class="bc-pct-n"><div><b>${_pn.length}</b><span>planos</span></div><div><b>${fN(sm('fam'))}</b><span>cooperados</span></div><div><b>${fN(sm('mul'))}</b><span>mulheres</span></div><div><b>${fN(sm('jov'))}</b><span>jovens</span></div><div><b>${fN(sm('quil'))}</b><span>quilombolas</span></div></div>
+      <span class="bc-pct-l" style="cursor:default;color:var(--muted)">público previsto · ${_pn.filter(p => p.conc).length ? _pn.filter(p => p.conc).length + " aprovado(s)" : "nenhum plano aprovado ainda"} · ${fN(sm('tit'))} cooperados também titulados pelo INTERPI</span>
+    </div>`;
+  }
   box.outerHTML = `<div id="benef-content">
-    ${pctStrip}${pmStrip}
+    ${pctStrip}${pmStrip}${pnStrip}
     <div class="bc-grid">${blocos}</div>
     <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P). O ritmo compara o executado (A) com o planejado anual P(a) acumulado até 2026; o traço na barra marca o % esperado para a data pelo tempo de projeto.</div>
   </div>`;
@@ -1413,7 +1424,7 @@ function pmPublico(lista) {
   return { fam, mul, jov };
 }
 // ══════════════ PROGRAMAS: Passagens molhadas, Águas cinzas, Regularização fundiária ══════════════
-let _ac = null, _rf = null, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas' };
+let _ac = null, _rf = null, _pn = null, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas' };
 function parseTab(rows, hdrTest) {
   if (!rows || !rows.length) return null;
   const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -1450,6 +1461,14 @@ function mapaProg(itens) {
     <svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:320px;max-width:100%">${TERR_GEO.map(g => `<path d="${g.d}" fill="#eaf4ef" stroke="#c9d4dc" stroke-width="0.8"/>`).join('')}<path d="${PI_MAPA.d}" fill="none" stroke="#c9d4dc" stroke-width="1"/>${geo.filter(p => !p.conc).map(pt).join('')}${geo.filter(p => p.conc).map(pt).join('')}</svg>
     <div class="tr-note" style="line-height:2"><span style="color:#2b7a4b">●</span> concluída<br><span style="color:#e0a33a">●</span> em execução<br><span style="color:#9aa8b5">○</span> prevista<br><small>${geo.length} de ${itens.length} com coordenadas. Passe o mouse sobre o ponto para ver o local.</small></div></div></div>`;
 }
+function parsePN(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('cooperativa')) && h.some(x => x.includes('cooperados'))); if (!T) return null;
+  const c = { sig:T.c('sigla'), ter:T.c('territ'), mun:T.c('munic'), coo:T.c('coord'), atv:T.c('atividade'), fam:T.c('cooperados'), mul:T.c('mulher'), jov:T.c('jove'), quil:T.c('quilomb'), tit:T.c('titulad'), sit:T.c('situa'), et:T.c('etapa'), val:T.c('proposto') };
+  return T.data.filter(r => r[c.mun]).map(r => { const sit = String(r[c.sit] || ''), et = String(r[c.et] || '');
+    return { nome:String(r[c.sig]||'').trim(), ter:String(r[c.ter]||'').trim(), mun:String(r[c.mun]||'').trim(), atv:String(r[c.atv]||'').trim(), qtd:1,
+      fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), quil:_num(r[c.quil]), tit:_num(r[c.tit]), sit: et || sit,
+      conc:/aprovad|execu|contratad[oa] ?(o )?pn/i.test(et) && !/consultoria/i.test(et), exec:/^elaborad/i.test(sit), pago:_num(r[c.val]), ...coordDe(r[c.coo]) }; });
+}
 function filtrarProg(id, v) { _progF[id] = _progF[id] === v ? 'Todas' : v; renderProgramas(); }
 function renderProgramas() {
   const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
@@ -1460,36 +1479,40 @@ function renderProgramas() {
     { id:'pmol', itens:(_pm || []).map(p => ({ ...p, nome:p.com, qtd:1 })), un:'passagens', fonte:'PASSAGENS MOLHADAS', comValor:true, dedupe:true, extra:p => p.cls },
     { id:'acinz', itens:_ac || [], un:'sistemas', fonte:'ÁGUAS CINZAS', comValor:true, dedupe:false, extra:p => p.nome },
     { id:'rfund', itens:_rf || [], un:'comunidades/assentamentos', fonte:'Regularização Fundiária', comValor:false, dedupe:false, extra:p => p.pct ? 'PCT' : 'Assentamento' },
+    { id:'pneg', itens:_pn || [], un:'planos', fonte:'PLANOS DE NEGÓCIO', comValor:true, valLabel:'Valor proposto', dedupe:false, extra:p => p.atv, pubLabel:'Cooperados',
+      rot:{ conc:['Aprovado','aprovado','aprovados'], exec:['Elaborado (em análise)','elaborado','elaborados'], prev:['Em elaboração','em elaboração','em elaboração'] } },
   ];
   cfgs.forEach(cf => {
     const box = document.getElementById(cf.id + '-content'); if (!box) return;
     if (!cf.itens.length) { box.outerHTML = `<div id="${cf.id}-content" class="state-box">Ainda não há dados na aba <b>${cf.fonte}</b> da planilha.</div>`; return; }
-    const st = p => p.conc ? 'Concluída' : p.exec ? 'Em execução' : 'Prevista';
+    const R = cf.rot || { conc:['Concluída','concluída','concluídas'], exec:['Em execução','em execução','em execução'], prev:['Prevista','prevista','previstas'] };
+    const VL = cf.valLabel || 'Valor pago', PL = cf.pubLabel || 'Famílias atendidas';
+    const st = p => p.conc ? R.conc[0] : p.exec ? R.exec[0] : R.prev[0];
     const conc = cf.itens.filter(p => p.conc), exe = cf.itens.filter(p => p.exec), prev = cf.itens.filter(p => !p.conc && !p.exec);
     const soma = (l, k) => l.reduce((t, p) => t + (p[k] || 0), 0);
     const pub = cf.dedupe ? pmPublico(conc) : { fam: soma(conc,'fam'), mul: soma(conc,'mul'), jov: soma(conc,'jov') };
     const ters = [...new Set(cf.itens.map(p => terrNome(p.ter)))].sort();
     const linhaT = t => { const its = cf.itens.filter(p => terrNome(p.ter) === t), c = its.filter(p => p.conc);
-      const pb = cf.dedupe ? pmPublico(c) : { fam: soma(c,'fam') };
+      const pb = cf.dedupe ? pmPublico(c) : { fam: soma(cf.rot ? its : c,'fam') };
       return `<tr><td>${t}</td><td class="num"><b>${fN(soma(c,'qtd'))}</b></td><td class="num">${fN(soma(its.filter(p=>p.exec),'qtd')) || '—'}</td><td class="num">${fN(soma(its.filter(p=>!p.conc&&!p.exec),'qtd')) || '—'}</td><td class="num">${fN(pb.fam)}</td>${cf.comValor ? `<td class="num">${soma(its,'pago') ? mi(soma(its,'pago')) : '—'}</td>` : ''}</tr>`; };
     const f = _progF[cf.id];
     const lista = cf.itens.filter(p => f === 'Todas' || st(p) === f).sort((a,b) => (a.conc === b.conc ? 0 : a.conc ? -1 : 1) || terrNome(a.ter).localeCompare(terrNome(b.ter)));
-    const pill = p => p.conc ? '<span class="pill pill-green">✓ Concluída</span>' : p.exec ? '<span class="pill pill-yellow">Em execução</span>' : `<span class="pill" style="background:#eef2f6;color:#5a6b7c">${p.sit || 'Prevista'}</span>`;
-    const chip = (v, n) => `<button class="mf-chip ${f === v ? 'on' : ''}" onclick="filtrarProg('${cf.id}','${v}')"><b>${n}</b> ${({ 'Concluída':['concluída','concluídas'], 'Em execução':['em execução','em execução'], 'Prevista':['prevista','previstas'] })[v][n === 1 ? 0 : 1]}</button>`;
+    const pill = p => p.conc ? `<span class="pill pill-green">✓ ${R.conc[0]}</span>` : p.exec ? `<span class="pill pill-yellow">${R.exec[0]}</span>` : `<span class="pill" style="background:#eef2f6;color:#5a6b7c">${p.sit || 'Prevista'}</span>`;
+    const chip = (v, n) => `<button class="mf-chip ${f === v ? 'on' : ''}" onclick="filtrarProg('${cf.id}','${v}')"><b>${n}</b> ${[R.conc, R.exec, R.prev].find(x => x[0] === v)[n === 1 ? 1 : 2]}</button>`;
     box.outerHTML = `<div id="${cf.id}-content">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-green"><div class="kpi-label">Concluídas</div><div class="kpi-value">${fN(soma(conc,'qtd'))}</div><div class="kpi-sub">${cf.un}</div></div>
-        <div class="kpi-card kpi-yellow"><div class="kpi-label">Em execução</div><div class="kpi-value">${fN(soma(exe,'qtd'))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Previstas / em preparação</div><div class="kpi-value">${fN(soma(prev,'qtd'))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Famílias atendidas</div><div class="kpi-value">${fN(pub.fam)}</div><div class="kpi-sub">${pub.mul ? fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>
-        ${cf.comValor ? `<div class="kpi-card"><div class="kpi-label">Valor pago</div><div class="kpi-value" style="font-size:20px">${mi(soma(cf.itens,'pago'))}</div></div>` : ''}
+        <div class="kpi-card kpi-green"><div class="kpi-label">${R.conc[0].replace(/a$/,'as').replace(/o$/,'os')}</div><div class="kpi-value">${fN(soma(conc,'qtd'))}</div><div class="kpi-sub">${cf.un}</div></div>
+        <div class="kpi-card kpi-yellow"><div class="kpi-label">${R.exec[0]}</div><div class="kpi-value">${fN(soma(exe,'qtd'))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">${cf.rot ? R.prev[0] : 'Previstas / em preparação'}</div><div class="kpi-value">${fN(soma(prev,'qtd'))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">${cf.rot ? PL + ' (total)' : PL}</div><div class="kpi-value">${fN(cf.rot ? soma(cf.itens,'fam') : pub.fam)}</div><div class="kpi-sub">${pub.mul ? fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>
+        ${cf.comValor ? `<div class="kpi-card"><div class="kpi-label">${VL}</div><div class="kpi-value" style="font-size:20px">${mi(soma(cf.itens,'pago'))}</div></div>` : ''}
       </div>
       ${mapaProg(cf.itens)}
       <div class="card"><div class="card-title">Por território</div>
-        <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">Concluídas</th><th style="text-align:right">Em execução</th><th style="text-align:right">Previstas</th><th style="text-align:right">Famílias atendidas</th>${cf.comValor ? '<th style="text-align:right">Valor pago</th>' : ''}</tr></thead>
+        <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">${R.conc[0]}</th><th style="text-align:right">${R.exec[0]}</th><th style="text-align:right">${R.prev[0]}</th><th style="text-align:right">${cf.rot ? PL : 'Famílias atendidas'}</th>${cf.comValor ? `<th style="text-align:right">${VL}</th>` : ''}</tr></thead>
         <tbody>${ters.map(linhaT).join('')}</tbody></table></div>
-      <div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="card-title" style="margin:0;flex:1">Lista</div>${chip('Concluída', conc.length)}${chip('Em execução', exe.length)}${chip('Prevista', prev.length)}</div>
-        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Local</th><th>Município</th><th>Território</th><th>Tipo</th><th>Situação</th><th class="num">Famílias</th>${cf.comValor ? '<th class="num">Valor pago</th>' : ''}</tr></thead>
+      <div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="card-title" style="margin:0;flex:1">Lista</div>${chip(R.conc[0], conc.length)}${chip(R.exec[0], exe.length)}${chip(R.prev[0], prev.length)}</div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Local</th><th>Município</th><th>Território</th><th>Tipo</th><th>Situação</th><th class="num">${cf.rot ? PL : 'Famílias'}</th>${cf.comValor ? `<th class="num">${VL}</th>` : ''}</tr></thead>
         <tbody>${lista.map(p => `<tr><td>${p.nome}</td><td>${p.mun}</td><td>${terrNome(p.ter)}</td><td style="color:var(--muted)">${cf.extra(p) || '—'}</td><td>${pill(p)}</td><td class="num">${p.fam ? fN(p.fam) : '—'}</td>${cf.comValor ? `<td class="num">${p.pago ? mi(p.pago) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
       <div class="bf-note">Fonte: aba ${cf.fonte} da planilha PSI_Monitoramento_Semanal.${cf.dedupe ? ' Passagens na mesma comunidade contam as famílias uma única vez.' : ''}</div>
     </div>`;
@@ -3810,7 +3833,7 @@ async function carregarTudo() {
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
       try { _pm = parsePM(findKey(dados, 'PASSAGENS MOLHADAS', 'PASSAGENS_MOLHADAS')); } catch (e) { console.error('[PM]', e); }
-      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
+      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
