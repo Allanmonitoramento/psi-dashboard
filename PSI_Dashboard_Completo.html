@@ -492,6 +492,17 @@ body.present .present-logo { display:block; height:56px; margin-bottom:10px; }
 .alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#4a4f57; padding:5px 0; border-top:1px solid #f5ebe8; cursor:pointer; }
 .alert-item strong { font-weight:600; color:#2b2f36; }
 #vg-content .kpi-grid.vg-kpis { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.bi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+.bi-t { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:4px; }
+.bi-t span { font-size:11px; color:var(--muted); } .bi-t b { font-size:24px; white-space:nowrap; font-weight:700; color:#2b2f36; line-height:1.1; } .bi-t b em { font-size:12px; font-style:normal; color:var(--muted); font-weight:400; }
+.bi-t small { font-size:10.5px; color:var(--muted); } .bi-t.ok b { color:#2b7a4b; } .bi-t.and b { color:#c78a1c; } .bi-t.pub b { color:#1a5f9e; }
+.bi-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:14px; margin-bottom:14px; } .bi-row > .card { margin:0; }
+@media (max-width:1000px){ .bi-row { grid-template-columns:1fr; } }
+.bi-bar { display:grid; grid-template-columns:170px 1fr 44px 92px; align-items:center; gap:10px; padding:7px 0; font-size:12px; border-top:1px solid #f0f2f5; }
+.bi-bar > div { display:flex; height:10px; background:#eef1f5; border-radius:5px; overflow:hidden; } .bi-bar i { display:block; height:100%; }
+.bi-bar b { text-align:right; } .bi-bar small { color:var(--muted); font-size:10.5px; text-align:right; }
+.bi-bar .c, .bi-leg .c { background:#2b7a4b; } .bi-bar .e, .bi-leg .e { background:#e0a33a; } .bi-bar .p, .bi-leg .p { background:#c9d0d8; }
+.bi-leg { font-size:11px; color:var(--muted); margin-top:10px; } .bi-leg i { display:inline-block; width:9px; height:9px; border-radius:2px; margin:0 4px 0 10px; }
 .atu-tag { display:inline-block; font-size:11px; color:var(--muted); background:#f4f6f8; border-radius:6px; padding:3px 9px; margin-bottom:10px; }
 .atu-tag.velho { color:#a4471f; background:#fdf0e8; }
 .vg-duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:14px; margin-bottom:14px; }
@@ -1565,21 +1576,31 @@ function renderProgramas() {
     const lista = cf.itens.filter(p => f === 'Todas' || st(p) === f).sort((a,b) => (a.conc === b.conc ? 0 : a.conc ? -1 : 1) || terrNome(a.ter).localeCompare(terrNome(b.ter)));
     const pill = p => p.conc ? `<span class="pill pill-green">✓ ${R.conc[0]}</span>` : p.exec ? `<span class="pill pill-yellow">${R.exec[0]}</span>` : `<span class="pill" style="background:#eef2f6;color:#5a6b7c">${p.sit || 'Prevista'}</span>`;
     const chip = (v, n) => `<button class="mf-chip ${f === v ? 'on' : ''}" onclick="filtrarProg('${cf.id}','${v}')"><b>${n}</b> ${[R.conc, R.exec, R.prev].find(x => x[0] === v)[n === 1 ? 1 : 2]}</button>`;
+    const nMun = new Set(cf.itens.map(p => p.mun).filter(Boolean)).size, nTer = ters.length;
+    const famTot = cf.rot ? soma(cf.itens,'fam') : pub.fam;
+    const porT = ters.map(t => { const its = cf.itens.filter(p => terrNome(p.ter) === t), c = its.filter(p => p.conc);
+      return { t, c: soma(c,'qtd'), e: soma(its.filter(p => p.exec),'qtd'), pv: soma(its.filter(p => !p.conc && !p.exec),'qtd'), f: cf.dedupe ? pmPublico(c).fam : soma(cf.rot ? its : c,'fam') }; })
+      .sort((x, y) => (y.c + y.e + y.pv) - (x.c + x.e + x.pv));
+    const maxT = Math.max(1, ...porT.map(x => x.c + x.e + x.pv));
+    const mp = mapaProg(cf.itens);
+    const tile = (lab, val, sub, cls='') => `<div class="bi-t ${cls}"><span>${lab}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     box.outerHTML = `<div id="${cf.id}-content">${atuInfo(cf.fonte)}
-      <div class="kpi-grid">
-        <div class="kpi-card kpi-green"><div class="kpi-label">${R.conc[0].replace(/a$/,'as').replace(/o$/,'os')}</div><div class="kpi-value">${fN(soma(conc,'qtd'))}</div><div class="kpi-sub">${cf.un}</div></div>
-        <div class="kpi-card kpi-yellow"><div class="kpi-label">${R.exec[0]}</div><div class="kpi-value">${fN(soma(exe,'qtd'))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">${cf.rot ? R.prev[0] : 'Previstas / em preparação'}</div><div class="kpi-value">${fN(soma(prev,'qtd'))}</div></div>
-        ${cf.semPub ? `<div class="kpi-card"><div class="kpi-label">Municípios</div><div class="kpi-value">${new Set(cf.itens.map(p => p.mun)).size}</div><div class="kpi-sub">${ters.length} territórios</div></div>` : `<div class="kpi-card"><div class="kpi-label">${cf.rot ? PL + ' (total)' : PL}</div><div class="kpi-value">${fN(cf.rot ? soma(cf.itens,'fam') : pub.fam)}</div><div class="kpi-sub">${!cf.pubLabel ? '≈ ' + fN((cf.rot ? soma(cf.itens,'fam') : pub.fam) * PESSOAS_FAM) + ' pessoas' : ''}${pub.mul ? ' · ' + fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>`}
-        ${cf.comValor ? `<div class="kpi-card"><div class="kpi-label">${VL}</div><div class="kpi-value" style="font-size:20px">${mi(soma(cf.itens,'pago'))}</div></div>` : ''}
+      <div class="bi-grid">
+        ${tile(R.conc[0].replace(/a$/,'as').replace(/o$/,'os'), fN(soma(conc,'qtd')), cf.un, 'ok')}
+        ${tile(R.exec[0], fN(soma(exe,'qtd')), '', 'and')}
+        ${tile(cf.rot ? R.prev[0] : 'Previstas', fN(soma(prev,'qtd')), '')}
+        ${cf.semPub ? '' : tile(cf.rot ? PL : PL, fN(famTot), !cf.pubLabel ? '≈ ' + fN(famTot * PESSOAS_FAM) + ' pessoas' : (pub.mul ? fN(pub.mul) + ' mulheres' : ''), 'pub')}
+        ${cf.comValor ? tile(VL, mi(soma(cf.itens,'pago')), '') : ''}
+        ${tile('Municípios', nMun, '')}
+        ${tile('Territórios', nTer + '<em> de 7</em>', '')}
       </div>
-      ${mapaProg(cf.itens)}
-      <div class="card"><div class="card-title">Por território</div>
-        <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">${R.conc[0]}</th><th style="text-align:right">${R.exec[0]}</th><th style="text-align:right">${R.prev[0]}</th>${cf.semPub ? '' : `<th style="text-align:right">${cf.rot ? PL : 'Famílias atendidas'}</th>`}${cf.comValor ? `<th style="text-align:right">${VL}</th>` : ''}</tr></thead>
-        <tbody>${ters.map(linhaT).join('')}</tbody></table></div>
-      <div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="card-title" style="margin:0;flex:1">Lista</div>${chip(R.conc[0], conc.length)}${chip(R.exec[0], exe.length)}${chip(R.prev[0], prev.length)}</div>
-        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Local</th><th>Município</th><th>Território</th><th>Tipo</th><th>Situação</th>${cf.semPub ? '' : `<th class="num">${cf.rot ? PL : 'Famílias'}</th>`}${cf.comValor ? `<th class="num">${VL}</th>` : ''}</tr></thead>
-        <tbody>${lista.map(p => `<tr><td>${p.nome}</td><td>${p.mun}</td><td>${terrNome(p.ter)}</td><td style="color:var(--muted)">${cf.extra(p) || '—'}</td><td>${pill(p)}</td>${cf.semPub ? '' : `<td class="num">${p.fam ? fN(p.fam) : '—'}</td>`}${cf.comValor ? `<td class="num">${p.pago ? mi(p.pago) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
+      <div class="${mp ? 'bi-row' : ''}">
+        ${mp}
+        <div class="card"><div class="card-title">Por território</div>
+          ${porT.map(x => `<div class="bi-bar"><span>${x.t}</span><div><i class="c" style="width:${(x.c/maxT*100).toFixed(1)}%"></i><i class="e" style="width:${(x.e/maxT*100).toFixed(1)}%"></i><i class="p" style="width:${(x.pv/maxT*100).toFixed(1)}%"></i></div><b>${fN(x.c + x.e + x.pv)}</b>${cf.semPub ? '' : `<small>${fN(x.f)} ${cf.pubLabel ? cf.pubLabel.toLowerCase().split(' ')[0] : 'famílias'}</small>`}</div>`).join('')}
+          <div class="bi-leg"><i class="c"></i>${R.conc[0]} <i class="e"></i>${R.exec[0]} <i class="p"></i>${R.prev[0]}</div>
+        </div>
+      </div>
       <div class="bf-note">Fonte: aba ${cf.fonte} da planilha PSI_Monitoramento_Semanal.${cf.dedupe ? ' Passagens na mesma comunidade contam as famílias uma única vez.' : ''}</div>
     </div>`;
   });
