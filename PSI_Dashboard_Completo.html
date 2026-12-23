@@ -492,6 +492,8 @@ body.present .present-logo { display:block; height:56px; margin-bottom:10px; }
 .alert-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#4a4f57; padding:5px 0; border-top:1px solid #f5ebe8; cursor:pointer; }
 .alert-item strong { font-weight:600; color:#2b2f36; }
 #vg-content .kpi-grid.vg-kpis { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.atu-tag { display:inline-block; font-size:11px; color:var(--muted); background:#f4f6f8; border-radius:6px; padding:3px 9px; margin-bottom:10px; }
+.atu-tag.velho { color:#a4471f; background:#fdf0e8; }
 .vg-duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:14px; margin-bottom:14px; }
 @media (max-width:1000px){ .vg-duo { grid-template-columns:1fr; } }
 .vg-mapa-wrap { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
@@ -825,6 +827,7 @@ body.present .exit-present { display:block; }
   <button class="nav-item" onclick="irPara('acinz',this)">Reúso de Águas Cinzas</button>
   <button class="nav-item" onclick="irPara('rfund',this)">Regularização Fundiária</button>
   <button class="nav-item" onclick="irPara('pneg',this)">Planos de Negócio</button>
+  <button class="nav-item" onclick="irPara('ramb',this)">Regularização Ambiental (CAR)</button>
   <button class="nav-item" onclick="irPara('educ',this)">Educação Ambiental</button>
   <button class="nav-item" onclick="irPara('estmet',this)">Estações Meteorológicas</button>
 
@@ -904,6 +907,7 @@ body.present .exit-present { display:block; }
 
   <div id="panel-pmol" class="panel"><div class="state-box" id="pmol-content">Carregando...</div></div>
   <div id="panel-acinz" class="panel"><div class="state-box" id="acinz-content">Carregando...</div></div>
+  <div id="panel-ramb" class="panel"><div class="state-box" id="ramb-content">Carregando...</div></div>
   <div id="panel-educ" class="panel"><div class="state-box" id="educ-content">Carregando...</div></div>
   <div id="panel-estmet" class="panel"><div class="state-box" id="estmet-content">Carregando...</div></div>
   <div id="panel-pneg" class="panel"><div class="state-box" id="pneg-content">Carregando...</div></div>
@@ -1149,7 +1153,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', educ:'Educação Ambiental', estmet:'Estações Meteorológicas', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', pneg:'Planos de Negócio', ramb:'Regularização Ambiental Rural (CAR)', educ:'Educação Ambiental', estmet:'Estações Meteorológicas', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1454,7 +1458,21 @@ function pmPublico(lista) {
   return { fam, mul, jov };
 }
 // ══════════════ PROGRAMAS: Passagens molhadas, Águas cinzas, Regularização fundiária ══════════════
-let _ac = null, _rf = null, _pn = null, _ea = null, _em = null, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas', educ:'Todas', estmet:'Todas' };
+let _ac = null, _rf = null, _pn = null, _ea = null, _em = null, _ra = null, _atu = {}, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas', pneg:'Todas', educ:'Todas', estmet:'Todas', ramb:'Todas' };
+function parseRA(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('car')) && h.some(x => x.includes('comunidade'))); if (!T) return null;
+  const c = { mun:T.c('munic'), com:T.c('comunidade'), ter:T.c('territ'), et:T.c('etapa'), sit:T.c('situa'), car:T.c('imoveis','car'), fam:T.c('famil'), lat:T.c('latitude'), lon:T.c('longitude') };
+  return T.data.filter(r => r[c.com]).map(r => { const sit = String(r[c.sit] || ''); return { nome:String(r[c.com]).trim(), mun:String(r[c.mun]||'').trim(), ter:String(r[c.ter]||'').trim(), et:String(r[c.et]||'').replace(/ANO/,'Ano'), qtd:1, car:_num(r[c.car]),
+    fam:_num(r[c.fam]), pct:/quilomb|ind[ií]gen/i.test(String(r[c.com])), sit, conc:/^conclu/i.test(sit), exec:/execu|andamento/i.test(sit), pago:0, lat:grau(r[c.lat]), lon:grau(r[c.lon]) }; });
+}
+function parseAtu(rows) {
+  const o = {}; (rows || []).slice(1).forEach(r => { if (r[0]) o[String(r[0]).trim().toUpperCase()] = { org:String(r[1]||''), dt:String(r[2]||'').trim(), por:String(r[3]||'') }; }); return o;
+}
+function atuInfo(aba) {
+  const a = _atu[String(aba).toUpperCase()]; if (!a || !a.dt) return '<span class="atu-tag">Data da última atualização não registrada</span>';
+  const m = a.dt.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/), d = m ? new Date(+m[3], m[2]-1, +m[1]) : null, dias = d ? Math.floor((Date.now() - d) / 864e5) : null;
+  return `<span class="atu-tag ${dias !== null && dias > 30 ? 'velho' : ''}">Atualizado em ${a.dt}${a.por ? ' · ' + a.por : ''}${dias !== null && dias > 30 ? ` · há ${dias} dias sem atualização` : ''}</span>`;
+}
 const PESSOAS_FAM = 2.79; // pessoas por família (IBGE 2025)
 function parseEA(rows) {
   const T = parseTab(rows, h => h.some(x => x.includes('acao')) && h.some(x => x.includes('munic'))); if (!T) return null;
@@ -1522,6 +1540,7 @@ function renderProgramas() {
     { id:'pmol', itens:(_pm || []).map(p => ({ ...p, nome:p.com, qtd:1 })), un:'passagens', fonte:'PASSAGENS MOLHADAS', comValor:true, dedupe:true, extra:p => p.cls },
     { id:'acinz', itens:_ac || [], un:'sistemas', fonte:'ÁGUAS CINZAS', comValor:true, dedupe:false, extra:p => p.nome },
     { id:'rfund', itens:_rf || [], un:'comunidades/assentamentos', fonte:'Regularização Fundiária', comValor:false, dedupe:false, extra:p => p.pct ? 'PCT' : 'Assentamento' },
+    { id:'ramb', itens:_ra || [], un:'comunidades', fonte:'REGULARIZAÇÃO AMBIENTAL', comValor:false, dedupe:false, extra:p => p.et + (p.pct ? ' · PCT' : ''), pubLabel:'Famílias beneficiadas' },
     { id:'educ', itens:_ea || [], un:'turmas/comunidades', fonte:'EDUCAÇÃO AMBIENTAL', comValor:true, valLabel:'Valor contratado', dedupe:false, extra:p => /curso/i.test(p.acao) ? 'Curso jovens e professores' : 'Campanha PCT', pubLabel:'Pessoas previstas',
       rot:{ conc:['Concluída','concluída','concluídas'], exec:['Em execução','em execução','em execução'], prev:['Prevista','prevista','previstas'] } },
     { id:'estmet', itens:_em || [], un:'estações', fonte:'ESTAÇÕES METEOROLÓGICAS', comValor:false, dedupe:false, extra:p => p.dt ? 'instalada em ' + p.dt : '', semPub:true },
@@ -1545,7 +1564,7 @@ function renderProgramas() {
     const lista = cf.itens.filter(p => f === 'Todas' || st(p) === f).sort((a,b) => (a.conc === b.conc ? 0 : a.conc ? -1 : 1) || terrNome(a.ter).localeCompare(terrNome(b.ter)));
     const pill = p => p.conc ? `<span class="pill pill-green">✓ ${R.conc[0]}</span>` : p.exec ? `<span class="pill pill-yellow">${R.exec[0]}</span>` : `<span class="pill" style="background:#eef2f6;color:#5a6b7c">${p.sit || 'Prevista'}</span>`;
     const chip = (v, n) => `<button class="mf-chip ${f === v ? 'on' : ''}" onclick="filtrarProg('${cf.id}','${v}')"><b>${n}</b> ${[R.conc, R.exec, R.prev].find(x => x[0] === v)[n === 1 ? 1 : 2]}</button>`;
-    box.outerHTML = `<div id="${cf.id}-content">
+    box.outerHTML = `<div id="${cf.id}-content">${atuInfo(cf.fonte)}
       <div class="kpi-grid">
         <div class="kpi-card kpi-green"><div class="kpi-label">${R.conc[0].replace(/a$/,'as').replace(/o$/,'os')}</div><div class="kpi-value">${fN(soma(conc,'qtd'))}</div><div class="kpi-sub">${cf.un}</div></div>
         <div class="kpi-card kpi-yellow"><div class="kpi-label">${R.exec[0]}</div><div class="kpi-value">${fN(soma(exe,'qtd'))}</div></div>
@@ -2036,7 +2055,8 @@ function renderFin() {
 }
 
 // ── ACORDOS (via API — múltiplas abas) ──
-let filtroAtivo = 'Todos';
+let filtroAtivo = 'Todos', _acVerConc = false;
+function verConcluidos() { _acVerConc = !_acVerConc; renderAcordos(filtroAtivo); if (_acVerConc) setTimeout(() => { const el = document.getElementById('ac-conc'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 50); }
 let filtroResp  = 'Todos';
 let fonteAtiva  = 'missao26'; // 'missao26' | 'revisao' | 'reunioes' | 'matriz'
 
@@ -2607,7 +2627,7 @@ function renderAcordos(filtro, fonte) {
 
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Total de acordos${temFiltro ? ' (filtrados)' : ''}</div><div class="kpi-value">${stats.total}</div></div>
-      <div class="kpi-card kpi-green"><div class="kpi-label">Concluídos</div><div class="kpi-value">${stats.concluido}</div><div class="kpi-sub">${stats.total ? pct(stats.concluido/stats.total) : '—'}</div></div>
+      <div class="kpi-card kpi-green" style="cursor:pointer${_acVerConc ? ';outline:2px solid var(--green)' : ''}" onclick="verConcluidos()" title="Clique para ver os acordos concluídos"><div class="kpi-label">Concluídos</div><div class="kpi-value">${stats.concluido}</div><div class="kpi-sub">${stats.total ? pct(stats.concluido/stats.total) : '—'} · ${_acVerConc ? 'ocultar lista' : 'ver quais ›'}</div></div>
       <div class="kpi-card kpi-yellow"><div class="kpi-label">Em andamento</div><div class="kpi-value">${stats.andamento}</div><div class="kpi-sub">${stats.total ? pct(stats.andamento/stats.total) : '—'}</div></div>
       <div class="kpi-card kpi-red"><div class="kpi-label">Em atraso</div><div class="kpi-value">${stats.atraso}</div><div class="kpi-sub">${stats.total ? pct(stats.atraso/stats.total) : '—'}</div></div>
       <div class="kpi-card"><div class="kpi-label">Não iniciados</div><div class="kpi-value">${stats.naoIniciado}</div><div class="kpi-sub">${stats.total ? pct(stats.naoIniciado/stats.total) : '—'}</div></div>
@@ -2644,6 +2664,10 @@ function renderAcordos(filtro, fonte) {
         </table>
       </div>
     </div>
+    ${_acVerConc ? (() => { const cc = dados.filter(a => classifyStatus(a.status) === 'concluido');
+      return `<div class="card" id="ac-conc"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="card-title" style="margin:0">${cfg.label} — ${cc.length} acordos concluídos</div><button class="btn-clear" onclick="verConcluidos()">fechar</button></div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Setor</th><th>Atividade</th><th>Responsável</th><th>Prazo</th><th>Observação</th></tr></thead>
+        <tbody>${cc.map((a,i) => `<tr><td>${i+1}</td><td style="font-size:10px;color:var(--muted)">${a.setor || '—'}</td><td class="acord-activity">${a.atividade}</td><td style="font-size:11px">${[a.respUse, a.respUcp].filter(v => v && v !== '—').join(' / ') || a.resp || '—'}</td><td style="font-size:11px;white-space:nowrap">${a.prazo || '—'}</td><td style="font-size:11px;color:var(--muted)">${a.obs || '—'}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);text-align:center">Nenhum concluído neste filtro.</td></tr>'}</tbody></table></div></div>`; })() : ''}
   </div>`;
 }
 
@@ -3881,7 +3905,7 @@ async function carregarTudo() {
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
       try { _pm = parsePM(findKey(dados, 'PASSAGENS MOLHADAS', 'PASSAGENS_MOLHADAS')); } catch (e) { console.error('[PM]', e); }
-      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); _ea = parseEA(findKey(dados, 'EDUCAÇÃO AMBIENTAL', 'EDUCACAO AMBIENTAL')); _em = parseEM(findKey(dados, 'ESTAÇÕES METEOROLÓGICAS', 'ESTACOES METEOROLOGICAS')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
+      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); _pn = parsePN(findKey(dados, 'PLANOS DE NEGÓCIO', 'PLANOS DE NEGOCIO')); _ea = parseEA(findKey(dados, 'EDUCAÇÃO AMBIENTAL', 'EDUCACAO AMBIENTAL')); _em = parseEM(findKey(dados, 'ESTAÇÕES METEOROLÓGICAS', 'ESTACOES METEOROLOGICAS')); _ra = parseRA(findKey(dados, 'REGULARIZAÇÃO AMBIENTAL', 'REGULARIZACAO AMBIENTAL')); _atu = parseAtu(findKey(dados, 'ATUALIZAÇÕES', 'ATUALIZACOES')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
