@@ -1834,11 +1834,12 @@ function renderTerr(rows) {
   const D = _terr, nt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
   const mi = v => 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi';
-  const ativo = T => Object.values(T.acoes).some(a => a.tot > 0);
+  const ativo = T => Object.values(T.acoes).some(a => a.exec > 0);
   const comAcao = D.ters.filter(ativo);
-  const acoesUsadas = D.acoes.filter(a => D.ters.some(T => (T.acoes[a] || {}).tot > 0));
+  const acoesUsadas = D.acoes.filter(a => D.ters.some(T => (T.acoes[a] || {}).exec > 0));
+  const acoesTodas = D.acoes.filter(a => D.ters.some(T => (T.acoes[a] || {}).tot > 0));
   const valorTot = D.ters.reduce((s, T) => s + T.valor, 0);
-  const cist = D.ters.reduce((s, T) => s + ((T.acoes['Cisternas'] || {}).tot || 0), 0);
+  const cist = D.ters.reduce((s, T) => s + ((T.acoes['Cisternas'] || {}).exec || 0), 0);
   if (!_terrSel || !D.ters.find(T => T.nome === _terrSel)) _terrSel = (comAcao.slice().sort((a, b) => b.valor - a.valor)[0] || D.ters[0] || {}).nome;
   // mapa
   const maxV = Math.max(1, ...D.ters.map(T => T.valor));
@@ -1864,13 +1865,13 @@ function renderTerr(rows) {
   }).join('');
   const ptsSel = selG && geoDe(selG) ? `<path d="${geoDe(selG).d}" fill="none" stroke="#0F6E56" stroke-width="2.2" stroke-linejoin="round" pointer-events="none"/>` : '';
   // matriz
-  const maxA = {}; acoesUsadas.forEach(a => maxA[a] = Math.max(1, ...D.ters.map(T => (T.acoes[a] || {}).tot || 0)));
-  const cel = (T, a) => { const v = (T.acoes[a] || {}).tot || 0; if (!v) return `<td class="tr-c tr-0">—</td>`;
+  const maxA = {}; acoesUsadas.forEach(a => maxA[a] = Math.max(1, ...D.ters.map(T => (T.acoes[a] || {}).exec || 0)));
+  const cel = (T, a) => { const v = (T.acoes[a] || {}).exec || 0; if (!v) return `<td class="tr-c tr-0">—</td>`;
     const k = v / maxA[a]; const bg = k > .66 ? '#1D9E75' : k > .33 ? '#5DCAA5' : '#9FE1CB'; const fg = k > .33 ? '#fff' : '#085041';
     return `<td class="tr-c" style="background:${bg};color:${fg}">${fN(v)}</td>`; };
   const ordem = D.ters.slice().sort((a, b) => b.valor - a.valor);
   const T = D.ters.find(t => t.nome === _terrSel);
-  const crono = T ? acoesUsadas.filter(a => (T.acoes[a] || {}).tot > 0).map(a => {
+  const crono = T ? acoesTodas.filter(a => (T.acoes[a] || {}).tot > 0).map(a => {
     const A = T.acoes[a];
     const exe = A.exec || 0;
     const prev = D.anos.filter(y => !(D.anosEx || []).includes(y)).reduce((s, y) => s + (A.porAno[y] || 0), 0);
@@ -1878,10 +1879,10 @@ function renderTerr(rows) {
   }).join('') : '';
   box.outerHTML = `<div id="terr-content">
     <div class="tr-kpis">
-      <div><span>Territórios com ação prevista</span><b>${comAcao.length} <em>de ${D.ters.length}</em></b></div>
+      <div><span>Territórios com ação executada</span><b>${comAcao.length} <em>de ${D.ters.length}</em></b></div>
       <div><span>Valor investido</span><b>${mi(valorTot)}</b></div>
-      <div><span>Cisternas ${D.anos[0]}–${D.anos[D.anos.length - 1]}</span><b>${fN(cist)}</b></div>
-      <div><span>Tipos de ação com previsão</span><b>${acoesUsadas.length} <em>de ${D.acoes.length}</em></b></div>
+      <div><span>Cisternas entregues</span><b>${fN(cist)}</b></div>
+      <div><span>Tipos de ação já executados</span><b>${acoesUsadas.length} <em>de ${D.acoes.length}</em></b></div>
     </div>
     <div class="tr-row">
       <div class="card tr-map">
@@ -1889,22 +1890,22 @@ function renderTerr(rows) {
         <div class="tr-mapwrap"><svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:100%;max-height:440px">
           <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}</svg>
           <div class="tr-leg">${ordemV.map(t => `<div class="${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><i style="background:${ativo(t) ? '#2a9d72' : '#c3ccd5'}">${numDe(t)}</i>${t.nome.toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}</div>`).join('')}</div></div>
-        <div class="tr-note">Verde mais forte = mais investimento · cinza = sem ação prevista · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.</div>
+        <div class="tr-note">Somente o que já foi executado. Verde mais forte = mais investimento · cinza = sem ação executada · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.</div>
       </div>
       <div class="tr-side">
         <div class="card">
           <div class="card-title">Investimento por território</div>
           ${ordemV.map(t => `<div class="tr-inv ${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><div><span>${t.nome}</span><b>${t.valor ? mi(t.valor) : '—'}</b></div><div class="tr-bar"><span style="width:${(t.valor / maxV * 100).toFixed(0)}%"></span></div></div>`).join('')}
         </div>
-        ${T ? `<div class="card"><div class="card-title">${T.nome}</div><div class="tr-res tr-res-h"><span>Ação</span><b class="ex">Executado até 2026</b><b class="pv">Previsto 2027–2029</b></div>${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
+        ${T ? `<div class="card"><div class="card-title">${T.nome}</div><div class="tr-note" style="margin:0 0 6px">Executado e o que ainda está previsto (não executado).</div><div class="tr-res tr-res-h"><span>Ação</span><b class="ex">Executado até 2026</b><b class="pv">Previsto, não executado</b></div>${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Matriz território × ação <span style="font-weight:400;text-transform:none;letter-spacing:0">· total ${D.anos[0]}–${D.anos[D.anos.length - 1]}</span></div>
+      <div class="card-title">Matriz território × ação <span style="font-weight:400;text-transform:none;letter-spacing:0">· somente executado até 2026</span></div>
       <div style="overflow-x:auto"><table class="tr-mx"><thead><tr><th></th>${acoesUsadas.map(a => `<th>${a}</th>`).join('')}</tr></thead>
         <tbody>${ordem.map(t => `<tr><td class="tr-n">${t.nome}</td>${acoesUsadas.map(a => cel(t, a)).join('')}</tr>`).join('')}</tbody></table></div>
       ${D.calc && D.calc.length ? `<div class="tr-note">Calculado automaticamente a partir das abas de programa (só ações concluídas): ${D.calc.join(', ')}. As demais ações vêm da aba AÇÃO POR TERRITÓRIO.</div>` : ''}
-      ${D.acoes.length > acoesUsadas.length ? `<div class="tr-note">Ainda sem previsão em nenhum território: ${D.acoes.filter(a => !acoesUsadas.includes(a)).join(', ')}.</div>` : ''}
+      ${D.acoes.length > acoesUsadas.length ? `<div class="tr-note">Ainda sem execução em nenhum território: ${D.acoes.filter(a => !acoesUsadas.includes(a)).join(', ')}.</div>` : ''}
     </div>
   </div>`;
 }
