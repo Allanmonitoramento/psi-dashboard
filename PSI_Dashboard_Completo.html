@@ -124,6 +124,7 @@ body {
   font-weight: 600;
 }
 
+.aq-2col { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .aq-2col .num, .aq-2col th { white-space:nowrap; } @media (max-width:1000px){ .aq-2col { grid-template-columns:1fr; } }
 .nav-icon { font-size: 15px; width: 20px; text-align: center; }
 
 .sidebar-footer {
@@ -776,32 +777,32 @@ body.present .exit-present { display:block; }
     <span class="badge-bid">BR-L1542 · BID/FIDA</span>
   </div>
   <div class="nav-section">Panorama</div>
-  <button class="nav-item active" onclick="irPara('visao',this)"><span class="nav-icon">🏠</span> Visão geral</button>
+  <button class="nav-item active" onclick="irPara('visao',this)">Visão geral</button>
 
   <div class="nav-section">Resultados</div>
-  <button class="nav-item" onclick="irPara('ind',this)"><span class="nav-icon">✅</span> Indicadores</button>
-  <button class="nav-item" onclick="irPara('prod',this)"><span class="nav-icon">🎯</span> Meta Física</button>
-  <button class="nav-item" onclick="irPara('benef',this)"><span class="nav-icon">🧑‍🌾</span> Beneficiários</button>
+  <button class="nav-item" onclick="irPara('ind',this)">Indicadores</button>
+  <button class="nav-item" onclick="irPara('prod',this)">Meta Física</button>
+  <button class="nav-item" onclick="irPara('benef',this)">Beneficiários</button>
 
   <div class="nav-section">Recursos</div>
-  <button class="nav-item" onclick="irPara('execorc',this)"><span class="nav-icon">📈</span> Execução orçamentária</button>
-  <button class="nav-item" onclick="irPara('aquis',this)"><span class="nav-icon">🛒</span> Aquisições</button>
+  <button class="nav-item" onclick="irPara('execorc',this)">Execução orçamentária</button>
+  <button class="nav-item" onclick="irPara('aquis',this)">Aquisições</button>
 
   <div class="nav-section">Programas</div>
-  <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Cisternas</button>
-  <button class="nav-item" onclick="irPara('pap',this)"><span class="nav-icon">👥</span> Perfil PAP</button>
-  <button class="nav-item" onclick="irPara('pmol',this)"><span class="nav-icon">🌉</span> Passagens Molhadas</button>
-  <button class="nav-item" onclick="irPara('acinz',this)"><span class="nav-icon">♻️</span> Reúso de Águas Cinzas</button>
-  <button class="nav-item" onclick="irPara('rfund',this)"><span class="nav-icon">📜</span> Regularização Fundiária</button>
+  <button class="nav-item" onclick="irPara('cisternas',this)">Cisternas</button>
+  <button class="nav-item" onclick="irPara('pap',this)">Perfil PAP</button>
+  <button class="nav-item" onclick="irPara('pmol',this)">Passagens Molhadas</button>
+  <button class="nav-item" onclick="irPara('acinz',this)">Reúso de Águas Cinzas</button>
+  <button class="nav-item" onclick="irPara('rfund',this)">Regularização Fundiária</button>
 
   <div class="nav-section">Território e público</div>
-  <button class="nav-item" onclick="irPara('terr',this)"><span class="nav-icon">🗺️</span> Ações por Território</button>
-  <button class="nav-item" onclick="irPara('pct',this)"><span class="nav-icon">🌿</span> Comunidades Tradicionais</button>
+  <button class="nav-item" onclick="irPara('terr',this)">Ações por Território</button>
+  <button class="nav-item" onclick="irPara('pct',this)">Comunidades Tradicionais</button>
 
   <div class="nav-section">Governança</div>
-  <button class="nav-item" onclick="irPara('pautas',this)"><span class="nav-icon">🧭</span> Pautas Críticas</button>
-  <button class="nav-item" onclick="irPara('acordos',this)"><span class="nav-icon">📋</span> Acordos</button>
-  <button class="nav-item" onclick="irPara('relat',this)"><span class="nav-icon">📑</span> Relatórios</button>
+  <button class="nav-item" onclick="irPara('pautas',this)">Pautas Críticas</button>
+  <button class="nav-item" onclick="irPara('acordos',this)">Acordos</button>
+  <button class="nav-item" onclick="irPara('relat',this)">Relatórios</button>
 
   <div class="sidebar-footer">
     <div id="sidebar-sync">⏳ Carregando...</div>
@@ -842,6 +843,7 @@ body.present .exit-present { display:block; }
   </div>
 
   <div id="panel-aquis" class="panel">
+    <div id="aqevo-content"></div>
     <div class="state-box" id="aquis-content">Carregando...</div>
   </div>
 
@@ -2975,6 +2977,54 @@ function renderProd(rows) {
 }
 
 // ── AQUISIÇÕES ──
+// ── Evolução das aquisições (aba AQUISIÇÕES - EXECUÇÃO) ──
+let _aqChart = null;
+function renderAqEvo(rows) {
+  const box = document.getElementById('aqevo-content'); if (!box) return;
+  if (!rows || rows.length < 2) { box.innerHTML = ''; return; }
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const h = rows[0].map(nt), c = k => h.findIndex(x => x.includes(k));
+  const I = { ano:c('exerc'), fonte:c('fonte'), ug:c('ug'), item:c('item'), cls:c('classif'), qtd:c('qtd'), ct:c('contrat'), em:c('empenh'), lq:c('liquid'), pg:c('pago') };
+  const D = rows.slice(1).filter(r => r[I.ano]).map(r => ({ ano:+r[I.ano], fonte:String(r[I.fonte]||''), ug:String(r[I.ug]||''), item:String(r[I.item]||''), cls:String(r[I.cls]||''),
+    qtd:_num(r[I.qtd]), ct:_num(r[I.ct]), em:_num(r[I.em]), lq:_num(r[I.lq]), pg:_num(r[I.pg]) }));
+  const anos = [...new Set(D.map(d => d.ano))].sort();
+  const sum = (l, k) => l.reduce((t, d) => t + d[k], 0);
+  const mi = v => 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' mi';
+  const pc = (a, b) => b ? (a / b * 100).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + '%' : '—';
+  const grp = (key, l = D) => { const m = {}; l.forEach(d => { const k = key(d); (m[k] = m[k] || []).push(d); }); return Object.entries(m); };
+  const T = { ct:sum(D,'ct'), em:sum(D,'em'), pg:sum(D,'pg'), qtd:sum(D,'qtd') };
+  const porAno = anos.map(a => { const l = D.filter(d => d.ano === a); return { a, ct:sum(l,'ct'), em:sum(l,'em'), pg:sum(l,'pg'), qtd:sum(l,'qtd') }; });
+  const tab = (titulo, linhas) => `<div class="card"><div class="card-title">${titulo}</div><table class="tbl"><thead><tr><th></th><th style="text-align:right">Contratado</th><th style="text-align:right">Pago</th><th style="text-align:right">% pago</th><th style="text-align:right">Saldo a pagar</th></tr></thead><tbody>
+    ${linhas.sort((a,b) => sum(b[1],'ct') - sum(a[1],'ct')).map(([k, l]) => { const ct = sum(l,'ct'), pg = sum(l,'pg'); return `<tr><td>${k}</td><td class="num">${mi(ct)}</td><td class="num"><b>${mi(pg)}</b></td><td class="num">${pc(pg, ct)}</td><td class="num">${ct > pg ? mi(ct - pg) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const ugN = u => /,/.test(u) ? 'Compartilhado (várias UGs)' : u.replace(/^SEMAR$/, 'SEMARH');
+  const itens = [...new Set(D.map(d => d.item))];
+  box.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Contratado ${anos[0]}–${anos[anos.length-1]}</div><div class="kpi-value" style="font-size:20px">${mi(T.ct)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Empenhado</div><div class="kpi-value" style="font-size:20px">${mi(T.em)}</div></div>
+      <div class="kpi-card kpi-green"><div class="kpi-label">Pago</div><div class="kpi-value" style="font-size:20px">${mi(T.pg)}</div><div class="kpi-sub">${pc(T.pg, T.ct)} do contratado</div></div>
+      <div class="kpi-card"><div class="kpi-label">Itens de despesa</div><div class="kpi-value">${Math.round(T.qtd)}</div><div class="kpi-sub">${porAno.map(x => x.a + ': ' + x.qtd).join(' · ')}</div></div>
+    </div>
+    <div class="card"><div class="card-title">Evolução por exercício — contratado, empenhado e pago</div>
+      <div style="height:280px"><canvas id="aq-evo-ch"></canvas></div>
+      <div class="tr-note">${porAno.map(x => `${x.a}: pago ${pc(x.pg, x.ct)} do contratado`).join(' · ')}</div></div>
+    <div class="aq-2col">${tab('Por fonte de recurso', grp(d => d.fonte))}${tab('Gestão × Finalístico', grp(d => d.cls || '—'))}</div>
+    <div class="aq-2col">${tab('Por unidade gestora', grp(d => ugN(d.ug)))}${tab('Por tipo de despesa', grp(d => d.item))}</div>
+    <div class="card"><div class="card-title">Quantidade de itens de despesa por exercício</div><table class="tbl"><thead><tr><th>Tipo de despesa</th>${anos.map(a => `<th style="text-align:right">${a}</th>`).join('')}</tr></thead><tbody>
+      ${itens.map(it => [it, anos.map(a => sum(D.filter(d => d.item === it && d.ano === a), 'qtd'))]).sort((a,b) => b[1].reduce((x,y)=>x+y,0) - a[1].reduce((x,y)=>x+y,0)).map(([it, v]) => `<tr><td>${it}</td>${v.map(n => `<td class="num">${n || '—'}</td>`).join('')}</tr>`).join('')}
+      <tr><td><b>Total</b></td>${porAno.map(x => `<td class="num"><b>${x.qtd}</b></td>`).join('')}</tr></tbody></table>
+      <div class="tr-note">Fonte: aba AQUISIÇÕES - EXECUÇÃO (extração do sistema de execução orçamentária). Valores de ${anos[anos.length-1]} podem ser parciais conforme a data de corte.</div></div>
+    <div class="card-title" style="margin:22px 0 8px">Plano de aquisições</div>`;
+  if (_aqChart) _aqChart.destroy();
+  _aqChart = new Chart(document.getElementById('aq-evo-ch'), { type:'bar',
+    data:{ labels:anos.map(String), datasets:[
+      { label:'Contratado', data:porAno.map(x => x.ct/1e6), backgroundColor:'#c9d6e3' },
+      { label:'Empenhado', data:porAno.map(x => x.em/1e6), backgroundColor:'#7fa7cf' },
+      { label:'Pago', data:porAno.map(x => x.pg/1e6), backgroundColor:'#134f5c' } ] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' }, datalabels:{ display:false }, tooltip:{ callbacks:{ label:ctx => ctx.dataset.label + ': R$ ' + ctx.parsed.y.toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' mi' } } },
+      scales:{ y:{ ticks:{ callback:v => 'R$ ' + v + ' mi' } } } } });
+}
+
 function renderAquis(rows) {
   if (!rows) {
     document.getElementById('aquis-content').outerHTML =
@@ -3750,6 +3800,7 @@ async function carregarTudo() {
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
       catch (e) { console.error('[PMR]', e); }
+      try { renderAqEvo(findKey(dados, 'AQUISIÇÕES - EXECUÇÃO', 'AQUISICOES - EXECUCAO')); } catch (e) { console.error('[AQEVO]', e); }
       renderAquis(
         findKey(dados, 'AQUISIÇÕES', 'AQUISICOES')
       );
