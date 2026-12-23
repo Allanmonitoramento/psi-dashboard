@@ -790,6 +790,9 @@ body.present .exit-present { display:block; }
   <div class="nav-section">Programas</div>
   <button class="nav-item" onclick="irPara('cisternas',this)"><span class="nav-icon">💧</span> Cisternas</button>
   <button class="nav-item" onclick="irPara('pap',this)"><span class="nav-icon">👥</span> Perfil PAP</button>
+  <button class="nav-item" onclick="irPara('pmol',this)"><span class="nav-icon">🌉</span> Passagens Molhadas</button>
+  <button class="nav-item" onclick="irPara('acinz',this)"><span class="nav-icon">♻️</span> Reúso de Águas Cinzas</button>
+  <button class="nav-item" onclick="irPara('rfund',this)"><span class="nav-icon">📜</span> Regularização Fundiária</button>
 
   <div class="nav-section">Território e público</div>
   <button class="nav-item" onclick="irPara('terr',this)"><span class="nav-icon">🗺️</span> Ações por Território</button>
@@ -862,6 +865,10 @@ body.present .exit-present { display:block; }
   <div id="panel-benef" class="panel">
     <div class="state-box" id="benef-content">Carregando...</div>
   </div>
+
+  <div id="panel-pmol" class="panel"><div class="state-box" id="pmol-content">Carregando...</div></div>
+  <div id="panel-acinz" class="panel"><div class="state-box" id="acinz-content">Carregando...</div></div>
+  <div id="panel-rfund" class="panel"><div class="state-box" id="rfund-content">Carregando...</div></div>
 
   <div id="panel-pap" class="panel">
     <div class="state-box" id="pap-content">Carregando...</div>
@@ -1103,7 +1110,7 @@ const TITLES = {
   visao:'Visão Geral', fin:'Financeiro', ind:'Indicadores',
   prod:'Meta Física', aquis:'Aquisições',
   orcamento:'Orçamento Órgão', cisternas:'Cisternas',
-  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
+  pap:'Perfil PAP', benef:'Beneficiários', pct:'Comunidades Tradicionais', terr:'Ações por Território', pautas:'Pautas Críticas — balanço por componente', pmol:'Passagens Molhadas', acinz:'Reúso de Águas Cinzas', rfund:'Regularização Fundiária', acordos:'Acordos', relat:'Relatórios', execorc:'Execução Orçamentária'
 };
 function irPara(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1398,6 +1405,73 @@ function pmPublico(lista) {
   lista.forEach(p => { const k = p.mun + '|' + p.fam + '|' + p.mul + '|' + p.jov; if (!p.fam || vis.has(k)) return; vis.add(k); fam += p.fam; mul += p.mul; jov += p.jov; });
   return { fam, mul, jov };
 }
+// ══════════════ PROGRAMAS: Passagens molhadas, Águas cinzas, Regularização fundiária ══════════════
+let _ac = null, _rf = null, _progF = { pmol:'Todas', acinz:'Todas', rfund:'Todas' };
+function parseTab(rows, hdrTest) {
+  if (!rows || !rows.length) return null;
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const hi = rows.findIndex(r => hdrTest((r || []).map(nt))); if (hi < 0) return null;
+  const h = rows[hi].map(nt);
+  return { h, c: (...ks) => { for (const k of ks) { const i = h.findIndex(x => x.includes(k)); if (i >= 0) return i; } return -1; }, data: rows.slice(hi + 1) };
+}
+const _num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/[R$\s]/g,'').replace(/\./g,'').replace(',','.')); return isNaN(n) ? 0 : n; };
+function parseAC(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('sistemas')) && h.some(x => x.includes('munic'))); if (!T) return null;
+  const c = { ter:T.c('territ'), mun:T.c('munic'), ent:T.c('entidade'), sis:T.c('sistemas'), fam:T.c('famil'), mul:T.c('mulher'), jov:T.c('jove'), sit:T.c('situa'), ano:T.c('ano'), pago:T.c('pago') };
+  return T.data.filter(r => r[c.mun]).map(r => { const sit = String(r[c.sit] || ''); return { ter:String(r[c.ter]||'').trim(), mun:String(r[c.mun]||'').trim(), nome:String(r[c.ent]||'').trim(),
+    qtd:_num(r[c.sis]), fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu|finaliz/i.test(sit), exec:/execu|andamento/i.test(sit), ano:+r[c.ano] || null, pago:_num(r[c.pago]) }; });
+}
+function parseRF(rows) {
+  const T = parseTab(rows, h => h.some(x => x.includes('comunidade')) && h.some(x => x.includes('status'))); if (!T) return null;
+  const c = { ter:T.c('territ'), mun:T.c('munic'), com:T.c('comunidade'), sit:T.c('status'), pct:T.c('povos','tradiciona'), fam:T.c('familias','famil'), mul:T.c('mulher'), jov:T.c('jove') };
+  return T.data.filter(r => r[c.com]).map(r => { const sit = String(r[c.sit] || ''); return { ter:String(r[c.ter]||'').trim(), mun:String(r[c.mun]||'').trim(), nome:String(r[c.com]||'').replace(/\s+/g,' ').trim(),
+    pct:/^sim/i.test(String(r[c.pct]||'')), qtd:1, fam:_num(r[c.fam]), mul:_num(r[c.mul]), jov:_num(r[c.jov]), sit, conc:/^conclu/i.test(sit), exec:/andamento|execu/i.test(sit), pago:0 }; });
+}
+function filtrarProg(id, v) { _progF[id] = _progF[id] === v ? 'Todas' : v; renderProgramas(); }
+function renderProgramas() {
+  const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
+  const mi = v => 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:2 }) + ' mi';
+  const ntT = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const terrNome = t => { const n = ntT(t); return /itaim/.test(n) ? 'Chapada Vale do Rio Itaim' : /guarib/.test(n) ? 'Vale do Guaribas' : /canind/.test(n) ? 'Vale do Canindé' : /itaueira/.test(n) ? 'Vale dos Rios Piauí e Itaueiras' : /capivara/.test(n) ? 'Serra da Capivara' : /sambito/.test(n) ? 'Vale do Sambito' : /entre rios/.test(n) ? 'Entre Rios' : (t || '—'); };
+  const cfgs = [
+    { id:'pmol', itens:(_pm || []).map(p => ({ ...p, nome:p.com, qtd:1 })), un:'passagens', fonte:'PASSAGENS MOLHADAS', comValor:true, dedupe:true, extra:p => p.cls },
+    { id:'acinz', itens:_ac || [], un:'sistemas', fonte:'ÁGUAS CINZAS', comValor:true, dedupe:false, extra:p => p.nome },
+    { id:'rfund', itens:_rf || [], un:'comunidades/assentamentos', fonte:'Regularização Fundiária', comValor:false, dedupe:false, extra:p => p.pct ? 'PCT' : 'Assentamento' },
+  ];
+  cfgs.forEach(cf => {
+    const box = document.getElementById(cf.id + '-content'); if (!box) return;
+    if (!cf.itens.length) { box.outerHTML = `<div id="${cf.id}-content" class="state-box">Ainda não há dados na aba <b>${cf.fonte}</b> da planilha.</div>`; return; }
+    const st = p => p.conc ? 'Concluída' : p.exec ? 'Em execução' : 'Prevista';
+    const conc = cf.itens.filter(p => p.conc), exe = cf.itens.filter(p => p.exec), prev = cf.itens.filter(p => !p.conc && !p.exec);
+    const soma = (l, k) => l.reduce((t, p) => t + (p[k] || 0), 0);
+    const pub = cf.dedupe ? pmPublico(conc) : { fam: soma(conc,'fam'), mul: soma(conc,'mul'), jov: soma(conc,'jov') };
+    const ters = [...new Set(cf.itens.map(p => terrNome(p.ter)))].sort();
+    const linhaT = t => { const its = cf.itens.filter(p => terrNome(p.ter) === t), c = its.filter(p => p.conc);
+      const pb = cf.dedupe ? pmPublico(c) : { fam: soma(c,'fam') };
+      return `<tr><td>${t}</td><td class="num"><b>${fN(soma(c,'qtd'))}</b></td><td class="num">${fN(soma(its.filter(p=>p.exec),'qtd')) || '—'}</td><td class="num">${fN(soma(its.filter(p=>!p.conc&&!p.exec),'qtd')) || '—'}</td><td class="num">${fN(pb.fam)}</td>${cf.comValor ? `<td class="num">${soma(its,'pago') ? mi(soma(its,'pago')) : '—'}</td>` : ''}</tr>`; };
+    const f = _progF[cf.id];
+    const lista = cf.itens.filter(p => f === 'Todas' || st(p) === f).sort((a,b) => (a.conc === b.conc ? 0 : a.conc ? -1 : 1) || terrNome(a.ter).localeCompare(terrNome(b.ter)));
+    const pill = p => p.conc ? '<span class="pill pill-green">✓ Concluída</span>' : p.exec ? '<span class="pill pill-yellow">Em execução</span>' : `<span class="pill" style="background:#eef2f6;color:#5a6b7c">${p.sit || 'Prevista'}</span>`;
+    const chip = (v, n) => `<button class="mf-chip ${f === v ? 'on' : ''}" onclick="filtrarProg('${cf.id}','${v}')"><b>${n}</b> ${({ 'Concluída':['concluída','concluídas'], 'Em execução':['em execução','em execução'], 'Prevista':['prevista','previstas'] })[v][n === 1 ? 0 : 1]}</button>`;
+    box.outerHTML = `<div id="${cf.id}-content">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-green"><div class="kpi-label">Concluídas</div><div class="kpi-value">${fN(soma(conc,'qtd'))}</div><div class="kpi-sub">${cf.un}</div></div>
+        <div class="kpi-card kpi-yellow"><div class="kpi-label">Em execução</div><div class="kpi-value">${fN(soma(exe,'qtd'))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Previstas / em preparação</div><div class="kpi-value">${fN(soma(prev,'qtd'))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Famílias atendidas</div><div class="kpi-value">${fN(pub.fam)}</div><div class="kpi-sub">${pub.mul ? fN(pub.mul) + ' mulheres' : ''}${pub.jov ? ' · ' + fN(pub.jov) + ' jovens' : ''}</div></div>
+        ${cf.comValor ? `<div class="kpi-card"><div class="kpi-label">Valor pago</div><div class="kpi-value" style="font-size:20px">${mi(soma(cf.itens,'pago'))}</div></div>` : ''}
+      </div>
+      <div class="card"><div class="card-title">Por território</div>
+        <table class="tbl"><thead><tr><th>Território</th><th style="text-align:right">Concluídas</th><th style="text-align:right">Em execução</th><th style="text-align:right">Previstas</th><th style="text-align:right">Famílias atendidas</th>${cf.comValor ? '<th style="text-align:right">Valor pago</th>' : ''}</tr></thead>
+        <tbody>${ters.map(linhaT).join('')}</tbody></table></div>
+      <div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="card-title" style="margin:0;flex:1">Lista</div>${chip('Concluída', conc.length)}${chip('Em execução', exe.length)}${chip('Prevista', prev.length)}</div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Local</th><th>Município</th><th>Território</th><th>Tipo</th><th>Situação</th><th class="num">Famílias</th>${cf.comValor ? '<th class="num">Valor pago</th>' : ''}</tr></thead>
+        <tbody>${lista.map(p => `<tr><td>${p.nome}</td><td>${p.mun}</td><td>${terrNome(p.ter)}</td><td style="color:var(--muted)">${cf.extra(p) || '—'}</td><td>${pill(p)}</td><td class="num">${p.fam ? fN(p.fam) : '—'}</td>${cf.comValor ? `<td class="num">${p.pago ? mi(p.pago) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
+      <div class="bf-note">Fonte: aba ${cf.fonte} da planilha PSI_Monitoramento_Semanal.${cf.dedupe ? ' Passagens na mesma comunidade contam as famílias uma única vez.' : ''}</div>
+    </div>`;
+  });
+}
+
 let _pct = null, _pctF = { terr:'Todos', mun:'Todos', pol:'Todas', q:'' };
 function parsePCT(rows) {
   const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
@@ -1592,7 +1666,7 @@ function renderTerr(rows) {
       <text x="${g.cx}" y="${g.cy + 3.8}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134f5c">${numDe(T)}</text></g>`;
   }).join('');
   const selG = D.ters.find(t => t.nome === _terrSel);
-  const pmPts = (_pm || []).filter(p => p.lat !== null && p.lon !== null).map(p => {
+  const pmPts = (_pm || []).filter(p => p.conc && p.lat !== null && p.lon !== null).map(p => {
     const x = (p.lon - PI_MAPA.minx) * PI_MAPA.sc, y = (PI_MAPA.maxy - p.lat) * PI_MAPA.sc;
     const cor = p.conc ? '#1a5f9e' : p.exec ? '#e0a33a' : '#9aa8b5';
     return `<rect x="${(x-3.2).toFixed(1)}" y="${(y-3.2).toFixed(1)}" width="6.4" height="6.4" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})" fill="${p.conc || p.exec ? cor : '#fff'}" stroke="${cor}" stroke-width="1.3" pointer-events="visiblePainted"><title>Passagem molhada ${p.id} · ${p.com} (${p.mun}) · ${p.sit}</title></rect>`;
@@ -1624,7 +1698,7 @@ function renderTerr(rows) {
         <div class="tr-mapwrap"><svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:100%;max-height:440px">
           <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}${pmPts}</svg>
           <div class="tr-leg">${ordemV.map(t => `<div class="${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><i style="background:${ativo(t) ? '#2a9d72' : '#c3ccd5'}">${numDe(t)}</i>${t.nome.toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}</div>`).join('')}</div></div>
-        <div class="tr-note">Verde mais forte = mais investimento · cinza = sem ação prevista · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.${_pm ? `<br>◆ Passagens molhadas: <b style="color:#1a5f9e">◆ concluídas (${_pm.filter(p=>p.conc).length})</b> · <b style="color:#e0a33a">◆ em execução (${_pm.filter(p=>p.exec).length})</b> · <b style="color:#9aa8b5">◇ previstas (${_pm.filter(p=>!p.conc&&!p.exec).length})</b>` : ''}</div>
+        <div class="tr-note">Verde mais forte = mais investimento · cinza = sem ação prevista · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.${_pm ? `<br><b style="color:#1a5f9e">◆ Passagens molhadas concluídas (${_pm.filter(p=>p.conc).length})</b> — as em execução e previstas estão em Programas › Passagens Molhadas.` : ''}</div>
       </div>
       <div class="tr-side">
         <div class="card">
@@ -3654,6 +3728,7 @@ async function carregarTudo() {
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
       try { _pm = parsePM(findKey(dados, 'PASSAGENS MOLHADAS', 'PASSAGENS_MOLHADAS')); } catch (e) { console.error('[PM]', e); }
+      try { _ac = parseAC(findKey(dados, 'ÁGUAS CINZAS', 'AGUAS CINZAS')); _rf = parseRF(findKey(dados, 'Regularização Fundiária', 'REGULARIZAÇÃO FUNDIÁRIA', 'Regularizacao Fundiaria')); renderProgramas(); } catch (e) { console.error('[PROG]', e); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
