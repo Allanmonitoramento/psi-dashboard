@@ -850,7 +850,8 @@ body.present .exit-present { display:block; }
 
   <div id="panel-aquis" class="panel">
     <div id="aqevo-content"></div>
-    <div class="state-box" id="aquis-content">Carregando...</div>
+    <div id="aqcomp-content"></div>
+    <div class="state-box" id="aquis-content" style="display:none">Carregando...</div>
   </div>
 
   <div id="panel-execorc" class="panel">
@@ -3041,7 +3042,7 @@ function renderAqEvo(rows) {
       <div class="card"><div class="card-title">Contratado por categoria de execução</div><div style="height:300px"><canvas id="aq-ch-cat"></canvas></div></div>
     </div>
     <div class="tr-note" style="margin:-4px 0 18px">Fonte: aba AQUISIÇÕES - EXECUÇÃO. Valores contratados por exercício; ${anos[anos.length-1]} pode ser parcial conforme a data de corte.</div>
-    <div class="card-title" style="margin:10px 0 8px">Plano de aquisições</div>`;
+`;
   (window._aqCharts || []).forEach(c => c.destroy());
   const miTick = v => 'R$ ' + v.toLocaleString('pt-BR') + ' mi';
   const tip = { callbacks:{ label:ctx => (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + 'R$ ' + (ctx.parsed.y ?? ctx.parsed.x ?? ctx.parsed).toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' mi' } };
@@ -3063,7 +3064,34 @@ function renderAqEvo(rows) {
   ];
 }
 
+// ── Plano de aquisições BID por componente (aba PLANO DE AQUISIÇÕES BID) ──
+function renderAqComp(rows) {
+  const box = document.getElementById('aqcomp-content'); if (!box) return;
+  if (!rows || rows.length < 2) { box.innerHTML = ''; return; }
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const h = rows[0].map(nt), c = k => h.findIndex(x => x.includes(k));
+  const I = { comp:c('componente'), tipo:c('tipo'), est:c('estado'), q:c('qtd'), v:c('estimado') };
+  const D = rows.slice(1).filter(r => r[I.comp]).map(r => ({ comp:String(r[I.comp]).trim(), est:String(r[I.est]||''), q:_num(r[I.q]), v:_num(r[I.v]) }));
+  const grupo = e => /execu|conclu/i.test(e) ? 'Contratado' : /cancel|rescin|mal suced/i.test(e) ? 'Cancelado / rescindido' : 'Em preparação';
+  const ordem = ['Segurança hídrica e saneamento rural','Adaptação às mudanças climáticas e recuperação ambiental','Fortalecimento Institucional','Outros custos'];
+  const nomeC = { 'Segurança hídrica e saneamento rural':'C1 · Segurança hídrica', 'Adaptação às mudanças climáticas e recuperação ambiental':'C2 · Adaptação climática', 'Fortalecimento Institucional':'C3 · Fortalecimento institucional', 'Outros custos':'Gestão e outros custos' };
+  const comps = ordem.filter(x => D.some(d => d.comp === x)).concat([...new Set(D.map(d => d.comp))].filter(x => !ordem.includes(x)));
+  const G = ['Contratado','Em preparação','Cancelado / rescindido'], cor = { 'Contratado':'#134f5c', 'Em preparação':'#e0a33a', 'Cancelado / rescindido':'#c9d0d8' };
+  const val = (cp, g, k) => D.filter(d => d.comp === cp && grupo(d.est) === g).reduce((t, d) => t + d[k], 0);
+  const usd = v => 'US$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' mi';
+  const tot = g => comps.reduce((t, cp) => t + val(cp, g, 'v'), 0), totQ = g => comps.reduce((t, cp) => t + val(cp, g, 'q'), 0);
+  box.innerHTML = `<div class="card"><div class="card-title">Plano de aquisições por componente — processos contratados × em preparação</div>
+    <div style="height:260px"><canvas id="aq-ch-comp"></canvas></div>
+    <div class="tr-note">${G.map(g => `<b style="color:${cor[g] === '#c9d0d8' ? '#8a99a8' : cor[g]}">■</b> ${g}: ${totQ(g)} processos (${usd(tot(g))})`).join(' · ')}. Valores estimados no Plano de Aquisições do BID (Portal do Cliente).</div></div>`;
+  window._aqCharts = (window._aqCharts || []).concat([ new Chart(document.getElementById('aq-ch-comp'), { type:'bar',
+    data:{ labels:comps.map(cp => nomeC[cp] || cp), datasets:G.map(g => ({ label:g, data:comps.map(cp => val(cp, g, 'v') / 1e6), backgroundColor:cor[g], borderRadius:3 })) },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'top', align:'end' },
+      tooltip:{ callbacks:{ label:ctx => { const cp = comps[ctx.dataIndex]; return `${ctx.dataset.label}: US$ ${ctx.parsed.x.toLocaleString('pt-BR',{maximumFractionDigits:1})} mi · ${val(cp, ctx.dataset.label, 'q')} processos`; } } } },
+      scales:{ x:{ stacked:true, ticks:{ callback:v => 'US$ ' + v + ' mi' }, grid:{ color:'#eef1f5' } }, y:{ stacked:true, grid:{ display:false } } } } }) ]);
+}
+
 function renderAquis(rows) {
+  { const b = document.getElementById('aquis-content'); if (b) b.remove(); return; } // quadro por categoria retirado a pedido
   if (!rows) {
     document.getElementById('aquis-content').outerHTML =
       '<div id="aquis-content" class="state-box error">Dados de aquisições não disponíveis.<br><small>Verifique se a aba está sendo exportada pelo Apps Script.</small></div>';
@@ -3838,7 +3866,7 @@ async function carregarTudo() {
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
       catch (e) { console.error('[PMR]', e); }
-      try { renderAqEvo(findKey(dados, 'AQUISIÇÕES - EXECUÇÃO', 'AQUISICOES - EXECUCAO')); } catch (e) { console.error('[AQEVO]', e); }
+      try { renderAqEvo(findKey(dados, 'AQUISIÇÕES - EXECUÇÃO', 'AQUISICOES - EXECUCAO')); renderAqComp(findKey(dados, 'PLANO DE AQUISIÇÕES BID', 'PLANO DE AQUISICOES BID')); } catch (e) { console.error('[AQEVO]', e); }
       renderAquis(
         findKey(dados, 'AQUISIÇÕES', 'AQUISICOES')
       );
