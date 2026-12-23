@@ -1315,8 +1315,17 @@ function renderBenefConsol() {
       <a class="bc-pct-l" onclick="irPara('pct', document.querySelector('.nav-item[onclick*=\\'pct\\']'))">ver detalhes ›</a>
     </div>`;
   }
+  let pmStrip = '';
+  if (_pm && _pm.length) {
+    const conc = _pm.filter(p => p.conc), pub = pmPublico(conc), q = conc.filter(p => /quilomb/i.test(p.cls)).length;
+    pmStrip = `<div class="bc-pct" style="background:#f3f7fc;border-color:#dbe6f3">
+      <span class="bc-pct-t" style="color:#1a5f9e">🌉 Passagens molhadas concluídas</span>
+      <div class="bc-pct-n"><div><b>${conc.length}</b><span>passagens</span></div><div><b>${fN(pub.fam)}</b><span>famílias</span></div><div><b>${fN(pub.mul)}</b><span>mulheres</span></div><div><b>${fN(pub.jov)}</b><span>jovens</span></div><div><b>${q}</b><span>em comunidades quilombolas</span></div></div>
+      <span class="bc-pct-l" style="cursor:default;color:var(--muted)">${_pm.filter(p => p.exec).length} em execução · público contado uma vez por comunidade</span>
+    </div>`;
+  }
   box.outerHTML = `<div id="benef-content">
-    ${pctStrip}
+    ${pctStrip}${pmStrip}
     <div class="bc-grid">${blocos}</div>
     <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P). O ritmo compara o executado (A) com o planejado anual P(a) acumulado até 2026; o traço na barra marca o % esperado para a data pelo tempo de projeto.</div>
   </div>`;
@@ -1365,6 +1374,30 @@ function mostrarAtualizacao(id) {
 }
 
 // ── COMUNIDADES TRADICIONAIS (aba PCT) ──
+
+// ── Passagens molhadas (aba PASSAGENS MOLHADAS) ──
+let _pm = null;
+function parsePM(rows) {
+  if (!rows || rows.length < 2) return null;
+  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const h = rows[0].map(nt), c = k => h.findIndex(x => x.includes(k));
+  const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/\./g,'').replace(',','.')); return isNaN(n) ? 0 : n; };
+  const I = { id:c('id'), ano:c('ano previsto'), ter:c('territ'), mun:c('munic'), com:c('comunidade'), coo:c('coord'), sit:c('situa'), rec:c('ano receb'), pap:c('pap'), cls:c('classif'), fam:c('famil'), mul:c('mulher'), jov:c('jove'), apr:c('aprovado'), pago:c('pago') };
+  return rows.slice(1).filter(r => /^pm-/i.test(String(r[I.id] || ''))).map(r => {
+    const cc = String(r[I.coo] || '').split(',').map(x => parseFloat(x));
+    const sit = String(r[I.sit] || '').trim();
+    return { id:r[I.id], ano:+r[I.ano] || null, ter:String(r[I.ter]||'').trim(), mun:String(r[I.mun]||'').trim(), com:String(r[I.com]||'').trim(),
+      lat: isFinite(cc[0]) ? cc[0] : null, lon: isFinite(cc[1]) ? cc[1] : null, sit, conc: /^conclu/i.test(sit), exec: /execu/i.test(sit),
+      rec:+r[I.rec] || null, pap:/^sim/i.test(String(r[I.pap]||'')), cls:String(r[I.cls]||'').trim(),
+      fam:num(r[I.fam]), mul:num(r[I.mul]), jov:num(r[I.jov]), apr:num(r[I.apr]), pago:num(r[I.pago]) };
+  });
+}
+// público sem dupla contagem: passagens da mesma comunidade (mesmo município e mesmos números) contam uma vez
+function pmPublico(lista) {
+  const vis = new Set(); let fam = 0, mul = 0, jov = 0;
+  lista.forEach(p => { const k = p.mun + '|' + p.fam + '|' + p.mul + '|' + p.jov; if (!p.fam || vis.has(k)) return; vis.add(k); fam += p.fam; mul += p.mul; jov += p.jov; });
+  return { fam, mul, jov };
+}
 let _pct = null, _pctF = { terr:'Todos', mun:'Todos', pol:'Todas', q:'' };
 function parsePCT(rows) {
   const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
@@ -1444,6 +1477,11 @@ function renderPCT(rows) {
   const chip = p => `<span class="pct-chip" style="color:${corPol[p] || '#5a6b7c'};background:${(corPol[p] || '#5a6b7c')}14;border-color:${(corPol[p] || '#5a6b7c')}33">${p}</span>`;
   const sel = (k, arr, rot, todos) => `<span><label>${rot}:</label><select class="acord-sel" onchange="filtrarPCT('${k}', this.value)">${[todos, ...arr].map(o => `<option ${o === f[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></span>`;
   const segTxt = Object.entries(segs).filter(([k]) => !/especific/i.test(k)).sort((a,b) => b[1].n - a[1].n).map(([k,v]) => `${v.n} ${k.toLowerCase()}`).join(' · ');
+  const pmPCT = (_pm || []).filter(p => /quilomb|indig/i.test(p.cls) && (p.conc || p.exec));
+  const pmPCTHtml = pmPCT.length ? `<div class="card" style="margin-top:14px"><div class="card-title">🌉 Passagens molhadas em comunidades tradicionais</div>
+    <table class="tbl"><thead><tr><th>Comunidade</th><th>Município</th><th>Situação</th><th style="text-align:right">Famílias</th></tr></thead><tbody>
+    ${pmPCT.map(p => `<tr><td>${p.com}</td><td>${p.mun}</td><td>${p.conc ? '<span class="pill pill-green">✓ Concluída</span>' : '<span class="pill pill-yellow">Em execução</span>'}</td><td style="text-align:right">${p.fam ? fN(p.fam) : '—'}</td></tr>`).join('')}
+    </tbody></table><div class="tr-note">${(_pm || []).filter(p => /quilomb|indig/i.test(p.cls) && !p.conc && !p.exec).length} passagens previstas em outras comunidades tradicionais.</div></div>` : '';
   box.outerHTML = `<div id="pct-content">
     <div class="pct-hero">
       <div class="pct-nums">
@@ -1476,6 +1514,7 @@ function renderPCT(rows) {
       </div>` : ''}
     </div>
 
+    ${pmPCTHtml}
   </div>`;
 }
 
@@ -1553,6 +1592,11 @@ function renderTerr(rows) {
       <text x="${g.cx}" y="${g.cy + 3.8}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134f5c">${numDe(T)}</text></g>`;
   }).join('');
   const selG = D.ters.find(t => t.nome === _terrSel);
+  const pmPts = (_pm || []).filter(p => p.lat !== null && p.lon !== null).map(p => {
+    const x = (p.lon - PI_MAPA.minx) * PI_MAPA.sc, y = (PI_MAPA.maxy - p.lat) * PI_MAPA.sc;
+    const cor = p.conc ? '#1a5f9e' : p.exec ? '#e0a33a' : '#9aa8b5';
+    return `<rect x="${(x-3.2).toFixed(1)}" y="${(y-3.2).toFixed(1)}" width="6.4" height="6.4" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})" fill="${p.conc || p.exec ? cor : '#fff'}" stroke="${cor}" stroke-width="1.3" pointer-events="visiblePainted"><title>Passagem molhada ${p.id} · ${p.com} (${p.mun}) · ${p.sit}</title></rect>`;
+  }).join('');
   const ptsSel = selG && geoDe(selG) ? `<path d="${geoDe(selG).d}" fill="none" stroke="#0F6E56" stroke-width="2.2" stroke-linejoin="round" pointer-events="none"/>` : '';
   // matriz
   const maxA = {}; acoesUsadas.forEach(a => maxA[a] = Math.max(1, ...D.ters.map(T => (T.acoes[a] || {}).tot || 0)));
@@ -1578,9 +1622,9 @@ function renderTerr(rows) {
       <div class="card tr-map">
         <div class="card-title">Território de atuação do PSI</div>
         <div class="tr-mapwrap"><svg viewBox="-12 -12 ${PI_MAPA.W + 24} ${PI_MAPA.H + 24}" style="width:100%;max-height:440px">
-          <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}</svg>
+          <path d="${PI_MAPA.d}" fill="#f7f9fa" stroke="#c9d4dc" stroke-width="1"/>${pts}${ptsSel}${pmPts}</svg>
           <div class="tr-leg">${ordemV.map(t => `<div class="${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><i style="background:${ativo(t) ? '#2a9d72' : '#c3ccd5'}">${numDe(t)}</i>${t.nome.toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}</div>`).join('')}</div></div>
-        <div class="tr-note">Verde mais forte = mais investimento · cinza = sem ação prevista · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.</div>
+        <div class="tr-note">Verde mais forte = mais investimento · cinza = sem ação prevista · em branco: municípios fora da área do PSI. Clique num território para ver o resumo.${_pm ? `<br>◆ Passagens molhadas: <b style="color:#1a5f9e">◆ concluídas (${_pm.filter(p=>p.conc).length})</b> · <b style="color:#e0a33a">◆ em execução (${_pm.filter(p=>p.exec).length})</b> · <b style="color:#9aa8b5">◇ previstas (${_pm.filter(p=>!p.conc&&!p.exec).length})</b>` : ''}</div>
       </div>
       <div class="tr-side">
         <div class="card">
@@ -3609,6 +3653,7 @@ async function carregarTudo() {
       );
       registrarDatas(dados);
       { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
+      try { _pm = parsePM(findKey(dados, 'PASSAGENS MOLHADAS', 'PASSAGENS_MOLHADAS')); } catch (e) { console.error('[PM]', e); }
       try { renderPCT(findKey(dados, 'PCT', 'pct', 'COMUNIDADES TRADICIONAIS')); } catch (e) { console.error('[PCT]', e); }
       try { renderTerr(findKey(dados, 'AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO', 'Ação por território', 'AÇÕES POR TERRITÓRIO')); } catch (e) { console.error('[TERR]', e); }
       try { renderMetaPMR(findKey(dados, 'PMR', 'pmr')); renderBenefConsol(); }
