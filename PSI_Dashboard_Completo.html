@@ -744,7 +744,7 @@ body.present .exit-present { display:block; }
   .rp-org-h { display:flex; justify-content:space-between; font-size:12pt; color:#134f5c; margin-bottom:2mm; } .rp-org-h span { font-size:10pt; font-weight:700; }
   .rp-org-g { display:grid; grid-template-columns:repeat(5,1fr); gap:2mm; } .rp-org-g span { display:block; font-size:7pt; color:#5a6b7c; text-transform:uppercase; } .rp-org-g b { font-size:10.5pt; }
   .rp-pts { margin-top:2mm; font-size:9pt; } .rp-pts > span { font-size:7.5pt; color:#b5443f; text-transform:uppercase; font-weight:700; } .rp-pts ul { margin:1mm 0 0 4mm; padding:0; }
-  .rp-lst { font-size:9.5pt; line-height:1.45; } .rp-lst small { color:#6b7a89; }
+  .rp-lst { font-size:9.5pt; line-height:1.45; padding-left:6mm; margin:1mm 0 3mm; } ul.rp-lst { list-style:disc; } ol.rp-lst { list-style:decimal; } .rp-lst li { display:list-item; margin-bottom:1mm; } .rp-lst small { color:#6b7a89; }
   .rp-resumo { font-size:10.5pt; } .rp-resumo h2 { font-size:12.5pt; margin:5mm 0 2mm; } .rp-resumo p { margin-bottom:2mm; }
   .rp-res-tit { border-left:4px solid #134f5c; padding-left:4mm; margin-bottom:4mm; } .rp-res-tit small { text-transform:uppercase; letter-spacing:1.5px; color:#1d6b6b; font-size:8.5pt; } .rp-res-tit h1 { font-size:16pt; margin:1mm 0; color:#134f5c; } .rp-res-tit p { font-size:9pt; color:#5a6b7c; margin:0; }
 }
@@ -2065,6 +2065,9 @@ function relColetar() {
   // salvaguardas
   const salv = todos.filter(a => /salvaguard/i.test(a.setor) || /salvaguard|pgas|clpi|socioambient/i.test(a.atividade));
   const salvAb = salv.filter(a => classifyStatus(a.status) !== 'concluido');
+  const salvConc = salv.filter(a => classifyStatus(a.status) === 'concluido');
+  const salvAnd = salv.filter(a => classifyStatus(a.status) === 'andamento');
+  const atrList = todos.filter(atrasado);
   // riscos
   const riscos = {};
   (window._rawMatriz || []).forEach((r, i) => { if (i === 0) return; const rk = String(r[10] || '').trim(), at = String(r[0] || '').trim(); if (!rk || !at) return;
@@ -2072,7 +2075,7 @@ function relColetar() {
   const pct = _pct || [];
   const pctRes = { com: pct.length, fam: pct.reduce((s,x) => s + (x.fam || 0), 0), quil: pct.filter(x => x.quil > 0).length,
     ind: pct.filter(x => x.ind > 0).length, mun: new Set(pct.map(x => x.mun)).size };
-  return { COMP, fin, exeT, compT, totalUSD, esp, metas, benef, org, ORG, planT, acT, missaoSt, salvAb, riscos, cist: window._cistRes || null, pctRes, terr: _terr };
+  return { COMP, fin, exeT, compT, totalUSD, esp, metas, benef, org, ORG, planT, acT, missaoSt, salvAb, salvConc, salvAnd, atrList, riscos, cist: window._cistRes || null, pctRes, terr: _terr };
 }
 
 function relAvaliacao(R) {
@@ -2086,11 +2089,23 @@ function relAvaliacao(R) {
   const abaixo = R.metas.filter(x => x.plan26 > 0 && (x.exec26 || 0) / x.plan26 < 0.5);
   const acima = R.metas.filter(x => x.plan26 > 0 && (x.exec26 || 0) / x.plan26 >= 1);
   txt.push(`<p>Nas metas físicas acompanhadas, <b>${acima.length}</b> estão no ritmo ou acima do planejado até 2026 e <b>${abaixo.length}</b> estão abaixo de 50% do planejado${abaixo.length ? ` (${abaixo.slice(0,5).map(x => x.desc.replace(/\s*\(.*?\)\s*/g,' ').trim().toLowerCase()).join('; ')}${abaixo.length > 5 ? '; entre outras' : ''})` : ''}.${R.cist && R.cist.meta ? ` Nas cisternas, foram entregues ${R.cist.entregues.toLocaleString('pt-BR')} de ${R.cist.meta.toLocaleString('pt-BR')} unidades contratadas (${P(R.cist.entregues / R.cist.meta)}), ritmo insuficiente para o cumprimento da meta.` : ''}</p>`);
-  txt.push(`<p>Quanto à governança, há <b>${R.acT.ab}</b> acordos em aberto, dos quais <b>${R.acT.atr}</b> com prazo vencido. Dos ${R.missaoSt.total} acordos da missão de outubro/2026, ${R.missaoSt.conc} foram concluídos e ${R.missaoSt.atr} estão em atraso. ${R.acT.atr > 10 ? 'O volume de pendências recomenda priorizar os acordos vinculados aos produtos críticos e intensificar o acompanhamento nas reuniões RR5.' : ''}</p>`);
+  const uses = ['SAF','SEMARH','INTERPI'].filter(k => R.org[k].atr);
+  txt.push(`<p>Quanto à governança, a UCP/SEPLAN acompanha <b>${R.acT.total}</b> acordos, dos quais <b>${R.acT.ab}</b> em aberto e <b>${R.acT.atr}</b> com prazo vencido${uses.length ? ` — ${uses.map(k => `${R.org[k].atr} da ${k}`).join(', ')}` : ''}. Dos ${R.missaoSt.total} acordos da missão de outubro/2026, ${R.missaoSt.conc} foram concluídos e ${R.missaoSt.atr} estão em atraso.</p>`);
+  const pend = R.atrList.filter(a => !/seplan/i.test(a.nivel) || /\//.test(a.nivel)).slice(0, 10);
+  if (pend.length) txt.push(`<p><b>Principais pendências de acordos:</b></p><ul class="rp-lst">${pend.map(a => `<li>${a.atividade.replace(/\(miss[aã]o out26\)/i,'').replace(/\(MA26\)/,'')} <small>(${a.nivel}${a.prazo && a.prazo !== '—' ? ' · prazo ' + a.prazo : ''})</small></li>`).join('')}</ul>`);
+  if (R.salvAb.length) txt.push(`<p>Na agenda de salvaguardas, gênero e PCT permanecem <b>${R.salvAb.length}</b> acordos em aberto, que devem ser tratados nas reuniões de coordenação mensais de Gênero e Diversidade.</p>`);
   const b = R.benef;
   if (b.fam.ex || b.mul.ex) txt.push(`<p>No público atendido, ${b.fam.ex ? `${b.fam.ex.toLocaleString('pt-BR')} famílias` : ''}${b.mul.ex ? `, ${b.mul.ex.toLocaleString('pt-BR')} mulheres` : ''}${b.jov.ex ? `, ${b.jov.ex.toLocaleString('pt-BR')} jovens` : ''}${b.pct.ex ? ` e ${b.pct.ex.toLocaleString('pt-BR')} pessoas de povos e comunidades tradicionais` : ''} foram alcançados até 2026, com destaque para a regularização fundiária. O início dos repasses dos PAPs em 2027 deve ampliar significativamente esses números.</p>`);
-  txt.push(`<p><b>Recomendações do Monitoramento:</b> (i) plano de aceleração com a SAF, com foco em cisternas, sistemas coletivos de abastecimento e PAPs; (ii) cumprimento dos acordos da missão em atraso antes da próxima missão; (iii) definição das estratégias de implementação ainda pendentes; (iv) reforço da supervisão socioambiental das obras; e (v) preparação da Revisão de Meio Termo de 2027 com base nas evidências deste relatório.</p>`);
   return txt.join('');
+}
+function relRecomendacoes(R) {
+  return `<p>Com base na análise acima, a Coordenação de Monitoramento e Avaliação recomenda:</p><ol class="rp-lst">
+    <li>Pactuar com a SAF um plano de aceleração, com foco em cisternas, sistemas coletivos de abastecimento e PAPs.</li>
+    <li>Concluir os acordos da missão de outubro/2026 em atraso antes da próxima missão de supervisão.</li>
+    <li>Definir as estratégias de implementação ainda pendentes (sistemas coletivos, PRADAs e novos lotes de cisternas).</li>
+    <li>Reforçar a supervisão socioambiental das obras, especialmente das passagens molhadas.</li>
+    <li>Preparar a Revisão de Meio Termo de 2027 com base nas evidências deste relatório, incluindo a realocação de recursos.</li>
+  </ol>`;
 }
 
 function gerarRelatorio(tipo) {
@@ -2131,7 +2146,10 @@ function gerarRelatorio(tipo) {
     </section>`;
     const sec3 = `<section><h2>3. Situação por secretaria</h2>
       ${R.ORG.map(k => { const o = R.org[k]; return `<div class="rp-org"><div class="rp-org-h"><b>${k}</b>${o.def !== null ? `<span style="color:${o.def > 0.5 ? '#b5443f' : o.def > 0.2 ? '#a87412' : '#2b7a4b'}">Déficit de execução: ${P(o.def)}</span>` : ''}</div>
-        <div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos em aberto</span><b>${o.ab}</b></div><div><span>Acordos atrasados</span><b style="color:${o.atr ? '#b5443f' : 'inherit'}">${o.atr}</b></div><div><span>Acordos concluídos</span><b>${o.conc}</b></div></div>
+        ${k === 'SEPLAN'
+          ? `<div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos acompanhados</span><b>${R.acT.total}</b></div><div><span>Concluídos</span><b>${R.acT.conc}</b></div><div><span>Em acompanhamento</span><b>${R.acT.ab}</b></div></div>
+             <p class="rp-nota">Como coordenadora do projeto (UCP), a SEPLAN acompanha os acordos de todas as unidades subexecutoras; as pendências são atribuídas aos órgãos responsáveis por cada ação.</p>`
+          : `<div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos em aberto</span><b>${o.ab}</b></div><div><span>Acordos atrasados</span><b style="color:${o.atr ? '#b5443f' : 'inherit'}">${o.atr}</b></div><div><span>Acordos concluídos</span><b>${o.conc}</b></div></div>`}
         ${o.pautas.length ? `<div class="rp-pts"><span>Pontos críticos</span><ul>${o.pautas.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`; }).join('')}
     </section>`;
     const b = R.benef;
@@ -2139,14 +2157,17 @@ function gerarRelatorio(tipo) {
     const sec4 = `<section><h2>4. Salvaguardas, Gênero, Jovens e Povos e Comunidades Tradicionais</h2>
       <h3>Público atendido até 2026</h3><table class="rp-tab"><thead><tr><th>Público</th><th>Atendidos</th><th>Meta</th><th>% da meta</th></tr></thead><tbody>${lin('Famílias', b.fam)}${lin('Mulheres', b.mul)}${lin('Jovens', b.jov)}${lin('Povos e comunidades tradicionais', b.pct)}</tbody></table>
       ${R.pctRes.com ? `<h3>Povos e comunidades tradicionais</h3><p>O projeto mapeia <b>${fN(R.pctRes.com)}</b> comunidades tradicionais em ${fN(R.pctRes.mun)} municípios${R.pctRes.quil ? `, das quais ${R.pctRes.quil} com público quilombola` : ''}${R.pctRes.ind ? ` e ${R.pctRes.ind} com público indígena` : ''}. A participação do Especialista em PCT nas consultas livres, prévias e informadas (CLPI) é acompanhada como acordo da missão de outubro/2026.</p>` : ''}
-      <h3>Salvaguardas ambientais e sociais</h3><p>Há <b>${R.salvAb.length}</b> acordos de salvaguardas, gênero e PCT em aberto.</p>
-      ${R.salvAb.length ? `<ul class="rp-lst">${R.salvAb.slice(0,12).map(a => `<li>${a.atividade.replace(/\(miss[aã]o out26\)/i,'')} <small>(${a.nivel}${a.prazo && a.prazo !== '—' ? ' · prazo ' + a.prazo : ''})</small></li>`).join('')}</ul>` : ''}
+      <h3>Salvaguardas ambientais e sociais</h3>
+      <p>O projeto fortaleceu sua estrutura de gestão ambiental e social, com equipe de salvaguardas reforçada nas coexecutoras (4 consultores na SAF, 2 na SEMARH, 1 no INTERPI e 3 na SEPLAN), capacitação nos procedimentos SECAP/PGAS em parceria com o FIDA e a organização do Workshop de Gestão Socioambiental com BID e FIDA. Os Planos de Ação de Juventude e de Povos e Comunidades Tradicionais foram entregues para revisão dos financiadores.</p>
+      ${R.salvConc.length ? `<p><b>Entregas concluídas na agenda de salvaguardas, gênero e PCT (${R.salvConc.length}):</b></p><ul class="rp-lst">${R.salvConc.slice(0,10).map(a => `<li>${a.atividade.replace(/\(miss[aã]o out26\)/i,'').replace(/\(MA26\)/,'')}</li>`).join('')}</ul>` : ''}
+      ${R.salvAnd.length ? `<p><b>Em andamento (${R.salvAnd.length}):</b></p><ul class="rp-lst">${R.salvAnd.slice(0,8).map(a => `<li>${a.atividade.replace(/\(miss[aã]o out26\)/i,'').replace(/\(MA26\)/,'')}</li>`).join('')}</ul>` : ''}
     </section>`;
     const rk = Object.entries(R.riscos);
     const sec5 = rk.length ? `<section><h2>5. Riscos e ações de mitigação</h2>
       ${rk.map(([n, acs]) => `<h3>${n}</h3><table class="rp-tab"><thead><tr><th>Ação de mitigação</th><th>Prazo</th><th>Status</th></tr></thead><tbody>${acs.map(a => `<tr><td>${a.at}</td><td>${a.prazo || '—'}</td><td>${a.st || '—'}</td></tr>`).join('')}</tbody></table>`).join('')}
     </section>` : '';
-    const sec6 = `<section><h2>${rk.length ? 6 : 5}. Avaliação do Monitoramento</h2>${relAvaliacao(R)}</section>`;
+    const nA = rk.length ? 6 : 5;
+    const sec6 = `<section><h2>${nA}. Avaliação do Monitoramento</h2>${relAvaliacao(R)}<h2 style="margin-top:8mm">${nA + 1}. Recomendações do Monitoramento</h2>${relRecomendacoes(R)}</section>`;
     corpo = capa + `<div class="rp-body">${sec1}${sec2}${sec3}${sec4}${sec5}${sec6}</div>`;
   } else {
     const b = R.benef;
@@ -2162,8 +2183,8 @@ function gerarRelatorio(tipo) {
       <ul class="rp-lst">${pautas.join('')}</ul>
       <h2>Governança e acordos</h2>
       <p>Estão em acompanhamento ${R.acT.total} acordos, sendo ${R.acT.ab} em aberto e ${R.acT.atr} com prazo vencido. Dos ${R.missaoSt.total} acordos da missão de outubro/2026, ${R.missaoSt.conc} foram concluídos e ${R.missaoSt.atr} estão em atraso.</p>
-      <h2>Avaliação e recomendações do Monitoramento</h2>
-      ${relAvaliacao(R).split('</p>').slice(-2).join('</p>')}
+      <h2>Recomendações do Monitoramento</h2>
+      ${relRecomendacoes(R)}
     </div>`;
   }
 
