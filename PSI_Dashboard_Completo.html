@@ -1094,11 +1094,20 @@ const normStatus = s => String(s||'').toLowerCase()
 function classifyStatus(s) {
   const n = normStatus(s);
   if (n.includes('conclu')) return 'concluido';
+  if (n.includes('cancel')) return 'cancelado';
   if (n.includes('andamento')) return 'andamento';
   if (n.includes('atraso')) return 'atraso';
   if (n.includes('nao inici') || n.includes('nao_inici') || n === '' || n === '—') return 'naoIniciado';
   return 'naoIniciado';
 }
+
+// Atraso calculado pelo prazo: em aberto e com prazo antes de hoje
+function sitAcordo(a) {
+  const c = classifyStatus(a.status); if (c === 'concluido' || c === 'cancelado') return c;
+  const d = prazoData(a.prazo), h = new Date(); h.setHours(0,0,0,0);
+  return d ? (d < h ? 'atraso' : c === 'atraso' ? 'andamento' : c) : c;
+}
+function diasAcordo(a) { const d = prazoData(a.prazo), h = new Date(); h.setHours(0,0,0,0); return d ? Math.round((d - h) / 864e5) : null; }
 
 function pillAcord(s) {
   const cls = classifyStatus(s);
@@ -2278,8 +2287,8 @@ const dataISO2BR = v => { const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2
 function abrirAcordo(i) {
   const novo = i < 0, a = novo ? { _aba: AC_ABAS.reunioes } : _acLista[i];
   const val = k => { const v = a[k === 'orgao' ? 'nivel' : k]; return v && v !== '—' ? String(v) : ''; };
-  const orgs = ['SAF','SEMARH','INTERPI','SEPLAN'];
-  const sts = ['Não iniciado','Em andamento','Em atraso','Concluído'];
+  const orgs = ['SAF','SEMARH','INTERPI','SADA','SEPLAN'];
+  const sts = ['Não iniciado','Em andamento','Concluído','Cancelado'];
   const campo = ([k, rot, tipo]) => {
     const v = val(k);
     let inp;
@@ -2367,20 +2376,20 @@ function relColetar() {
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   const dt = v => { const m = String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], m[2]-1, +m[1]) : null; };
   const todos = [].concat(ACORDOS_FONTES.missao26 || [], ACORDOS_FONTES.revisao || [], ACORDOS_FONTES.reunioes || [], ACORDOS_FONTES.matriz || []);
-  const atrasado = a => { const st = classifyStatus(a.status); if (st === 'concluido') return false; if (st === 'atraso') return true; const p = dt(a.prazo); return p && p < hoje; };
+  const atrasado = a => { const st = sitAcordo(a); if (st === 'concluido') return false; if (st === 'atraso') return true; const p = dt(a.prazo); return p && p < hoje; };
   todos.forEach(a => { const o = String(a.nivel).toUpperCase(); ORG.filter(k => o.includes(k)).forEach(k => {
-    if (classifyStatus(a.status) === 'concluido') org[k].conc++; else { org[k].ab++; if (atrasado(a)) org[k].atr++; } }); });
-  const acT = { total: todos.length, conc: todos.filter(a => classifyStatus(a.status) === 'concluido').length, atr: todos.filter(atrasado).length };
+    if (sitAcordo(a) === 'concluido') org[k].conc++; else { org[k].ab++; if (atrasado(a)) org[k].atr++; } }); });
+  const acT = { total: todos.length, conc: todos.filter(a => sitAcordo(a) === 'concluido').length, atr: todos.filter(atrasado).length };
   acT.ab = acT.total - acT.conc;
   const missao = (ACORDOS_FONTES.missao26 || []).filter(a => /missao out26|missão out26/i.test(a.atividade));
-  const missaoSt = { total: missao.length, conc: missao.filter(a => classifyStatus(a.status) === 'concluido').length, atr: missao.filter(atrasado).length };
+  const missaoSt = { total: missao.length, conc: missao.filter(a => sitAcordo(a) === 'concluido').length, atr: missao.filter(atrasado).length };
   // pautas manuais
   (findKey(D, 'PAUTAS') || []).forEach((r, i) => { const o = String(r[0]||'').toUpperCase(), t = String(r[1]||'').trim();
     if (!t || (i === 0 && /pauta/i.test(t))) return; ORG.filter(k => o.includes(k)).forEach(k => org[k].pautas.push(t)); });
   // salvaguardas
   const salv = todos.filter(a => /salvaguard/i.test(a.setor) || /salvaguard|pgas|clpi|socioambient/i.test(a.atividade));
-  const salvAb = salv.filter(a => classifyStatus(a.status) !== 'concluido');
-  const salvConc = salv.filter(a => classifyStatus(a.status) === 'concluido');
+  const salvAb = salv.filter(a => sitAcordo(a) !== 'concluido');
+  const salvConc = salv.filter(a => sitAcordo(a) === 'concluido');
   const salvAnd = salv.filter(a => classifyStatus(a.status) === 'andamento');
   const atrList = todos.filter(atrasado);
   // riscos
@@ -2543,9 +2552,9 @@ function prazoData(d) {
   return new Date(y, m[2]-1, m[1]);
 }
 function situacaoAtraso(a) {
-  const c = classifyStatus(a.status);
-  if (c === 'concluido') return null;
-  if (c === 'atraso') return 'Em atraso';
+  const c = sitAcordo(a);
+  if (c === 'concluido' || c === 'cancelado') return null;
+  if (c === 'atraso') return prazoData(a.prazo) ? 'Prazo vencido' : 'Em atraso';
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   const d = prazoData(a.prazo);
   return d && d < hoje ? 'Prazo vencido' : null;
@@ -2627,7 +2636,7 @@ function renderAcordos(filtro, fonte) {
   const _statusUniq = {};
   dados.forEach(a => {
     stats.total++;
-    const cls = classifyStatus(a.status);
+    const cls = sitAcordo(a);
     stats[cls]++;
     const sv = String(a.status||'').trim() || '(vazio)';
     _statusUniq[sv] = (_statusUniq[sv]||0)+1;
@@ -2635,10 +2644,13 @@ function renderAcordos(filtro, fonte) {
 
 
   _acLista = [];
-  const abertos = dados.filter(a => classifyStatus(a.status) !== 'concluido');
+  const abertos = dados.filter(a => sitAcordo(a) !== 'concluido')
+    .map(a => ({ a, d: prazoData(a.prazo) })).sort((x,y) => (x.d ? +x.d : Infinity) - (y.d ? +y.d : Infinity) || 0).map(x => x.a); // mais vencido primeiro; sem data no fim
   const rows = abertos.map((a,i) => {
-    const [cls,ic] = pillAcord(a.status);
-    const respStr = [a.respUse, a.respUcp].filter(v => v && v !== '—').join(' / ') || a.resp || '—';
+    const [cls,ic] = pillAcord(a.status), nd = diasAcordo(a);
+    const pz = nd === null ? '' : nd < 0 ? `<div style="color:#b42318;font-weight:700;font-size:10px">vencido há ${-nd} dia${nd === -1 ? '' : 's'}</div>` : nd <= 8 ? `<div style="color:#8a5a00;font-weight:700;font-size:10px">${nd === 0 ? 'vence hoje' : nd === 1 ? 'vence amanhã' : `vence em ${nd} dias`}</div>` : '';
+    const tem = v => v && v !== '—';
+    const respStr = tem(a.respUse) ? `<b>${a.respUse}</b>${tem(a.respUcp) ? `<div style="font-size:10px;color:var(--muted)">UCP acompanha: ${a.respUcp}</div>` : ''}` : tem(a.respUcp) ? `<b>${a.respUcp}</b>` : a.resp || '—';
     return `<tr>
       <td>${i+1}</td>
       <td><span class="pill pill-blue" style="font-size:9px">${a.nivel}</span></td>
@@ -2646,7 +2658,7 @@ function renderAcordos(filtro, fonte) {
       <td class="acord-activity">${a.atividade}</td>
       <td style="font-size:11px">${respStr}</td>
       <td style="font-size:11px;white-space:nowrap">${a.inicio || '—'}</td>
-      <td style="font-size:11px;white-space:nowrap">${a.prazo || '—'}</td>
+      <td style="font-size:11px;white-space:nowrap">${a.prazo || '—'}${pz}</td>
       <td><span class="pill ${cls}">${ic} ${a.status}</span></td>
       <td style="font-size:11px;color:var(--muted);max-width:240px" id="acobs-${_acLista.push(a) - 1}">${obsCell(a, _acLista.length - 1)}</td>
       <td style="font-size:10px;color:var(--muted)">${a.indicador || '—'}</td>
@@ -2675,7 +2687,7 @@ function renderAcordos(filtro, fonte) {
   ACORDOS_DATA.filter(a => filtroResp === 'Todos' || splitResp(a).includes(filtroResp)).forEach(a => {
     const o = String(a.nivel||'').trim() || 'Sem órgão';
     const st = porOrgao[o] || (porOrgao[o] = {total:0,concluido:0,andamento:0,atraso:0,naoIniciado:0});
-    st.total++; st[classifyStatus(a.status)]++;
+    st.total++; st[sitAcordo(a)]++;
   });
   const orgCards = Object.entries(porOrgao).sort((x,y) => y[1].total - x[1].total).map(([o, st]) => {
     const w = k => (st[k]/st.total*100).toFixed(1);
@@ -2748,7 +2760,7 @@ function renderAcordos(filtro, fonte) {
         </table>
       </div>
     </div>
-    ${_acVerConc ? (() => { const cc = dados.filter(a => classifyStatus(a.status) === 'concluido');
+    ${_acVerConc ? (() => { const cc = dados.filter(a => sitAcordo(a) === 'concluido');
       return `<div class="card" id="ac-conc"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="card-title" style="margin:0">${cfg.label} — ${cc.length} acordos concluídos</div><button class="btn-clear" onclick="verConcluidos()">fechar</button></div>
         <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Setor</th><th>Atividade</th><th>Responsável</th><th>Prazo</th><th>Observação</th></tr></thead>
         <tbody>${cc.map((a,i) => `<tr><td>${i+1}</td><td style="font-size:10px;color:var(--muted)">${a.setor || '—'}</td><td class="acord-activity">${a.atividade}</td><td style="font-size:11px">${[a.respUse, a.respUcp].filter(v => v && v !== '—').join(' / ') || a.resp || '—'}</td><td style="font-size:11px;white-space:nowrap">${a.prazo || '—'}</td><td style="font-size:11px;color:var(--muted)">${a.obs || '—'}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);text-align:center">Nenhum concluído neste filtro.</td></tr>'}</tbody></table></div></div>`; })() : ''}
@@ -2762,7 +2774,7 @@ function renderVisaoGeral(dados) {
   const todosAcordos = Object.values(ACORDOS_FONTES).flat();
   const acStats = {total:todosAcordos.length, conc:0, and:0, atr:0, ni:0};
   todosAcordos.forEach(a => {
-    const cls = classifyStatus(a.status);
+    const cls = sitAcordo(a);
     if(cls==='concluido') acStats.conc++;
     else if(cls==='andamento') acStats.and++;
     else if(cls==='atraso') acStats.atr++;
@@ -2808,11 +2820,11 @@ function renderVisaoGeral(dados) {
   // Alertas automáticos
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   const parseData = d => { const m = String(d||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if(!m) return null; const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, m[2]-1, m[1]); };
-  const atrasados = todosAcordos.filter(a => classifyStatus(a.status) === 'atraso').length;
-  const vencidos  = todosAcordos.filter(a => { const c = classifyStatus(a.status); const d = parseData(a.prazo); return c !== 'concluido' && c !== 'atraso' && d && d < hoje; }).length;
-  const em30      = todosAcordos.filter(a => { const d = parseData(a.prazo); return classifyStatus(a.status) !== 'concluido' && d && d >= hoje && (d - hoje) <= 30*864e5; }).length;
+  const atrasados = todosAcordos.filter(a => sitAcordo(a) === 'atraso').length;
+  const vencidos  = todosAcordos.filter(a => { const c = sitAcordo(a); const d = parseData(a.prazo); return c !== 'concluido' && c !== 'atraso' && d && d < hoje; }).length;
+  const em30      = todosAcordos.filter(a => { const d = parseData(a.prazo); return sitAcordo(a) !== 'concluido' && d && d >= hoje && (d - hoje) <= 30*864e5; }).length;
   const alertas = [];
-  if (atrasados) alertas.push(['crit','!', `<strong>${atrasados}</strong> acordo(s) marcados como <strong>em atraso</strong>`, 'acordos']);
+  if (atrasados) alertas.push(['crit','!', `<strong>${atrasados}</strong> acordo(s) com <strong>prazo vencido</strong>`, 'acordos']);
   if (vencidos)  alertas.push(['crit','⏰', `<strong>${vencidos}</strong> acordo(s) com prazo vencido e status ainda não atualizado`, 'acordos']);
   if (em30)      alertas.push(['warn','📅', `<strong>${em30}</strong> acordo(s) vencem nos próximos 30 dias`, 'acordos']);
   if (indStats.vermelho) alertas.push(['crit','▼', `<strong>${indStats.vermelho}</strong> indicador(es) em situação crítica frente ao ritmo esperado (${pct(esp)})`, 'ind']);
@@ -4043,7 +4055,7 @@ async function carregarTudo() {
       // nome real de cada aba (para gravar as observações) e histórico de edições
       const abaDe = raw => Object.keys(ac).find(k => ac[k] === raw) || '';
       [['missao26', rawMissao26], ['revisao', rawRevisao], ['reunioes', rawReunioes], ['matriz', rawMatriz]].forEach(([f, raw]) => {
-        const nome = abaDe(raw); ACORDOS_FONTES[f].forEach(a => a._aba = nome);
+        const nome = abaDe(raw); ACORDOS_FONTES[f].forEach(a => a._aba = nome); ACORDOS_FONTES[f] = ACORDOS_FONTES[f].filter(a => classifyStatus(a.status) !== 'cancelado');
       });
       _acHist = {};
       (findKey(ac, 'HISTORICO', 'HISTÓRICO') || []).slice(1).forEach(r => {
