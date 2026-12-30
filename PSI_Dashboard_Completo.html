@@ -726,8 +726,11 @@ body.present .exit-present { display:block; }
 .login-box label { text-align:left; font-size:11.5px; font-weight:600; color:#4a5560; margin-bottom:12px; }
 .login-box input { display:block; width:100%; box-sizing:border-box; margin-top:5px; padding:10px 12px; border:1px solid #cfd8e1; border-radius:8px; font:inherit; font-size:14px; }
 .login-box button { margin-top:4px; padding:11px; border:none; border-radius:8px; background:#134f5c; color:#fff; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+.login-box .login-alt { background:none; color:#134f5c; text-decoration:underline; padding:11px 0 4px; }
+.login-box label[hidden] { display:none; }
 .login-box small { margin-top:12px; font-size:11px; color:#8a99a8; }
 #login-msg { color:#b5443f; font-size:12px; min-height:16px; margin-bottom:6px; }
+.ac-st { display:block; font-size:11px; font-weight:600; margin-bottom:6px; } .ac-st select { display:block; width:100%; margin-top:3px; padding:6px; border:1px solid #cfd8e1; border-radius:6px; font:inherit; font-size:13px; }
 .ac-edit { font-size:11px; border:none; background:none; color:#6b7a89; cursor:pointer; padding:0 0 0 8px; font-family:inherit; }
 .ac-edit:hover { color:#134f5c; text-decoration:underline; }
 .ac-form textarea { width:100%; box-sizing:border-box; min-height:90px; font:inherit; font-size:12px; padding:8px; border:1px solid #c9d6e3; border-radius:6px; margin-top:6px; }
@@ -752,9 +755,14 @@ body.present .exit-present { display:block; }
 .adm-bar { display:flex; align-items:center; gap:8px; } .adm-on { font-size:11px; color:#a87412; font-weight:600; }
 .rl-wrap { max-width:900px; }
 .rl-intro, .rl-dica { font-size:13px; color:var(--muted); }
-.rl-opts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0; }
+.rl-opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:16px; margin:16px 0; }
 .rl-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:22px; display:flex; flex-direction:column; }
 .rl-card h3 { margin:6px 0; color:#134f5c; } .rl-card p { font-size:13px; color:#4a5560; flex:1; }
+.rl-per { font-size:13px; color:#4a5560; } .rl-per select { margin-left:6px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font:inherit; }
+#rel-des { position:fixed; inset:0; z-index:9000; background:#f3f5f8; overflow:auto; padding:0 12px 40px; } #rel-des[hidden] { display:none; }
+.rd-bar { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; gap:10px; max-width:760px; margin:0 auto; padding:12px 0; background:#f3f5f8; } .rd-bar button { padding:10px 18px; border:1px solid #134f5c; border-radius:8px; background:#fff; color:#134f5c; font:inherit; font-weight:600; cursor:pointer; } .rd-bar .pri { background:#134f5c; color:#fff; }
+#rel-des > .rd-corpo { background:#fff; max-width:760px; margin:0 auto; overflow-x:auto; }
+@media print { body.rd-print > *:not(#rel-des) { display:none !important; } body.rd-print #rel-des { position:static; padding:0; background:#fff; overflow:visible; } body.rd-print .rd-bar { display:none; } body.rd-print #rel-des * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
 .rl-ic { font-size:30px; }
 .rl-btn { align-self:flex-start; margin-top:10px; padding:10px 20px; border:none; border-radius:8px; background:#134f5c; color:#fff; font:inherit; font-weight:600; cursor:pointer; }
 #rel-print { display:none; }
@@ -801,11 +809,13 @@ body.present .exit-present { display:block; }
     <img src="logo-psi.png" alt="PSI" style="height:44px;margin-bottom:10px" onerror="this.remove()">
     <h2>Painel de Monitoramento PSI</h2>
     <p>Acesso restrito à equipe do projeto.</p>
-    <label>Seu nome<input id="login-nome" autocomplete="name" placeholder="Ex.: Allan Cronemberger"></label>
-    <label>Senha<input id="login-senha" type="password" autocomplete="current-password"></label>
-    <div id="login-msg"></div>
-    <button type="submit">Entrar</button>
-    <small>Seu nome fica registrado nas alterações que você fizer.</small>
+    <label>Seu e-mail<input id="login-nome" autocomplete="username" autocapitalize="none" placeholder="nome@exemplo.com"></label>
+    <label id="login-cod-l" hidden>Código que chegou no seu e-mail<input id="login-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <label><span id="login-senha-r">Senha</span><input id="login-senha" type="password" autocomplete="current-password"></label>
+    <div id="login-msg" role="alert"></div>
+    <button type="submit" id="login-bt">Entrar</button>
+    <button type="button" class="login-alt" id="login-criar" onclick="pedirCodigo()">Criar ou trocar minha senha</button>
+    <small>Só para consultar: use seu nome e a senha da equipe. Acessos e alterações ficam registrados.</small>
   </form>
 </div>
 
@@ -950,6 +960,12 @@ body.present .exit-present { display:block; }
           <p>Texto corrido, em até 2 páginas, com a situação do projeto, os principais avanços, os gargalos e as recomendações.</p>
           <button class="rl-btn" onclick="gerarRelatorio('resumo')">Gerar PDF</button>
         </div>
+        <div class="rl-card">
+          <div class="rl-ic">👥</div><h3>Desempenho semanal</h3>
+          <p>Quem entrou no painel, quem não entrou, o que cada secretaria alterou e como ficaram os acordos vencidos. Só o administrador abre.</p>
+          <label class="rl-per">Período <select id="rl-dias"><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option></select></label>
+          <button class="rl-btn" id="rl-des" onclick="relatorioDesempenho()">Abrir relatório</button>
+        </div>
       </div>
       <p class="rl-dica">Na janela de impressão, escolha <b>Salvar como PDF</b> e ative <b>Gráficos de plano de fundo</b> para manter as cores.</p>
     </div>
@@ -981,20 +997,62 @@ function salvarAuth() { try { localStorage.setItem('psi_auth', JSON.stringify(_a
 function mostrarLogin(msg) {
   const ov = document.getElementById('login-ov');
   ov.hidden = false;
-  document.getElementById('login-msg').textContent = msg || '';
-  document.getElementById('login-nome').value = _auth.u || '';
-  setTimeout(() => document.getElementById(_auth.u ? 'login-senha' : 'login-nome').focus(), 50);
+  msgLogin(msg || '');
+  document.getElementById('login-nome').value = _auth.l || _auth.u || '';
+  setTimeout(() => document.getElementById(_auth.l || _auth.u ? 'login-senha' : 'login-nome').focus(), 50);
 }
-function entrar(ev) {
+// Login: e-mail e senha da pessoa (pode alterar) ou nome e senha da equipe (só consulta)
+let _criando = false;
+async function postLogin(corpo) { const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify(corpo) }); return r.json(); }
+const servidorAntigo = j => !j.ok && /aba não encontrada: undefined/.test(j.erro || '');
+function msgLogin(t, ok) { const m = document.getElementById('login-msg'); m.style.color = ok ? '#17603c' : ''; m.textContent = t ? t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?…]$/.test(t) ? '' : '.') : ''; }
+function modoCriar(v) {
+  _criando = v;
+  document.getElementById('login-cod-l').hidden = !v;
+  document.getElementById('login-senha-r').textContent = v ? 'Nova senha (8 caracteres ou mais)' : 'Senha';
+  document.getElementById('login-senha').autocomplete = v ? 'new-password' : 'current-password';
+  document.getElementById('login-bt').textContent = v ? 'Salvar senha e entrar' : 'Entrar';
+  document.getElementById('login-criar').textContent = v ? 'Voltar' : 'Criar ou trocar minha senha';
+}
+async function pedirCodigo() {
+  if (_criando) { modoCriar(false); msgLogin(''); return; }
+  const u = document.getElementById('login-nome').value.trim(), b = document.getElementById('login-criar');
+  if (!/^\S+@\S+\.\S+$/.test(u)) { msgLogin('Digite seu e-mail e clique de novo.'); document.getElementById('login-nome').focus(); return; }
+  b.disabled = true; msgLogin('Enviando o código…', true);
+  try {
+    const j = await postLogin({ acao:'codigo', login:u });
+    if (j.ok || /já enviado/.test(j.erro || '')) { modoCriar(true); document.getElementById('login-senha').value = ''; msgLogin('Código enviado para ' + u + '. Ele vale por 15 minutos.', true); document.getElementById('login-cod').focus(); }
+    else msgLogin(j.erro === 'acesso negado' ? 'O login por e-mail ainda não foi ligado.' : j.erro);
+  } catch (e) { msgLogin('Sem conexão. Tente de novo.'); }
+  b.disabled = false;
+}
+async function entrar(ev) {
   ev.preventDefault();
-  const u = document.getElementById('login-nome').value.trim(), k = document.getElementById('login-senha').value;
-  if (!u || !k) { document.getElementById('login-msg').textContent = 'Informe seu nome e a senha.'; return; }
-  _auth = { u, k }; salvarAuth();
-  document.getElementById('login-ov').hidden = true;
-  const sb = document.getElementById('sidebar-user'); if (sb) sb.textContent = '👤 ' + u;
-  carregarTudo();
+  const u = document.getElementById('login-nome').value.trim(), k = document.getElementById('login-senha').value, bt = document.getElementById('login-bt');
+  if (!u || !k) { msgLogin('Preencha os dois campos.'); return; }
+  bt.disabled = true; msgLogin('Entrando…', true);
+  try {
+    const j = await postLogin(_criando ? { acao:'novaSenha', login:u, codigo:document.getElementById('login-cod').value.trim(), senha:k } : { acao:'login', login:u, senha:k, k });
+    if (!j.ok && !servidorAntigo(j)) { msgLogin(j.erro === 'acesso negado' ? 'nome ou senha incorretos' : j.erro || 'não foi possível entrar'); bt.disabled = false; return; }
+    _auth = j.ok ? { u: j.nome || u, l: u, k: j.k, t: j.t, secs: j.secs || [], papel: j.papel } : { u, l: u, k, papel: 'antigo' };
+    salvarAuth(); modoCriar(false); document.getElementById('login-senha').value = ''; document.getElementById('login-cod').value = '';
+    document.getElementById('login-ov').hidden = true; mostrarUsuario(); carregarTudo();
+  } catch (e) { msgLogin('Sem conexão. Tente de novo.'); }
+  bt.disabled = false;
 }
-function sair() { _auth = { u: _auth.u }; salvarAuth(); mostrarLogin(); }
+function mostrarUsuario() { const sb = document.getElementById('sidebar-user'); if (sb && _auth.u) sb.textContent = '👤 ' + _auth.u + (_auth.papel === 'consulta' ? ' (consulta)' : ''); }
+// Ao abrir o painel já logado: registra a entrada e confirma o que a pessoa pode fazer
+async function registrarEntrada() {
+  if (!_auth.k && !_auth.t) return;
+  try {
+    const j = await postLogin({ acao:'entrada', t:_auth.t, k:_auth.k, usuario:_auth.u });
+    if (j.ok) { _auth.papel = j.papel; if (j.papel === 'equipe') { _auth.u = j.nome; _auth.secs = j.secs; } else { delete _auth.t; } }
+    else if (servidorAntigo(j)) _auth.papel = 'antigo';
+    else if (/login vencido/.test(j.erro || '')) { sair(); msgLogin('Seu login venceu. Entre de novo.'); return; }
+    salvarAuth(); mostrarUsuario(); renderAcordos(filtroAtivo);
+  } catch (e) {}
+}
+function sair() { _auth = { u: _auth.u, l: _auth.l }; salvarAuth(); mostrarLogin(); }
 const negado = v => v && typeof v === 'object' && /acesso negado/i.test(String(v.erro || ''));
 
 const API_PSI     = 'https://script.google.com/macros/s/AKfycbzvr5VaDcm_BDufG97_xc8qvShPkOZoprvjncaE-tK8yYdTLbgimU-41d91znBlLURkkg/exec';
@@ -2244,14 +2302,16 @@ function obsCell(a, i) {
   const t = String(a.obs && a.obs !== '—' ? a.obs : '').trim();
   const id = 'aobs-' + i, h = _acHist[a._aba + '|' + a._row];
   const quem = h ? `<span class="ac-quem">Editado por ${h.quem} em ${fmtQuando(h.quando)}</span>` : '';
-  const ed = !a._aba ? '' : _auth.ka ? `<button class="ac-edit" onclick="abrirAcordo(${i})">✏️ Editar acordo</button>` : `<button class="ac-edit" onclick="editarObs(${i})">✏️ Editar</button>`;
+  const ed = !a._aba ? '' : _auth.ka ? `<button class="ac-edit" onclick="abrirAcordo(${i})">✏️ Editar acordo</button>` : _auth.papel === 'consulta' ? '' : `<button class="ac-edit" onclick="editarObs(${i})">✏️ Atualizar</button>`;
   if (!t) return `—${ed}${quem}`;
   return `<button class="pc-obs-btn" onclick="const e=document.getElementById('${id}');const o=e.hidden;e.hidden=!o;this.textContent=o?'✕ Ocultar':'📝 Ver'">📝 Ver</button>${ed}<div id="${id}" class="pc-obs-txt" hidden>${t.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>${quem}`;
 }
 function editarObs(i) {
   const a = _acLista[i], td = document.getElementById('acobs-' + i);
   const t = String(a.obs && a.obs !== '—' ? a.obs : '');
-  td.innerHTML = `<div class="ac-form"><textarea id="acta-${i}"></textarea><div><button class="pri" onclick="salvarObs(${i})">Salvar</button><button onclick="document.getElementById('acobs-${i}').innerHTML=obsCell(_acLista[${i}],${i})">Cancelar</button></div><span class="ac-quem" id="acmsg-${i}"></span></div>`;
+  const meu = _auth.papel === 'equipe' && String(a.nivel || '').toUpperCase().split(/[\/,;]/).some(o => (_auth.secs || []).includes(o.trim()));
+  const sts = ['Não iniciado','Em andamento','Concluído'];
+  td.innerHTML = `<div class="ac-form">${meu ? `<label class="ac-st">Status<select id="acst-${i}">${(sts.includes(a.status) ? sts : [a.status, ...sts]).map(o => `<option ${o === a.status ? 'selected' : ''}>${o}</option>`).join('')}</select></label>` : ''}<textarea id="acta-${i}" placeholder="O que foi feito? O que falta?"></textarea><div><button class="pri" onclick="salvarObs(${i})">Salvar</button><button onclick="document.getElementById('acobs-${i}').innerHTML=obsCell(_acLista[${i}],${i})">Cancelar</button></div><span class="ac-quem" id="acmsg-${i}"></span></div>`;
   const ta = document.getElementById('acta-' + i); ta.value = t; ta.focus();
 }
 // ── Modo administrador (senha própria, validada no Apps Script de Acordos) ──
@@ -2259,7 +2319,7 @@ const AC_CAMPOS = [['atividade','Acordo / atividade','area'],['orgao','Órgão',
   ['inicio','Início','date'],['prazo','Prazo final','date'],['status','Status','status'],['obs','Observação','area'],['indicador','Indicador vinculado']];
 const AC_ABAS = { reunioes:'REUNIÕES DE CONTROLE', missao26:'MISSÃO 2026', revisao:'REVISÃO DE CARTEIRA BID', matriz:'MATRIZ DE RISCOS' };
 async function postAcordos(corpo) {
-  const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify(Object.assign({ k:_auth.k, ka:_auth.ka, usuario:_auth.u }, corpo)) });
+  const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify(Object.assign({ k:_auth.k, t:_auth.t, ka:_auth.ka, usuario:_auth.u }, corpo)) });
   const j = await r.json(); if (!j.ok) throw new Error(j.erro || 'falha'); return j;
 }
 function modalAc(html) {
@@ -2278,9 +2338,25 @@ function pedirAdmin() {
 async function validarAdmin() {
   const ka = document.getElementById('acm-ka').value, msg = document.getElementById('acm-msg');
   msg.textContent = 'Verificando…';
-  try { await postAcordos({ acao:'admin', ka }); _auth.ka = ka; salvarAuth(); fecharModalAc(); renderAcordos(); }
+  try { await postAcordos({ acao:'admin', ka }); _auth.ka = ka; salvarAuth(); fecharModalAc(); renderAcordos(filtroAtivo); const f = _aposAdmin; _aposAdmin = null; if (f) f(); }
   catch (e) { msg.textContent = /negado/.test(e.message) ? 'Senha de administrador incorreta.' : '⚠️ ' + e.message; }
 }
+let _aposAdmin = null;
+async function relatorioDesempenho() {
+  if (!_auth.ka) { _aposAdmin = relatorioDesempenho; pedirAdmin(); return; }
+  const b = document.getElementById('rl-des'); b.disabled = true; b.textContent = 'Gerando…';
+  try {
+    const j = await postAcordos({ acao:'relatorio', dias:document.getElementById('rl-dias').value });
+    let m = document.getElementById('rel-des'); if (!m) { m = document.createElement('div'); m.id = 'rel-des'; document.body.appendChild(m); }
+    m.innerHTML = `<div class="rd-bar"><button onclick="fecharDesempenho()">Fechar</button><button class="pri" onclick="window.print()">Salvar em PDF</button></div><div class="rd-corpo">${j.html}</div>`;
+    m.hidden = false; m.scrollTop = 0; document.body.classList.add('rd-print');
+  } catch (e) {
+    if (/negado/.test(e.message)) { delete _auth.ka; salvarAuth(); }
+    alert(/aba não encontrada/.test(e.message) ? 'Falta atualizar o código da planilha para ligar este relatório.' : 'Não foi possível gerar: ' + e.message);
+  }
+  b.disabled = false; b.textContent = 'Abrir relatório';
+}
+function fecharDesempenho() { document.getElementById('rel-des').hidden = true; document.body.classList.remove('rd-print'); }
 function sairAdmin() { delete _auth.ka; salvarAuth(); renderAcordos(); }
 const dataBR2ISO = v => { const m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''; };
 const dataISO2BR = v => { const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
@@ -2325,12 +2401,13 @@ async function salvarAcordo(i) {
 async function salvarObs(i) {
   const a = _acLista[i], novo = document.getElementById('acta-' + i).value.trim(), msg = document.getElementById('acmsg-' + i);
   msg.textContent = 'Salvando…';
+  const sel = document.getElementById('acst-' + i), st = sel ? sel.value : undefined;
   try {
-    const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify({ k:_auth.k, usuario:_auth.u, aba:a._aba, linha:a._row, colObs:a._col, colAtv:a._colAtv, atividade:a.atividade, obs:novo }) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.erro || 'falha ao salvar');
+    if (_auth.papel === 'equipe') await postAcordos({ acao:'atualizar', aba:a._aba, linha:a._row, atividade:a.atividade, obs:novo, status:st });
+    else await postAcordos({ aba:a._aba, linha:a._row, colObs:a._col, colAtv:a._colAtv, atividade:a.atividade, obs:novo });
     a.obs = novo || '—'; a.evidencia = a.obs;
     _acHist[a._aba + '|' + a._row] = { quem:_auth.u, quando:new Date().toISOString() };
+    if (st !== undefined && st !== a.status) { a.status = st; renderAcordos(filtroAtivo); renderVisaoGeral(window._dadosPSI || null); return; }
     document.getElementById('acobs-' + i).innerHTML = obsCell(a, i);
   } catch (e) { msg.textContent = '⚠️ Não foi possível salvar: ' + e.message; }
 }
@@ -2717,7 +2794,7 @@ function renderAcordos(filtro, fonte) {
         <div class="acord-filters">${fonteBtns}</div>
         <div class="adm-bar">${_auth.ka
           ? `<button class="adm-btn pri" onclick="abrirAcordo(-1)">+ Novo acordo</button><span class="adm-on">🔑 Administrador</span><button class="adm-btn" onclick="sairAdmin()">sair do modo admin</button>`
-          : `<button class="adm-btn" onclick="pedirAdmin()">🔑 Administrador</button>`}</div>
+          : `<button class="adm-btn" onclick="_aposAdmin=null;pedirAdmin()">🔑 Administrador</button>`}</div>
       </div>
     </div>
 
@@ -4092,8 +4169,8 @@ async function carregarTudo() {
   }
 }
 
-{ const sb = document.getElementById('sidebar-user'); if (sb && _auth.u) sb.textContent = '👤 ' + _auth.u; }
-if (_auth.k) carregarTudo(); else mostrarLogin();
+mostrarUsuario();
+if (_auth.k) { carregarTudo(); registrarEntrada(); } else mostrarLogin();
 </script>
 </body>
 </html>
