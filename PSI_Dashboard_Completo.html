@@ -726,6 +726,7 @@ body.present .exit-present { display:block; }
 .login-box label { text-align:left; font-size:11.5px; font-weight:600; color:#4a5560; margin-bottom:12px; }
 .login-box input { display:block; width:100%; box-sizing:border-box; margin-top:5px; padding:10px 12px; border:1px solid #cfd8e1; border-radius:8px; font:inherit; font-size:14px; }
 .login-box button { margin-top:4px; padding:11px; border:none; border-radius:8px; background:#134f5c; color:#fff; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+.login-ver { display:block; position:relative; margin-top:5px; } .login-box .login-ver input { margin-top:0; padding-right:84px; } .login-box .login-ver button { position:absolute; right:1px; top:1px; bottom:1px; margin:0; padding:0 12px; background:none; color:#134f5c; font-size:12.5px; font-weight:600; }
 .login-box small { margin-top:12px; font-size:11px; color:#8a99a8; }
 #login-msg { color:#b5443f; font-size:12px; min-height:16px; margin-bottom:6px; }
 .ac-st { display:block; font-size:11px; font-weight:600; margin-bottom:6px; } .ac-st select { display:block; width:100%; margin-top:3px; padding:6px; border:1px solid #cfd8e1; border-radius:6px; font:inherit; font-size:13px; }
@@ -808,7 +809,7 @@ body.present .exit-present { display:block; }
     <h2>Painel de Monitoramento PSI</h2>
     <p>Acesso restrito à equipe do projeto.</p>
     <label>Seu nome ou e-mail<input id="login-nome" autocomplete="username" autocapitalize="none" placeholder="Ex.: Allan"></label>
-    <label>Senha<input id="login-senha" type="password" autocomplete="current-password"></label>
+    <label for="login-senha">Senha<span class="login-ver"><input id="login-senha" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"><button type="button" id="login-olho" aria-controls="login-senha" onclick="verSenha()">Mostrar</button></span></label>
     <div id="login-msg" role="alert"></div>
     <button type="submit" id="login-bt">Entrar</button>
     <small>Esqueceu a senha? Fale com o Monitoramento da UCP. Acessos e alterações ficam registrados.</small>
@@ -992,7 +993,7 @@ const comK = url => url + (url.includes('?') ? '&' : '?') + 'k=' + encodeURIComp
 function salvarAuth() { try { localStorage.setItem('psi_auth', JSON.stringify(_auth)); } catch (e) {} }
 function mostrarLogin(msg) {
   const ov = document.getElementById('login-ov');
-  ov.hidden = false;
+  ov.hidden = false; verSenha(true);
   msgLogin(msg || '');
   document.getElementById('login-nome').value = _auth.l || _auth.u || '';
   setTimeout(() => document.getElementById(_auth.l || _auth.u ? 'login-senha' : 'login-nome').focus(), 50);
@@ -1010,10 +1011,14 @@ async function entrar(ev) {
     const j = await postLogin({ acao:'login', login:u, senha:k, k });
     if (!j.ok && !servidorAntigo(j)) { msgLogin(j.erro === 'acesso negado' ? 'nome ou senha incorretos' : j.erro || 'não foi possível entrar'); bt.disabled = false; return; }
     _auth = j.ok ? { u: j.nome || u, l: u, k: j.k, t: j.t, secs: j.secs || [], papel: j.papel, ...(j.adm ? { ka:'perfil' } : {}) } : { u, l: u, k, papel: 'antigo' };
-    salvarAuth(); document.getElementById('login-senha').value = '';
+    salvarAuth(); document.getElementById('login-senha').value = ''; verSenha(true);
     document.getElementById('login-ov').hidden = true; mostrarUsuario(); carregarTudo();
   } catch (e) { msgLogin('Sem conexão. Tente de novo.'); }
   bt.disabled = false;
+}
+function verSenha(ocultar) {
+  const c = document.getElementById('login-senha'), v = !ocultar && c.type === 'password';
+  c.type = v ? 'text' : 'password'; document.getElementById('login-olho').textContent = v ? 'Ocultar' : 'Mostrar';
 }
 function mostrarUsuario() { const sb = document.getElementById('sidebar-user'); if (sb && _auth.u) sb.textContent = '👤 ' + _auth.u + (_auth.papel === 'consulta' ? ' (consulta)' : ''); }
 // Ao abrir o painel já logado: registra a entrada e confirma o que a pessoa pode fazer
