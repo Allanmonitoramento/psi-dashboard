@@ -726,8 +726,6 @@ body.present .exit-present { display:block; }
 .login-box label { text-align:left; font-size:11.5px; font-weight:600; color:#4a5560; margin-bottom:12px; }
 .login-box input { display:block; width:100%; box-sizing:border-box; margin-top:5px; padding:10px 12px; border:1px solid #cfd8e1; border-radius:8px; font:inherit; font-size:14px; }
 .login-box button { margin-top:4px; padding:11px; border:none; border-radius:8px; background:#134f5c; color:#fff; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
-.login-box .login-alt { background:none; color:#134f5c; text-decoration:underline; padding:11px 0 4px; }
-.login-box label[hidden] { display:none; }
 .login-box small { margin-top:12px; font-size:11px; color:#8a99a8; }
 #login-msg { color:#b5443f; font-size:12px; min-height:16px; margin-bottom:6px; }
 .ac-st { display:block; font-size:11px; font-weight:600; margin-bottom:6px; } .ac-st select { display:block; width:100%; margin-top:3px; padding:6px; border:1px solid #cfd8e1; border-radius:6px; font:inherit; font-size:13px; }
@@ -809,13 +807,11 @@ body.present .exit-present { display:block; }
     <img src="logo-psi.png" alt="PSI" style="height:44px;margin-bottom:10px" onerror="this.remove()">
     <h2>Painel de Monitoramento PSI</h2>
     <p>Acesso restrito à equipe do projeto.</p>
-    <label>Seu e-mail<input id="login-nome" autocomplete="username" autocapitalize="none" placeholder="nome@exemplo.com"></label>
-    <label id="login-cod-l" hidden>Código que chegou no seu e-mail<input id="login-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-    <label><span id="login-senha-r">Senha</span><input id="login-senha" type="password" autocomplete="current-password"></label>
+    <label>Seu nome ou e-mail<input id="login-nome" autocomplete="username" autocapitalize="none" placeholder="Ex.: Allan"></label>
+    <label>Senha<input id="login-senha" type="password" autocomplete="current-password"></label>
     <div id="login-msg" role="alert"></div>
     <button type="submit" id="login-bt">Entrar</button>
-    <button type="button" class="login-alt" id="login-criar" onclick="pedirCodigo()">Criar ou trocar minha senha</button>
-    <small>Só para consultar: use seu nome e a senha da equipe. Acessos e alterações ficam registrados.</small>
+    <small>Esqueceu a senha? Fale com o Monitoramento da UCP. Acessos e alterações ficam registrados.</small>
   </form>
 </div>
 
@@ -1001,41 +997,20 @@ function mostrarLogin(msg) {
   document.getElementById('login-nome').value = _auth.l || _auth.u || '';
   setTimeout(() => document.getElementById(_auth.l || _auth.u ? 'login-senha' : 'login-nome').focus(), 50);
 }
-// Login: e-mail e senha da pessoa (pode alterar) ou nome e senha da equipe (só consulta)
-let _criando = false;
+// Login: nome ou e-mail e senha da pessoa (pode alterar) ou nome e senha da equipe (só consulta)
 async function postLogin(corpo) { const r = await fetch(API_ACORDOS, { method:'POST', body: JSON.stringify(corpo) }); return r.json(); }
 const servidorAntigo = j => !j.ok && /aba não encontrada: undefined/.test(j.erro || '');
 function msgLogin(t, ok) { const m = document.getElementById('login-msg'); m.style.color = ok ? '#17603c' : ''; m.textContent = t ? t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?…]$/.test(t) ? '' : '.') : ''; }
-function modoCriar(v) {
-  _criando = v;
-  document.getElementById('login-cod-l').hidden = !v;
-  document.getElementById('login-senha-r').textContent = v ? 'Nova senha (8 caracteres ou mais)' : 'Senha';
-  document.getElementById('login-senha').autocomplete = v ? 'new-password' : 'current-password';
-  document.getElementById('login-bt').textContent = v ? 'Salvar senha e entrar' : 'Entrar';
-  document.getElementById('login-criar').textContent = v ? 'Voltar' : 'Criar ou trocar minha senha';
-}
-async function pedirCodigo() {
-  if (_criando) { modoCriar(false); msgLogin(''); return; }
-  const u = document.getElementById('login-nome').value.trim(), b = document.getElementById('login-criar');
-  if (!/^\S+@\S+\.\S+$/.test(u)) { msgLogin('Digite seu e-mail e clique de novo.'); document.getElementById('login-nome').focus(); return; }
-  b.disabled = true; msgLogin('Enviando o código…', true);
-  try {
-    const j = await postLogin({ acao:'codigo', login:u });
-    if (j.ok || /já enviado/.test(j.erro || '')) { modoCriar(true); document.getElementById('login-senha').value = ''; msgLogin('Código enviado para ' + u + '. Ele vale por 15 minutos.', true); document.getElementById('login-cod').focus(); }
-    else msgLogin(j.erro === 'acesso negado' ? 'O login por e-mail ainda não foi ligado.' : j.erro);
-  } catch (e) { msgLogin('Sem conexão. Tente de novo.'); }
-  b.disabled = false;
-}
 async function entrar(ev) {
   ev.preventDefault();
   const u = document.getElementById('login-nome').value.trim(), k = document.getElementById('login-senha').value, bt = document.getElementById('login-bt');
   if (!u || !k) { msgLogin('Preencha os dois campos.'); return; }
   bt.disabled = true; msgLogin('Entrando…', true);
   try {
-    const j = await postLogin(_criando ? { acao:'novaSenha', login:u, codigo:document.getElementById('login-cod').value.trim(), senha:k } : { acao:'login', login:u, senha:k, k });
+    const j = await postLogin({ acao:'login', login:u, senha:k, k });
     if (!j.ok && !servidorAntigo(j)) { msgLogin(j.erro === 'acesso negado' ? 'nome ou senha incorretos' : j.erro || 'não foi possível entrar'); bt.disabled = false; return; }
-    _auth = j.ok ? { u: j.nome || u, l: u, k: j.k, t: j.t, secs: j.secs || [], papel: j.papel } : { u, l: u, k, papel: 'antigo' };
-    salvarAuth(); modoCriar(false); document.getElementById('login-senha').value = ''; document.getElementById('login-cod').value = '';
+    _auth = j.ok ? { u: j.nome || u, l: u, k: j.k, t: j.t, secs: j.secs || [], papel: j.papel, ...(j.adm ? { ka:'perfil' } : {}) } : { u, l: u, k, papel: 'antigo' };
+    salvarAuth(); document.getElementById('login-senha').value = '';
     document.getElementById('login-ov').hidden = true; mostrarUsuario(); carregarTudo();
   } catch (e) { msgLogin('Sem conexão. Tente de novo.'); }
   bt.disabled = false;
@@ -1046,7 +1021,7 @@ async function registrarEntrada() {
   if (!_auth.k && !_auth.t) return;
   try {
     const j = await postLogin({ acao:'entrada', t:_auth.t, k:_auth.k, usuario:_auth.u });
-    if (j.ok) { _auth.papel = j.papel; if (j.papel === 'equipe') { _auth.u = j.nome; _auth.secs = j.secs; } else { delete _auth.t; } }
+    if (j.ok) { _auth.papel = j.papel; if (j.papel === 'equipe') { _auth.u = j.nome; _auth.secs = j.secs; if (j.adm) _auth.ka = _auth.ka || 'perfil'; else if (_auth.ka === 'perfil') delete _auth.ka; } else { delete _auth.t; } }
     else if (servidorAntigo(j)) _auth.papel = 'antigo';
     else if (/login vencido/.test(j.erro || '')) { sair(); msgLogin('Seu login venceu. Entre de novo.'); return; }
     salvarAuth(); mostrarUsuario(); renderAcordos(filtroAtivo);
