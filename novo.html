@@ -884,39 +884,69 @@ body.present .panel { padding-top:10px; }
 .bc-pct { background:#fff !important; } .bc-pct-t { color:var(--text) !important; font-size:14px; }
 @media (max-width:900px) { .panel .card { overflow-x:auto; } .aq-hero > div { min-width:130px !important; } .aq-hero b { font-size:22px; } }
 .bi-grid { display:flex; flex-wrap:wrap; } .bi-t { flex:1 1 auto; min-width:112px; }
+/* plano PCT, componentes, despesas e busca */
+.card-title > small { font-size:13px; font-weight:400; color:var(--muted); margin-left:12px; }
+.pl { border-top:1px solid #EDF1F3; } .pl-h { width:100%; display:grid; grid-template-columns:44px minmax(0,1fr) 170px 120px 190px; gap:16px; align-items:center; text-align:left; background:none; border:none; padding:14px 4px; cursor:pointer; color:var(--text); font-size:14px; line-height:1.4; } .pl-h:hover, .pl.on .pl-h { background:#F5F7F8; }
+.pl-c { font-weight:600; color:#1F7259; } .pl small { display:block; font-size:12px; color:var(--subtle); font-weight:400; } .pl-n b, .pl-m b { font-size:16px; font-weight:600; } .pl-m .pub-bar { display:block; margin-top:4px; } .pl .pill { white-space:normal; }
+.pl-d { padding:4px 4px 16px 64px; background:#F5F7F8; } .pl-a { display:flex; flex-wrap:wrap; gap:6px 24px; font-size:13px; color:var(--muted); padding-bottom:10px; } .pl-a b { color:var(--text); }
+.pl-r { display:grid; grid-template-columns:88px minmax(0,1fr) auto; gap:14px; padding:10px 0; border-top:1px solid #DDE4E8; font-size:13px; align-items:start; } .pl-r > b { font-weight:600; }
+.cb { display:grid; grid-template-columns:112px minmax(60px,1fr) 108px 128px; gap:12px; align-items:center; padding:8px 0; font-size:13px; } .cb > div { height:12px; background:#EDF1F3; border-radius:4px; overflow:hidden; } .cb i { display:block; height:100%; border-radius:4px; } .cb b { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; } .cb small { font-size:12px; color:var(--subtle); }
+.cb-t { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:10px; } .cb-t .pill { flex:none; }
+.ds { display:flex; align-items:flex-end; gap:5%; max-width:760px; } .ds > div { flex:1; text-align:center; font-size:13px; } .ds b { font-weight:600; } .ds-b { display:flex; flex-direction:column-reverse; gap:2px; margin:6px 0; border-radius:4px; overflow:hidden; }
+.tb-b { font-size:14px; min-height:36px; padding:6px 12px; border:1px solid var(--border); border-radius:8px; width:230px; max-width:100%; background:#fff; color:var(--text); } .sv-f .tb-b { margin-left:auto; }
+.tbl:not(.fixo):not(.cs-tbl) thead th { cursor:pointer; } .tbl th[aria-sort=ascending]::after { content:' ↑'; } .tbl th[aria-sort=descending]::after { content:' ↓'; }
+@media (max-width:1100px) { .pl-h { grid-template-columns:40px minmax(0,1fr) 110px; } .pl-m, .pl-h > span:last-child { grid-column:2 / -1; } .pl-d { padding-left:14px; } }
+@media (max-width:900px) { .cb { grid-template-columns:1fr auto; gap:4px 12px; } .cb > div { grid-column:1 / -1; grid-row:2; } .cb b { grid-row:1; grid-column:2; } .cb small:empty { display:none; } .pl-r { grid-template-columns:1fr auto; } .pl-r > div { grid-column:1 / -1; grid-row:2; } .sv-f .tb-b, .tb-b { width:100%; margin:0; font-size:16px; } .card-title > small { display:block; margin:2px 0 0; } }
+/* apresentação 16:9 */
+#apr { position:fixed; inset:0; z-index:9500; background:#DDE4E8; overflow:auto; } #apr[hidden] { display:none; }
+.apr-bar { position:sticky; top:0; z-index:3; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 20px; background:#fff; border-bottom:1px solid var(--border); font-size:13px; color:var(--muted); } .apr-bar button { min-height:40px; padding:0 18px; border:1px solid var(--border); border-radius:8px; background:#fff; font-size:14px; font-weight:600; cursor:pointer; color:var(--text); } .apr-bar .pri { background:#173D35; color:#fff; border-color:#173D35; }
+.apr-l { max-width:1120px; margin:0 auto; padding:24px 16px; display:grid; gap:24px; } .apr-q { aspect-ratio:16/9; overflow:hidden; background:#fff; position:relative; }
+.ap { width:1280px; height:720px; transform:scale(var(--z,1)); transform-origin:0 0; position:absolute; background:#fff; color:#263442; padding:56px 72px 0; display:flex; flex-direction:column; font-size:20px; line-height:1.4; }
+.ap h2 { font-size:38px; font-weight:600; line-height:1.18; color:#173D35; letter-spacing:-.015em; max-width:1040px; text-wrap:balance; margin:0 0 30px; } .ap h3 { font-size:20px; font-weight:600; margin:0 0 12px; color:#173D35; }
+.ap-c { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:30px; } .ap footer { display:flex; justify-content:space-between; gap:30px; padding:14px 0 24px; font-size:14px; color:#5F6F7F; border-top:1px solid #DDE4E8; }
+.ap-ns { display:grid; grid-template-columns:repeat(3,1fr); gap:40px; } .ap-n b { display:block; font-size:54px; font-weight:600; line-height:1.1; color:#1F7259; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } .ap-n span { display:block; font-size:21px; font-weight:600; margin-top:4px; } .ap-n small { display:block; font-size:17px; color:#5F6F7F; } .ap-l { border-top:1px solid #DDE4E8; padding-top:30px; } .ap-l .ap-n b { font-size:44px; color:#263442; }
+.ap-b { display:grid; grid-template-columns:170px 1fr 230px; gap:24px; align-items:center; padding:15px 0; font-size:22px; } .ap-b > div { height:24px; background:#EDF1F3; position:relative; } .ap-b i { display:block; height:100%; } .ap-b em { position:absolute; top:-7px; bottom:-7px; width:3px; background:#263442; } .ap-b b { font-weight:600; font-variant-numeric:tabular-nums; } .ap-b small { display:block; font-size:16px; font-weight:400; color:#5F6F7F; }
+.ap-o { font-size:17px; color:#5F6F7F; margin:12px 0 0; } .ap-2 { display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:start; } .ap-2:has(.ap-v) { grid-template-columns:200px 1fr; gap:56px; } .ap-v { grid-template-columns:1fr; gap:26px; } .ap-v .ap-n:nth-child(2) b { color:#8A5A00; } .ap-v .ap-n:nth-child(3) b { color:#B42318; }
+.ap-p .ap-b { grid-template-columns:400px 1fr 150px; font-size:16px; padding:6px 0; gap:18px; line-height:1.25; } .ap-p .ap-b > div { height:14px; } .ap-p .ap-b small { font-size:14px; }
+.ap-i { display:flex; justify-content:space-between; gap:22px; padding:11px 0; border-top:1px solid #DDE4E8; font-size:18px; line-height:1.32; } .ap-i small { display:block; font-size:15px; color:#5F6F7F; } .ap-i strong { font-size:22px; font-weight:600; white-space:nowrap; } .ap-i b { font-weight:600; }
+.ap-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:36px; } .ap-4 h3 { margin:0; } .ap-4 p { font-size:17px; color:#5F6F7F; min-height:74px; margin:2px 0 14px; } .ap-4 .ap-n { border-top:1px solid #DDE4E8; padding:13px 0; } .ap-4 .ap-n b { font-size:36px; } .ap-4 .ap-n span { font-size:17px; } .ap-4 .ap-n small { font-size:15px; }
+.ap-t { grid-template-columns:330px 1fr; align-items:center; } .ap-t svg { height:490px; max-width:100%; } .ap-t .ap-b { grid-template-columns:290px 1fr 110px; font-size:18px; padding:9px 0; gap:18px; } .ap-t .ap-b > div { height:16px; }
+.ap ol { padding-left:24px; margin:0; } .ap li { padding:9px 0; font-size:19px; line-height:1.38; }
+.ap-capa { background:#173D35; color:#fff; justify-content:space-between; padding:64px 72px 56px; } .ap-capa h1 { font-size:62px; font-weight:600; line-height:1.08; letter-spacing:-.02em; max-width:900px; margin:0 0 20px; } .ap-capa p { font-size:24px; color:#C9DED5; } .ap-lg { display:flex; gap:32px; align-items:center; background:#fff; padding:14px 24px; align-self:flex-start; } .ap-lg img { height:60px; } .ap-fim { display:flex; justify-content:space-between; align-items:flex-end; font-size:19px; color:#DCE9E4; } .ap-fim img { height:42px; }
+@media print { body.apr-print { background:#fff !important; overflow:visible !important; } body.apr-print > *:not(#apr) { display:none !important; } body.apr-print #apr { position:static; overflow:visible; background:#fff; } body.apr-print .apr-bar { display:none; } body.apr-print .apr-l { display:block; max-width:none; padding:0; } body.apr-print .apr-q { width:1280px; height:720px; aspect-ratio:auto; break-after:page; break-inside:avoid; } body.apr-print .apr-q:last-child { break-after:auto; } body.apr-print .ap { transform:none; } #apr * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
 @media print {
   body.rel-printing > *:not(#rel-print) { display:none !important; }
-  body.rel-printing #rel-print { display:block; font-family:'Inter',Arial,sans-serif; color:#1d2733; font-size:10.5pt; }
-  body.rel-printing { background:#fff !important; }
+  body.rel-printing #rel-print { display:block; font-family:'Inter',Arial,sans-serif; color:#263442; font-size:10.5pt; }
+  body.rel-printing { background:#ffffff !important; }
   @page { size:A4; margin:10mm 14mm; }
   .rp-frame { width:100%; border-collapse:collapse; } .rp-frame > thead > tr > td, .rp-frame > tfoot > tr > td, .rp-frame > tbody > tr > td { padding:0; border:none; background:none !important; }
   #rel-print * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .rp-head { height:14mm; margin-bottom:5mm; display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:2px solid #134f5c; font-size:7.5pt; color:#4a5560; text-align:center; }
+  .rp-head { height:14mm; margin-bottom:5mm; display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:2px solid #173D35; font-size:7.5pt; color:#4A5868; text-align:center; }
   .rp-head img { height:11mm; }
-  .rp-foot { min-height:10mm; margin-top:4mm; line-height:1.4; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #c9d6e3; font-size:7pt; color:#6b7a89; }
+  .rp-foot { min-height:10mm; margin-top:4mm; line-height:1.4; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #DDE4E8; font-size:7pt; color:#66758A; }
   .rp-foot img { height:7mm; margin-left:8px; }
-  .rp-capa { height:272mm; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; background:linear-gradient(160deg,#134f5c 0%,#1d6b6b 55%,#e8f1ef 55.2%); border-radius:4mm; padding:14mm; color:#fff; position:relative; z-index:2; }
-  .rp-capa-logos { display:flex; gap:10mm; align-items:center; background:#fff; border-radius:3mm; padding:4mm 6mm; align-self:flex-start; } .rp-capa-logos img { height:16mm; }
+  .rp-capa { height:272mm; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; background:linear-gradient(160deg,#173D35 0%,#173D35 55%,#EDF1F3 55.2%); border-radius:4mm; padding:14mm; color:#ffffff; position:relative; z-index:2; }
+  .rp-capa-logos { display:flex; gap:10mm; align-items:center; background:#ffffff; border-radius:3mm; padding:4mm 6mm; align-self:flex-start; } .rp-capa-logos img { height:16mm; }
   .rp-capa-tit small { text-transform:uppercase; letter-spacing:2px; font-size:10pt; opacity:.85; } .rp-capa-tit h1 { font-size:26pt; line-height:1.15; margin:3mm 0; } .rp-capa-tit p { font-size:12pt; opacity:.9; }
-  .rp-capa-info { color:#1d2733; background:#fff; border-radius:3mm; padding:5mm 6mm; display:grid; grid-template-columns:1fr 1fr; gap:4mm 10mm; } .rp-capa-info span { display:block; font-size:8pt; color:#5a6b7c; text-transform:uppercase; } .rp-capa-info b { font-size:11pt; }
+  .rp-capa-info { color:#263442; background:#ffffff; border-radius:3mm; padding:5mm 6mm; display:grid; grid-template-columns:1fr 1fr; gap:4mm 10mm; } .rp-capa-info span { display:block; font-size:8pt; color:#4A5868; text-transform:uppercase; } .rp-capa-info b { font-size:11pt; }
   .rp-capa-fin { display:flex; gap:10mm; } .rp-capa-fin img { height:13mm; }
-  .rp-body h2 { color:#134f5c; font-size:15pt; border-bottom:2px solid #134f5c; padding-bottom:2mm; margin:2mm 0 4mm; break-after:avoid; }
-  .rp-body h3 { color:#1d6b6b; font-size:11.5pt; margin:5mm 0 2mm; break-after:avoid; }
+  .rp-body h2 { color:#173D35; font-size:15pt; border-bottom:2px solid #173D35; padding-bottom:2mm; margin:2mm 0 4mm; break-after:avoid; }
+  .rp-body h3 { color:#173D35; font-size:11.5pt; margin:5mm 0 2mm; break-after:avoid; }
   .rp-body p { line-height:1.5; text-align:justify; margin:0 0 3mm; }
   .rp-body section + section { break-before:page; }
   .rp-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; margin-bottom:4mm; }
-  .rp-kpi { border:1px solid #c9d6e3; border-radius:2mm; padding:3mm; } .rp-kpi span { display:block; font-size:7.5pt; color:#5a6b7c; text-transform:uppercase; } .rp-kpi b { font-size:13pt; color:#134f5c; } .rp-kpi small { display:block; font-size:8pt; color:#5a6b7c; }
+  .rp-kpi { border:1px solid #DDE4E8; border-radius:2mm; padding:3mm; } .rp-kpi span { display:block; font-size:7.5pt; color:#4A5868; text-transform:uppercase; } .rp-kpi b { font-size:13pt; color:#173D35; } .rp-kpi small { display:block; font-size:8pt; color:#4A5868; }
   .rp-tab { width:100%; border-collapse:collapse; font-size:8.5pt; margin-bottom:3mm; }
-  .rp-tab th { background:#134f5c; color:#fff; padding:1.8mm; text-align:left; font-weight:600; } .rp-tab td { padding:1.6mm 1.8mm; border-bottom:1px solid #e2e8ee; vertical-align:top; }
-  .rp-tab tr { break-inside:avoid; } .rp-tab tbody tr:nth-child(even) td { background:#f6f9fa; }
-  .rp-nota { font-size:9pt; color:#4a5560; font-style:italic; }
-  .rp-org { border:1px solid #c9d6e3; border-radius:2mm; padding:3mm 4mm; margin-bottom:3mm; break-inside:avoid; }
-  .rp-org-h { display:flex; justify-content:space-between; font-size:12pt; color:#134f5c; margin-bottom:2mm; } .rp-org-h span { font-size:10pt; font-weight:700; }
-  .rp-org-g { display:grid; grid-template-columns:repeat(5,1fr); gap:2mm; } .rp-org-g span { display:block; font-size:7pt; color:#5a6b7c; text-transform:uppercase; } .rp-org-g b { font-size:10.5pt; }
-  .rp-pts { margin-top:2mm; font-size:9pt; } .rp-pts > span { font-size:7.5pt; color:#b5443f; text-transform:uppercase; font-weight:700; } .rp-pts ul { margin:1mm 0 0 4mm; padding:0; }
-  .rp-lst { font-size:9.5pt; line-height:1.45; padding-left:6mm; margin:1mm 0 3mm; } ul.rp-lst { list-style:disc; } ol.rp-lst { list-style:decimal; } .rp-lst li { display:list-item; margin-bottom:1mm; } .rp-lst small { color:#6b7a89; }
+  .rp-tab th { background:#173D35; color:#ffffff; padding:1.8mm; text-align:left; font-weight:600; } .rp-tab td { padding:1.6mm 1.8mm; border-bottom:1px solid #DDE4E8; vertical-align:top; }
+  .rp-tab tr { break-inside:avoid; } .rp-tab tbody tr:nth-child(even) td { background:#F5F7F8; }
+  .rp-nota { font-size:9pt; color:#4A5868; font-style:italic; }
+  .rp-org { border:1px solid #DDE4E8; border-radius:2mm; padding:3mm 4mm; margin-bottom:3mm; break-inside:avoid; }
+  .rp-org-h { display:flex; justify-content:space-between; font-size:12pt; color:#173D35; margin-bottom:2mm; } .rp-org-h span { font-size:10pt; font-weight:700; }
+  .rp-org-g { display:grid; grid-template-columns:repeat(5,1fr); gap:2mm; } .rp-org-g span { display:block; font-size:7pt; color:#4A5868; text-transform:uppercase; } .rp-org-g b { font-size:10.5pt; }
+  .rp-pts { margin-top:2mm; font-size:9pt; } .rp-pts > span { font-size:7.5pt; color:#D0453B; text-transform:uppercase; font-weight:700; } .rp-pts ul { margin:1mm 0 0 4mm; padding:0; }
+  .rp-lst { font-size:9.5pt; line-height:1.45; padding-left:6mm; margin:1mm 0 3mm; } ul.rp-lst { list-style:disc; } ol.rp-lst { list-style:decimal; } .rp-lst li { display:list-item; margin-bottom:1mm; } .rp-lst small { color:#66758A; }
   .rp-resumo { font-size:10.5pt; } .rp-resumo h2 { font-size:12.5pt; margin:5mm 0 2mm; } .rp-resumo p { margin-bottom:2mm; }
-  .rp-res-tit { border-left:4px solid #134f5c; padding-left:4mm; margin-bottom:4mm; } .rp-res-tit small { text-transform:uppercase; letter-spacing:1.5px; color:#1d6b6b; font-size:8.5pt; } .rp-res-tit h1 { font-size:16pt; margin:1mm 0; color:#134f5c; } .rp-res-tit p { font-size:9pt; color:#5a6b7c; margin:0; }
+  .rp-res-tit { border-left:4px solid #173D35; padding-left:4mm; margin-bottom:4mm; } .rp-res-tit small { text-transform:uppercase; letter-spacing:1.5px; color:#173D35; font-size:8.5pt; } .rp-res-tit h1 { font-size:16pt; margin:1mm 0; color:#173D35; } .rp-res-tit p { font-size:9pt; color:#4A5868; margin:0; }
 }
 </style>
 <link rel="icon" type="image/png" href="logo-psi.png">
@@ -1048,6 +1078,9 @@ body.present .panel { padding-top:10px; }
           <label class="rl-per">Período <select id="rl-dias"><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option></select></label>
           <button class="rl-btn" id="rl-des" onclick="relatorioDesempenho()">Abrir relatório</button>
         </div>
+        <div class="rl-card"><h3>Apresentação executiva</h3>
+          <p>Dez slides em formato 16:9 para reuniões com a UCP, o BID, o FIDA e as secretarias, com a data de cada base. Você confere na tela antes de salvar.</p>
+          <button class="rl-btn" onclick="gerarApresentacao()">Abrir apresentação</button></div>
         <div class="rl-card"><h3>Painel completo para impressão</h3>
           <p>Todas as telas do painel em sequência, sem o menu, para imprimir ou salvar em PDF.</p>
           <button class="rl-btn" onclick="modoApresentacao()">Abrir versão para impressão</button></div>
@@ -1057,6 +1090,10 @@ body.present .panel { padding-top:10px; }
   </div>
 
   <div id="panel-salv" class="panel"><div class="state-box" id="salv-content">Carregando...</div></div>
+
+  <div id="panel-plano" class="panel"><div class="state-box" id="plano-content">Carregando...</div></div>
+  <div id="panel-compf" class="panel"><div class="state-box" id="compf-content">Carregando...</div></div>
+  <div id="panel-desp" class="panel"><div class="state-box" id="desp-content">Carregando...</div></div>
 
   <div id="panel-acordos" class="panel">
     <div class="state-box" id="acordos-content">Carregando...</div>
@@ -1147,7 +1184,7 @@ function brl(v) {
   if (v === null || v === undefined || isNaN(v)) return '—';
   return 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
 }
-function pct(v, dec=1) { return (v*100).toFixed(dec) + '%'; }
+function pct(v, dec=1) { return (v*100).toFixed(dec).replace('.', ',') + '%'; }
 function num(s) {
   if (s === null || s === undefined || s === '') return null;
   const n = parseFloat(String(s).replace(',','.').replace(/[^\d.\-]/g,''));
@@ -1255,10 +1292,10 @@ function toggleDebug() {
 const MENU = [
   { n:'01', t:'Visão geral', i:[['visao','Panorama executivo']] },
   { n:'02', t:'Planejamento e resultados', i:[['ind','Indicadores de resultado'],['prod','Metas físicas (PMR)']] },
-  { n:'03', t:'Execução do projeto', i:[['execorc','Execução orçamentária'],['aquis','Aquisições']] },
+  { n:'03', t:'Execução do projeto', i:[['execorc','Execução por secretaria'],['compf','Execução por componente'],['aquis','Aquisições'],['desp','Despesas pagas']] },
   { n:'04', t:'Entregas e investimentos', i:[['cisternas','Cisternas'],['pmol','Passagens molhadas'],['acinz','Reúso de águas cinzas'],['rfund','Regularização fundiária'],['ramb','Regularização ambiental (CAR)'],['educ','Educação ambiental'],['estmet','Estações meteorológicas'],['pneg','Planos de negócio'],['pap','Planos de adaptação (PAP)']] },
-  { n:'05', t:'Territórios e beneficiários', i:[['terr','Ações por território'],['benef','Beneficiários'],['benef','Povos e comunidades tradicionais',{ s:'pct-sec' }]] },
-  { n:'06', t:'Governança e gestão', i:[['pautas','Pautas críticas'],['acordos','Missões e acordos',{ f:'missao26' }],['acordos','Revisão de carteira',{ f:'revisao' }],['acordos','Reuniões de controle',{ f:'reunioes' }],['acordos','Matriz de riscos',{ f:'matriz' }],['salv','Salvaguardas socioambientais']] },
+  { n:'05', t:'Territórios e beneficiários', i:[['terr','Ações por território'],['benef','Beneficiários'],['benef','Mulheres e jovens',{ s:'benef-mj' }],['benef','Povos e comunidades tradicionais',{ s:'pct-sec' }]] },
+  { n:'06', t:'Governança e gestão', i:[['pautas','Pautas críticas'],['acordos','Missões e acordos',{ f:'missao26' }],['acordos','Revisão de carteira',{ f:'revisao' }],['acordos','Reuniões de controle',{ f:'reunioes' }],['acordos','Matriz de riscos',{ f:'matriz' }],['salv','Salvaguardas socioambientais'],['plano','Plano de Ação PCT']] },
   { n:'07', t:'Relatórios', i:[['relat','Central de relatórios']] }
 ];
 const MENU_ITENS = [];
@@ -1300,6 +1337,7 @@ function irPara(id, k) {
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
   if (id === 'execorc') { const fr = document.getElementById('exec-frame'); if (!fr.src) fr.src = fr.dataset.src + '?v=' + Date.now(); }
 }
+const nomeTerr = t => String(t).toLowerCase().split(' ').map((w, i) => i && /^(de|do|da|dos|das|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const irTela = id => { irPara(id); window.scrollTo(0, 0); };
 function ajustarFrame() {
   const fr = document.getElementById('exec-frame');
@@ -1521,7 +1559,7 @@ function renderBenefConsol() {
   }
   box.outerHTML = `<div id="benef-content">
     ${pctStrip}${pmStrip}${pnStrip}
-    <div class="bc-grid">${blocos}</div>
+    <div class="bc-grid" id="benef-mj">${blocos}</div>
     <div class="bf-note">Soma do executado (linhas A) até 2026 de todos os indicadores do PMR de cada público. Um mesmo indicador pode entrar em mais de um público (ex.: mulheres de comunidades tradicionais conta em Mulheres e em PCT), e uma mesma pessoa pode ter sido atendida por mais de um produto. O % da meta considera só os indicadores que têm meta (linha P). O ritmo compara o executado (A) com o planejado anual P(a) acumulado até 2026; o traço na barra marca o % esperado para a data pelo tempo de projeto.</div>
   </div>`;
 }
@@ -1530,8 +1568,9 @@ function renderBenefConsol() {
 const _datasAba = {};
 const FONTES_PAINEL = { ind:['INDICADORES'], prod:['PMR'], benef:['PMR','PCT'], terr:['AÇÃO POR TERRITÓRIO'], aquis:['AQUISIÇÕES - EXECUÇÃO','PLANO DE AQUISIÇÕES BID'], cisternas:['ENTREGA DE CISTERNAS'],
   pmol:['PASSAGENS MOLHADAS'], acinz:['ÁGUAS CINZAS'], rfund:['Regularização Fundiária'], ramb:['REGULARIZAÇÃO AMBIENTAL'], educ:['EDUCAÇÃO AMBIENTAL'], estmet:['ESTAÇÕES METEOROLÓGICAS'], pneg:['PLANOS DE NEGÓCIO'], pap:['Perfil PAP'],
+  compf:['FINANCEIRO'], desp:['CONTRAPARTIDA'], plano:['@plano'],
   execorc:['@exec','ORÇAMENTO ORGÃO'], pautas:['@exec','FINANCEIRO'], acordos:['@acordos'], salv:['PMR','REGULARIZAÇÃO AMBIENTAL','EDUCAÇÃO AMBIENTAL','PCT'] };
-const NOME_FONTE = { '@exec':'Execução orçamentária', '@acordos':'Última alteração de acordo pelo painel', 'ENTREGA DE CISTERNAS':'Entrega de cisternas', 'AQUISIÇÕES - EXECUÇÃO':'Aquisições – execução', 'PLANO DE AQUISIÇÕES BID':'Plano de aquisições (BID)', 'ORÇAMENTO ORGÃO':'Orçamento por órgão', 'FINANCEIRO':'Financeiro por componente', 'PMR':'Matriz de Resultados (PMR)', 'PCT':'Comunidades tradicionais', 'INDICADORES':'Indicadores de resultado', 'AÇÃO POR TERRITÓRIO':'Ação por território', 'PASSAGENS MOLHADAS':'Passagens molhadas', 'ÁGUAS CINZAS':'Águas cinzas', 'REGULARIZAÇÃO AMBIENTAL':'Regularização ambiental (CAR)', 'EDUCAÇÃO AMBIENTAL':'Educação ambiental', 'ESTAÇÕES METEOROLÓGICAS':'Estações meteorológicas', 'PLANOS DE NEGÓCIO':'Planos de negócio', 'Regularização Fundiária':'Regularização fundiária', 'Perfil PAP':'Perfil dos PAPs' };
+const NOME_FONTE = { 'CONTRAPARTIDA':'Despesas pagas até', '@plano':'Registro mais recente do plano', '@exec':'Execução orçamentária', '@acordos':'Última alteração de acordo pelo painel', 'ENTREGA DE CISTERNAS':'Entrega de cisternas', 'AQUISIÇÕES - EXECUÇÃO':'Aquisições – execução', 'PLANO DE AQUISIÇÕES BID':'Plano de aquisições (BID)', 'ORÇAMENTO ORGÃO':'Orçamento por órgão', 'FINANCEIRO':'Financeiro por componente', 'PMR':'Matriz de Resultados (PMR)', 'PCT':'Comunidades tradicionais', 'INDICADORES':'Indicadores de resultado', 'AÇÃO POR TERRITÓRIO':'Ação por território', 'PASSAGENS MOLHADAS':'Passagens molhadas', 'ÁGUAS CINZAS':'Águas cinzas', 'REGULARIZAÇÃO AMBIENTAL':'Regularização ambiental (CAR)', 'EDUCAÇÃO AMBIENTAL':'Educação ambiental', 'ESTAÇÕES METEOROLÓGICAS':'Estações meteorológicas', 'PLANOS DE NEGÓCIO':'Planos de negócio', 'Regularização Fundiária':'Regularização fundiária', 'Perfil PAP':'Perfil dos PAPs' };
 const ntAba = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_\s]+/g,' ').trim();
 function lerData(v) {
   const t = String(v ?? '').trim(); let m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/), d = null;
@@ -1542,7 +1581,7 @@ function lerData(v) {
 function dataDaAba(rows) {
   let melhor = null;
   (rows || []).forEach((r, i) => (r || []).forEach((c, j) => {
-    const t = String(c ?? ''); if (t.length > 60 || !/atua?liz/i.test(t)) return;
+    const t = String(c ?? ''); if (t.length > 60 || !/atua?liz|^\s*corte\s*$/i.test(t)) return;
     const prox = rows[i+1] || [];
     for (const x of [t, r[j+1], r[j+2], prox[j], prox[j+1]]) { const d = lerData(x); if (d) { if (!melhor || d > melhor) melhor = d; break; } }
   }));
@@ -1552,6 +1591,7 @@ function registrarDatas(dados) { Object.keys(dados || {}).forEach(k => { if (ntA
 function dataFonte(aba) {
   if (aba === '@exec') return _exec ? lerData(_exec.atualizado) : null;
   if (aba === '@acordos') return Object.values(_acHist).map(h => lerData(fmtQuando(h.quando))).filter(Boolean).sort((a, b) => b - a)[0] || null;
+  if (aba === '@plano') return _plano && _plano.L ? _plano.L.flatMap(a => a.regs).map(r => r.ord).filter(x => x && x <= Date.now()).sort((a, b) => b - a).map(x => new Date(x))[0] || null : null;
   const k = Object.keys(_atu).find(x => ntAba(x) === ntAba(aba)), a = k ? lerData(_atu[k].dt) : null, b = _datasAba[ntAba(aba)] || null;
   return a && b ? (a > b ? a : b) : a || b;
 }
@@ -1562,7 +1602,7 @@ function mostrarAtualizacao(id) {
   const fs = FONTES_PAINEL[id];
   el.innerHTML = !_carregou ? '' : id === 'visao' ? '<span>Cada base tem a sua data: veja no fim da página.</span>' : !fs ? '' : fs.map(a => {
     const d = dataFonte(a), dias = d ? Math.floor((Date.now() - d) / 864e5) : 0, n = NOME_FONTE[a] || a;
-    return `<span class="${!d ? 'sem' : dias > 30 ? 'velho' : ''}">${n}: <b>${d ? fmtD(d) + (dias > 30 && a !== '@acordos' ? ` · há ${dias} dias` : '') : a === '@acordos' ? 'nenhuma registrada' : 'data não informada'}</b></span>`;
+    return `<span class="${!d ? 'sem' : dias > 30 ? 'velho' : ''}">${n}: <b>${d ? (a === '@plano' && d.getDate() === 1 ? fmtD(d).slice(3) : fmtD(d)) + (dias > 30 && a[0] !== '@' ? ` · há ${dias} dias` : '') : a[0] === '@' && a !== '@exec' ? 'nenhum registro' : 'data não informada'}</b></span>`;
   }).join('');
 }
 let _carregou = false;
@@ -2018,15 +2058,15 @@ function renderTerr(rows) {
       <div class="tr-side">
         <div class="card">
           <div class="card-title">Investimento por território</div>
-          ${ordemV.map(t => `<div class="tr-inv ${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><div><span>${t.nome}</span><b>${t.valor ? mi(t.valor) : '—'}</b></div><div class="tr-bar"><span style="width:${(t.valor / maxV * 100).toFixed(0)}%"></span></div></div>`).join('')}
+          ${ordemV.map(t => `<div class="tr-inv ${t.nome === _terrSel ? 'sel' : ''}" onclick="selTerr('${t.nome.replace(/'/g,"\\'")}')"><div><span>${nomeTerr(t.nome)}</span><b>${t.valor ? mi(t.valor) : '—'}</b></div><div class="tr-bar"><span style="width:${(t.valor / maxV * 100).toFixed(0)}%"></span></div></div>`).join('')}
         </div>
-        ${T ? `<div class="card"><div class="card-title">${T.nome}</div><div class="tr-note" style="margin:0 0 6px">Executado e o que ainda está previsto (não executado).</div><div class="tr-res tr-res-h"><span>Ação</span><b class="ex">Executado até 2026</b><b class="pv">Previsto, não executado</b></div>${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
+        ${T ? `<div class="card"><div class="card-title">${nomeTerr(T.nome)}</div><div class="tr-note" style="margin:0 0 6px">Executado e o que ainda está previsto (não executado).</div><div class="tr-res tr-res-h"><span>Ação</span><b class="ex">Executado até 2026</b><b class="pv">Previsto, não executado</b></div>${crono || '<div class="tr-note">Sem ações previstas neste território.</div>'}</div>` : ''}
       </div>
     </div>
     <div class="card">
       <div class="card-title">Matriz território × ação <span style="font-weight:400;text-transform:none;letter-spacing:0">· somente executado até 2026</span></div>
       <div style="overflow-x:auto"><table class="tr-mx"><thead><tr><th></th>${acoesUsadas.map(a => `<th>${a}</th>`).join('')}</tr></thead>
-        <tbody>${ordem.map(t => `<tr><td class="tr-n">${t.nome}</td>${acoesUsadas.map(a => cel(t, a)).join('')}</tr>`).join('')}</tbody></table></div>
+        <tbody>${ordem.map(t => `<tr><td class="tr-n">${nomeTerr(t.nome)}</td>${acoesUsadas.map(a => cel(t, a)).join('')}</tr>`).join('')}</tbody></table></div>
       ${D.calc && D.calc.length ? `<div class="tr-note">Calculado automaticamente a partir das abas de programa (só ações concluídas): ${D.calc.join(', ')}. As demais ações vêm da aba AÇÃO POR TERRITÓRIO.</div>` : ''}
       ${D.acoes.length > acoesUsadas.length ? `<div class="tr-note">Ainda sem execução em nenhum território: ${D.acoes.filter(a => !acoesUsadas.includes(a)).join(', ')}.</div>` : ''}
     </div>
@@ -2134,11 +2174,10 @@ function renderPautas(dados) {
       <div class="pt-geral">${geral}</div>
       <div class="pt-acts">
         <button class="btn-dl" style="color:#173D35;border-color:#DDE4E8;background:#F5F7F8" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(()=>{this.textContent='✓ Pauta copiada'})">Copiar pauta da reunião</button>
-        <button class="btn-dl" style="color:#173D35;border-color:#DDE4E8;background:#F5F7F8" onclick="document.querySelectorAll('.pt-card2').forEach(e=>e.classList.add('open'));modoApresentacao()">Imprimir</button>
       </div>
     </div>
     <div class="pt-stack">${lista.map(card).join('')}</div>
-    <div class="bf-note">Pontos para discussão de maior impacto. As pautas vêm da aba <b>PAUTAS</b> da planilha (coluna A: órgão · coluna B: pauta); o déficit acima de 50% entra automaticamente. A conferência de metas está na aba Meta Física.</div>
+    <div class="bf-note">Pontos para discussão de maior impacto. As pautas vêm da aba <b>PAUTAS</b> da planilha (coluna A: órgão · coluna B: pauta); o déficit acima de 50% entra automaticamente. A conferência de metas está na tela Metas físicas (PMR).</div>
   </div>`;
 }
 
@@ -2472,7 +2511,7 @@ function gerarRelatorio(tipo) {
   const pex = R.exeT / R.totalUSD;
   const cab = `<div class="rp-head"><img src="logo-psi.png"><div><b>Projeto Piauí Sustentável e Inclusivo — PSI (BR-L1542)</b><br>UCP/PSI · SUTEF · SEPLAN-PI · Coordenação de Monitoramento e Avaliação</div><img src="logo-gov-piaui.png"></div>`;
   const rod = `<div class="rp-foot"><span><b>Coexecutoras:</b> SEPLAN (UCP) · SAF · SADA · SEMARH · INTERPI<br>Gerado em ${quando}${quem ? ' por ' + quem : ''} · dados do painel de monitoramento</span><span><img src="logo-bid.png"><img src="logo-fida.png"></span></div>`;
-  const stCor = r => r === null ? '#8a99a8' : r >= 1 ? '#2b7a4b' : r >= 0.8 ? '#a87412' : '#b5443f';
+  const stCor = r => r === null ? '#66758A' : r >= 1 ? '#1F7259' : r >= 0.8 ? '#8A5A00' : '#D0453B';
   let corpo = '';
 
   if (tipo === 'completo') {
@@ -2496,11 +2535,11 @@ function gerarRelatorio(tipo) {
         </tbody></table>${c === 1 && R.cist && R.cist.meta ? `<p class="rp-nota">Cisternas: ${fN(R.cist.entregues)} entregues de ${fN(R.cist.meta)} contratadas (${P(R.cist.entregues / R.cist.meta)})${R.cist.nSem ? `; ${R.cist.nSem} lote(s) ainda sem contrato assinado` : ''}.</p>` : ''}`; }).join('')}
     </section>`;
     const sec3 = `<section><h2>3. Situação por secretaria</h2>
-      ${R.ORG.map(k => { const o = R.org[k]; return `<div class="rp-org"><div class="rp-org-h"><b>${k}</b>${o.def !== null ? `<span style="color:${o.def > 0.5 ? '#b5443f' : o.def > 0.2 ? '#a87412' : '#2b7a4b'}">Déficit de execução: ${P(o.def)}</span>` : ''}</div>
+      ${R.ORG.map(k => { const o = R.org[k]; return `<div class="rp-org"><div class="rp-org-h"><b>${k}</b>${o.def !== null ? `<span style="color:${o.def > 0.5 ? '#D0453B' : o.def > 0.2 ? '#8A5A00' : '#1F7259'}">Déficit de execução: ${P(o.def)}</span>` : ''}</div>
         ${k === 'SEPLAN'
           ? `<div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos acompanhados</span><b>${R.acT.total}</b></div><div><span>Concluídos</span><b>${R.acT.conc}</b></div><div><span>Em acompanhamento</span><b>${R.acT.ab}</b></div></div>
              <p class="rp-nota">Como coordenadora do projeto (UCP), a SEPLAN acompanha os acordos de todas as unidades subexecutoras; as pendências são atribuídas aos órgãos responsáveis por cada ação.</p>`
-          : `<div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos em aberto</span><b>${o.ab}</b></div><div><span>Acordos atrasados</span><b style="color:${o.atr ? '#b5443f' : 'inherit'}">${o.atr}</b></div><div><span>Acordos concluídos</span><b>${o.conc}</b></div></div>`}
+          : `<div class="rp-org-g"><div><span>Planejado até 2026</span><b>${o.plan ? RS(o.plan) : '—'}</b></div><div><span>Executado até 2026</span><b>${o.plan ? RS(o.exe) : '—'}</b></div><div><span>Acordos em aberto</span><b>${o.ab}</b></div><div><span>Acordos atrasados</span><b style="color:${o.atr ? '#D0453B' : 'inherit'}">${o.atr}</b></div><div><span>Acordos concluídos</span><b>${o.conc}</b></div></div>`}
         ${o.pautas.length ? `<div class="rp-pts"><span>Pontos críticos</span><ul>${o.pautas.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`; }).join('')}
     </section>`;
     const b = R.benef;
@@ -2761,7 +2800,7 @@ function renderAcordos(filtro, fonte) {
     <div class="card acord-table">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
         <div class="card-title" style="margin:0">${cfg.label} — ${abertos.length} acordos em aberto${stats.concluido ? `<span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--subtle);margin-left:8px">(${stats.concluido} concluído${stats.concluido>1?'s':''} contabilizado${stats.concluido>1?'s':''} acima e fora da lista)</span>` : ''}</div>
-        <div class="acord-fbar">
+        <div class="acord-fbar">${campoBusca('acordos-content')}
           <span><label>Secretaria:</label>
             <select class="acord-sel" onchange="filtrarAcordos('orgao', this.value)">${opts}</select></span>
           <span><label>Responsável:</label>
@@ -2863,7 +2902,7 @@ function renderVisaoGeral(dados) {
   if (q('vermelho')) al.push(['c', pl(q('vermelho'),'meta física abaixo de 80% do planejado','metas físicas abaixo de 80% do planejado'), 'prod']);
   if (ex) ex.porSec.filter(x => x.plan && x.perc < .3).forEach(x => al.push(['a', `<b>${x.nome}</b> executou ${P(x.perc)} do planejado até 2026`, 'execorc']));
   const aler = `<div class="card"><div class="card-title">Alertas de acompanhamento</div>${al.map(([c,t,d]) => `<button class="al" onclick="irTela('${d}')"><i class="sd ${c}"></i><span>${t}</span></button>`).join('') || (ac.length ? '<div class="tr-note">Nenhum alerta no momento.</div>' : '<div class="tr-note">Os acordos não carregaram. Clique em Atualizar.</div>')}</div>`;
-  const bases = ['@exec','FINANCEIRO','ORÇAMENTO ORGÃO','PMR','INDICADORES','AQUISIÇÕES - EXECUÇÃO','PLANO DE AQUISIÇÕES BID','ENTREGA DE CISTERNAS','PASSAGENS MOLHADAS','ÁGUAS CINZAS','Regularização Fundiária','REGULARIZAÇÃO AMBIENTAL','EDUCAÇÃO AMBIENTAL','ESTAÇÕES METEOROLÓGICAS','PLANOS DE NEGÓCIO','Perfil PAP','AÇÃO POR TERRITÓRIO','PCT'];
+  const bases = ['@exec','FINANCEIRO','ORÇAMENTO ORGÃO','PMR','INDICADORES','AQUISIÇÕES - EXECUÇÃO','PLANO DE AQUISIÇÕES BID','ENTREGA DE CISTERNAS','PASSAGENS MOLHADAS','ÁGUAS CINZAS','Regularização Fundiária','REGULARIZAÇÃO AMBIENTAL','EDUCAÇÃO AMBIENTAL','ESTAÇÕES METEOROLÓGICAS','PLANOS DE NEGÓCIO','Perfil PAP','AÇÃO POR TERRITÓRIO','PCT','CONTRAPARTIDA'];
   const dt = `<div class="card"><div class="card-title">Data de cada base</div><div class="dts">${bases.map(b => { const d = dataFonte(b), v = d && Date.now() - d > 31*864e5; return `<div><span>${NOME_FONTE[b] || b}</span><b class="${d ? v ? 'v' : '' : 'n'}">${d ? fmtD(d) + (v ? ' · mais de 30 dias' : '') : 'não informada'}</b></div>`; }).join('')}</div><div class="tr-note">A data vem da aba ATUALIZAÇÕES da planilha ou do campo de atualização da própria aba.</div></div>`;
   document.getElementById('vg-content').outerHTML = `<div id="vg-content"><h2 class="sec-t">Situação financeira</h2>${fin}<h2 class="sec-t">Execução física e resultados</h2>${fis}
     <div class="g2"><div class="pilha">${mapa}${pub}</div><div class="card"><div class="card-title">Metas do projeto até 2029</div>${metas || '<div class="tr-note">Aba PMR indisponível.</div>'}<button class="ir" onclick="irTela('prod')">Ver todas as metas</button></div></div>
@@ -2904,7 +2943,7 @@ function renderSalv() {
   const b2 = `<div class="card"><div class="card-title">Social</div><p class="sv-d">Gênero, juventude e famílias atendidas até 2026.</p>${g('Famílias','Famílias')}${g('Mulheres','Mulheres')}${g('Jovens','Jovens')}${lm('Famílias com a propriedade titulada', /^familias beneficiadas pela titulacao/)}
     <button class="ir" onclick="irTela('benef')">Ver beneficiários</button></div>`;
   const b3 = `<div class="card"><div class="card-title">Povos e comunidades tradicionais</div><p class="sv-d">Quilombolas, indígenas e demais comunidades.</p>${pa ? lin('Comunidades atendidas', N(pa.n), `em ${pa.mun} municípios`) + lin('Famílias beneficiadas', N(pa.fam)) + lin('Comunidades quilombolas', N(pa.quil)) + lin('Comunidades indígenas', N(pa.ind)) : ''}
-    ${rf.length ? lin('Territórios regularizados', N(rf.filter(x => x.conc).length), `de ${N(rf.length)} em acompanhamento no INTERPI`) : ''}<button class="ir" onclick="irMenu(MENU_ITENS.findIndex(m => m.s === 'pct-sec'))">Ver comunidades</button></div>`;
+    ${rf.length ? lin('Territórios regularizados', N(rf.filter(x => x.conc).length), `de ${N(rf.length)} em acompanhamento no INTERPI`) : ''}<button class="ir" onclick="irMenu(MENU_ITENS.findIndex(m => m.s === 'pct-sec'))">Ver comunidades</button> &nbsp; <button class="ir" onclick="irTela('plano')">Ver Plano de Ação PCT</button></div>`;
   const L = Object.entries(ACORDOS_FONTES).flatMap(([f, l]) => l.map(a => ({ a, f, b: blocoSalv(a) }))).filter(x => x.b);
   const ab = L.filter(x => sitAcordo(x.a) !== 'concluido'), atr = ab.filter(x => sitAcordo(x.a) === 'atraso'), cont = b => ab.filter(x => x.b === b).length;
   const ver = ab.filter(x => _svF === 'Todas' || x.b === _svF).sort((x,y) => (+prazoData(x.a.prazo) || Infinity) - (+prazoData(y.a.prazo) || Infinity) || 0);
@@ -2913,11 +2952,157 @@ function renderSalv() {
     return `<tr><td><span class="pill pill-blue">${b}</span></td><td>${a.nivel}</td><td class="acord-activity">${a.atividade}<div style="font-size:12px;color:var(--subtle)">${FONTES_CONFIG[f].label}</div></td><td>${tem(a.respUse) ? a.respUse : tem(a.respUcp) ? a.respUcp : '—'}</td><td style="white-space:nowrap">${tem(a.prazo) ? a.prazo : 'Sem prazo'}${v ? `<div style="color:var(--red);font-weight:600;font-size:12px">vencido há ${-nd} dia${nd === -1 ? '' : 's'}</div>` : ''}</td><td><span class="pill ${cls}">${a.status || 'Não iniciado'}</span></td></tr>`; }).join('');
   box.outerHTML = `<div id="salv-content"><div class="g3">${b1}${b2}${b3}</div>
     <div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Acordos de salvaguardas</div><div class="kpi-value">${L.length}</div></div><div class="kpi-card kpi-green"><div class="kpi-label">Concluídos</div><div class="kpi-value">${L.length - ab.length}</div></div><div class="kpi-card"><div class="kpi-label">Em aberto</div><div class="kpi-value">${ab.length}</div></div><div class="kpi-card kpi-red"><div class="kpi-label">Com prazo vencido</div><div class="kpi-value">${atr.length}</div></div></div>
-    <div class="card"><div class="card-title">Acordos em aberto</div><div class="sv-f">${['Todas','Ambiental','Social','PCT'].map(k => `<button class="filter-btn ${_svF === k ? 'active' : ''}" aria-pressed="${_svF === k}" onclick="filtrarSalv('${k}')">${k === 'Todas' ? 'Todos' : k} (${k === 'Todas' ? ab.length : cont(k)})</button>`).join('')}</div>
+    <div class="card"><div class="card-title">Acordos em aberto</div><div class="sv-f">${['Todas','Ambiental','Social','PCT'].map(k => `<button class="filter-btn ${_svF === k ? 'active' : ''}" aria-pressed="${_svF === k}" onclick="filtrarSalv('${k}')">${k === 'Todas' ? 'Todos' : k} (${k === 'Todas' ? ab.length : cont(k)})</button>`).join('')}${campoBusca('salv-content')}</div>
     <div class="rol"><table class="tbl" style="min-width:900px"><thead><tr><th>Tema</th><th>Órgão</th><th>Acordo</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>${linhas || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted)">Nenhum acordo em aberto neste tema.</td></tr>'}</tbody></table></div>
     <div class="bf-note">O tema é definido pelo setor e pelo texto do acordo. Para atualizar um acordo, abra a tela de origem em Governança e gestão.</div></div></div>`;
+  aplicarBusca('salv-content');
 }
 
+// ── PLANO DE AÇÃO PCT ── abas PLANO PCT e PLANO PCT REGISTROS (ligadas à planilha de acompanhamento do plano)
+let _plano = null, _plF = 'Todas', _plAb = new Set();
+function parsePlano(acoes, regs) {
+  if (!acoes || !acoes.length) return { falta:'aba' };
+  const H = (acoes[0] || []).map(ntAba); if (!H.includes('codigo')) return { falta:'ligacao' };
+  const c = k => H.findIndex(h => h.startsWith(k)), tx = (r, i) => i >= 0 ? String(r[i] ?? '').trim() : '', nu = v => String(v ?? '').trim() === '' ? null : _num(v);
+  const I = { cod:c('codigo'), comp:c('componente'), sub:c('subcomponente'), ac:c('acao do plano'), resp:c('responsaveis'), per:c('periodo'), ind:c('indicador que'), pr:c('responsavel principal'), m27:c('meta 2027'), mt:c('meta total'), sit:c('situacao'), obs:c('observacao') };
+  const L = acoes.slice(1).filter(r => /^\d+[.,]\d+/.test(tx(r, I.cod))).map(r => ({ cod:tx(r,I.cod).replace(',','.'), comp:tx(r,I.comp), sub:tx(r,I.sub), ac:tx(r,I.ac), resp:tx(r,I.resp), per:tx(r,I.per), ind:tx(r,I.ind), pr:tx(r,I.pr), m27:nu(r[I.m27]), mt:nu(r[I.mt]), sit:tx(r,I.sit), obs:tx(r,I.obs), f:{}, regs:[] }));
+  const K = ((regs || [])[0] || []).map(ntAba), k = s => K.findIndex(h => h.startsWith(s)), J = { dt:k('data'), ac:k('acao'), com:k('comunidade'), oq:k('o que'), q:k('quantidade'), par:k('participantes'), mul:k('mulheres'), jov:k('jovens'), fam:k('familias'), conf:k('conferido'), fon:k('fonte') };
+  let total = 0, conf = 0;
+  if (J.ac >= 0) regs.slice(1).forEach(r => {
+    const cod = (tx(r,J.ac).match(/^\d+\.\d+/) || [])[0], a = cod && L.find(x => x.cod === cod); if (!a || /^exemplo/i.test(tx(r,J.dt))) return;
+    const m = tx(r,J.dt).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/), ano = m ? +m[3] : null, q = _num(r[J.q]), fon = tx(r,J.fon), ok = /^sim/i.test(tx(r,J.conf));
+    total++; if (ok) conf++; if (ano) a.f[ano] = (a.f[ano] || 0) + q;
+    a.regs.push({ dt: !m ? 'sem data' : /s[óo] o ano/i.test(fon) ? m[3] : /s[óo] o m[êe]s/i.test(fon) ? m[2].padStart(2,'0') + '/' + m[3] : m[0], ord: m ? +new Date(+m[3], m[2]-1, +m[1]) : 0, com:tx(r,J.com), oq:tx(r,J.oq), q:nu(r[J.q]), par:nu(r[J.par]), mul:nu(r[J.mul]), jov:nu(r[J.jov]), fam:nu(r[J.fam]), ok });
+  });
+  L.forEach(a => { a.regs.sort((x,y) => y.ord - x.ord); a.st = a.sit || (a.regs.length ? 'Com atividade registrada' : 'Sem registro'); });
+  return { L, total, conf };
+}
+function filtrarPlano(v) { _plF = v; renderPlano(); }
+function abrirPlano(cod) { _plAb.has(cod) ? _plAb.delete(cod) : _plAb.add(cod); renderPlano(); }
+function renderPlano() {
+  const box = document.getElementById('plano-content'); if (!box) return;
+  const P = _plano;
+  if (!P || P.falta) { box.outerHTML = `<div id="plano-content" class="state-box">${P && P.falta === 'ligacao' ? 'A ligação com a planilha do plano ainda não foi liberada.<br><small>Na planilha PSI_Monitoramento_Semanal, aba PLANO PCT, clique na célula A1 e depois em <b>Permitir acesso</b>.</small>' : 'A aba <b>PLANO PCT</b> ainda não chegou ao painel.'}</div>`; return; }
+  const N = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits:1 }), L = P.L;
+  const com = L.filter(a => a.regs.length), m27 = L.filter(a => a.m27 > 0), resp = [...new Set(L.map(a => a.pr).filter(Boolean))].sort();
+  const passa = a => _plF === 'Todas' || (_plF === '@com' ? a.regs.length : _plF === '@sem' ? !a.regs.length : a.pr === _plF);
+  const kpi = (l, v, s, c='') => `<div class="kpi-card ${c}"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub" style="font-size:13px;color:var(--muted)">${s}</div></div>`;
+  const comps = [...new Set(L.map(a => a.comp))];
+  const linha = a => { const ab = _plAb.has(a.cod), p = a.m27 > 0 ? (a.f[2027] || 0) / a.m27 : null, cls = /conclu/i.test(a.st) ? 'pill-green' : /andamento|registrada/i.test(a.st) ? 'pill-info' : /atras|cr[ií]tic/i.test(a.st) ? 'pill-red' : 'pill-grey';
+    return `<div class="pl ${ab ? 'on' : ''}"><button class="pl-h" aria-expanded="${ab}" onclick="abrirPlano('${a.cod}')"><span class="pl-c">${a.cod}</span><span class="pl-t">${a.ac}<small>${a.pr || a.resp} · ${a.per}</small></span>
+      <span class="pl-n"><small>${a.ind}</small><b>${N((a.f[2025] || 0) + (a.f[2026] || 0) + (a.f[2027] || 0))}</b></span><span class="pl-m"><small>Meta 2027</small><b>${a.m27 > 0 ? N(a.m27) : 'a definir'}</b>${p !== null ? `<i class="pub-bar"><i style="width:${Math.min(p*100,100).toFixed(0)}%;background:#27866B;opacity:1"></i></i>` : ''}</span><span><span class="pill ${cls}">${a.st}</span></span></button>
+      ${ab ? `<div class="pl-d"><div class="pl-a"><span>2025 <b>${N(a.f[2025] || 0)}</b></span><span>2026 <b>${N(a.f[2026] || 0)}</b></span><span>2027 <b>${N(a.f[2027] || 0)}</b></span><span>Meta do projeto <b>${a.mt > 0 ? N(a.mt) : 'a definir'}</b></span><span>Responsáveis no plano <b>${a.resp || '—'}</b></span></div>
+        ${a.regs.map(r => `<div class="pl-r"><b>${r.dt}</b><div>${r.oq}<small>${[r.com, r.q !== null ? N(r.q) + ' no indicador' : 'quantidade a confirmar', r.par !== null ? N(r.par) + ' participantes' : '', r.mul !== null ? N(r.mul) + ' mulheres' : '', r.jov !== null ? N(r.jov) + ' jovens' : '', r.fam !== null ? N(r.fam) + ' famílias' : ''].filter(Boolean).join(' · ')}${r.dt === 'sem data' ? ' · não entra na conta' : ''}</small></div><span class="pill ${r.ok ? 'pill-green' : 'pill-yellow'}">${r.ok ? 'Conferido' : 'A conferir'}</span></div>`).join('') || '<p class="tr-note">Nenhuma atividade registrada nesta ação.</p>'}
+        ${a.obs ? `<p class="tr-note">${a.obs}</p>` : ''}</div>` : ''}</div>`; };
+  const bt = (v, t, n) => `<button class="filter-btn ${_plF === v ? 'active' : ''}" aria-pressed="${_plF === v}" onclick="filtrarPlano('${v}')">${t} (${n})</button>`;
+  box.outerHTML = `<div id="plano-content"><div class="vk" style="margin-bottom:16px">${kpi('Ações do plano', L.length, `em ${comps.length} componentes`)}${kpi('Com atividade registrada', com.length, `${L.length - com.length} ainda sem registro`)}${kpi('Com meta de 2027', m27.length, m27.length < L.length ? `${L.length - m27.length} a definir` : 'todas definidas', m27.length < L.length ? 'kpi-yellow' : '')}${kpi('Registros conferidos', `${P.conf} de ${P.total}`, P.conf < P.total ? 'os demais são preliminares' : 'todos conferidos', P.conf < P.total ? 'kpi-yellow' : 'kpi-green')}</div>
+    <div class="sv-f">${bt('Todas','Todas',L.length)}${bt('@com','Com registro',com.length)}${bt('@sem','Sem registro',L.length - com.length)}${resp.map(r => bt(r, r, L.filter(a => a.pr === r).length)).join('')}</div>
+    ${comps.map(cp => { const its = L.filter(a => a.comp === cp && passa(a)); if (!its.length) return ''; const t = L.filter(a => a.comp === cp); return `<div class="card pl-g"><div class="card-title">${cp.replace(/^(\d)\.\s*/,'Componente $1: ')}<small>${t.filter(a => a.regs.length).length} de ${t.length} ações com atividade</small></div>${its.map(linha).join('')}</div>`; }).join('')}
+    <div class="bf-note">O avanço de cada ação é a soma dos registros com data. A planilha de acompanhamento do plano é atualizada pela equipe de salvaguardas da UCP.</div></div>`;
+}
+// ── EXECUÇÃO POR COMPONENTE (aba FINANCEIRO) ──
+function renderComponentes(D) {
+  const box = document.getElementById('compf-content'); if (!box) return;
+  const R = findKey(D || {}, 'FINANCEIRO'); if (!R) { box.outerHTML = '<div id="compf-content" class="state-box error">Aba FINANCEIRO não encontrada.</div>'; return; }
+  const n = v => { const x = parseFloat(String(v ?? '').replace('%','').replace(/\./g,'').replace(',','.')); return isNaN(x) ? null : x; }, U = v => v === null ? '—' : 'US$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' mi', P = v => v === null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits:1 }) + '%';
+  const cs = R.filter(r => /^c0?\d/i.test(String(r[0] || '').trim())).map(r => ({ nome:String(r[0]).replace(/^c0?(\d)\s*[—–-]\s*/i,'Componente $1: '), disp:n(r[1]), plan:n(r[2]), comp:n(r[3]), pc:n(r[4]), ex:n(r[5]), pe:n(r[6]), per:n(r[7]), st:String(r[9] || '').trim() }));
+  const t = R.find(r => String(r[0] || '').trim().toUpperCase() === 'TOTAL') || [], T = { disp:n(t[1]), plan:n(t[2]), comp:n(t[3]), pc:n(t[4]), ex:n(t[5]), pe:n(t[6]) };
+  const pill = s => `<span class="pill ${/verde/i.test(s) ? 'pill-green' : /amarelo/i.test(s) ? 'pill-yellow' : /vermelho/i.test(s) ? 'pill-red' : 'pill-grey'}">${/verde/i.test(s) ? 'No ritmo' : /amarelo/i.test(s) ? 'Atenção' : /vermelho/i.test(s) ? 'Crítico' : 'Sem status'}</span>`;
+  const kpi = (l, v, s) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value" style="font-size:24px">${v}</div><div class="kpi-sub" style="font-size:13px;color:var(--muted)">${s}</div></div>`;
+  const barra = (l, v, max, cor, txt) => `<div class="cb"><span>${l}</span><div><i style="width:${max ? Math.min((v || 0)/max*100,100).toFixed(1) : 0}%;background:${cor}"></i></div><b>${U(v)}</b><small>${txt}</small></div>`;
+  const iD = R.findIndex(r => /^fonte$/i.test(String(r[0] || '').trim())), anos = iD >= 0 ? R[iD].map((c, i) => [i, String(c).trim()]).filter(x => /^20\d\d$/.test(x[1])) : [], fo = iD >= 0 ? R.slice(iD + 1).filter(r => /^(bid|fida)/i.test(String(r[0] || '').trim())) : [];
+  const mx = Math.max(1, ...anos.map(([i]) => fo.reduce((s,r) => s + (n(r[i]) || 0), 0)));
+  box.outerHTML = `<div id="compf-content"><div class="vk" style="margin-bottom:16px">${kpi('Disponível', U(T.disp), 'valor do projeto')}${kpi('Planejado acumulado', U(T.plan), '')}${kpi('Comprometido', U(T.comp), P(T.pc) + ' do disponível')}${kpi('Executado acumulado', U(T.ex), P(T.pe) + ' do planejado')}</div>
+    <div class="g2">${cs.map(c => `<div class="card"><div class="cb-t"><div class="card-title" style="margin:0">${c.nome}</div>${pill(c.st)}</div>${barra('Disponível', c.disp, c.disp, '#C9DED5', '')}${barra('Planejado', c.plan, c.disp, '#8FB4D3', c.disp && c.plan > c.disp ? 'acima do disponível' : 'acumulado')}${barra('Comprometido', c.comp, c.disp, '#D99A2B', P(c.pc) + ' do disponível')}${barra('Executado', c.ex, c.disp, '#27866B', P(c.pe) + ' do planejado')}</div>`).join('')}</div>
+    ${anos.length ? `<div class="card"><div class="card-title">Projeção de desembolsos por financiador</div><div class="ds">${anos.map(([i, a]) => { const v = fo.map(r => n(r[i]) || 0), s = v.reduce((x,y) => x + y, 0); return `<div><b>${s.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}</b><div class="ds-b" style="height:${(s/mx*150).toFixed(0)}px">${v.map((x, k) => `<i style="flex:${x};background:${k ? '#8FB4D3' : '#173D35'}" title="${fo[k][0]}: US$ ${x.toLocaleString('pt-BR')} mi"></i>`).join('')}</div><span>${a}</span></div>`; }).join('')}</div><div class="emp-l" style="margin-top:12px">${fo.map((r, k) => `<span><i class="sd" style="background:${k ? '#8FB4D3' : '#173D35'}"></i> ${r[0]}</span>`).join('')}<span style="color:var(--muted)">US$ milhões</span></div></div>` : ''}
+    <div class="bf-note">Fonte: aba FINANCEIRO. A situação de cada componente é a calculada na própria planilha, pelo ritmo do projeto.</div></div>`;
+}
+// ── DESPESAS PAGAS (aba CONTRAPARTIDA) ──
+function renderDespesas(D) {
+  const box = document.getElementById('desp-content'); if (!box) return;
+  const R = findKey(D || {}, 'CONTRAPARTIDA'); if (!R) { box.outerHTML = '<div id="desp-content" class="state-box">A aba <b>CONTRAPARTIDA</b> ainda não chega ao painel.</div>'; return; }
+  const hi = R.findIndex(r => r.some(c => /total pago/i.test(String(c)))); if (hi < 0) { box.outerHTML = '<div id="desp-content" class="state-box error">Não encontrei a tabela de despesas na aba CONTRAPARTIDA.</div>'; return; }
+  const anos = R[hi].map((c, i) => [i, String(c).trim()]).filter(x => /^20\d\d$/.test(x[1])), iT = R[hi].findIndex(c => /total pago/i.test(String(c))), sig = s => { const t = ntAba(s); return /agricultura familiar/.test(t) ? 'SAF' : /terras/.test(t) ? 'INTERPI' : /planejamento/.test(t) ? 'SEPLAN' : /meio ambiente/.test(t) ? 'SEMARH' : /assistencia/.test(t) ? 'SADA' : String(s).replace(/^\d+\s*[-–—]\s*/,''); };
+  const G = []; let tot = null;
+  for (const r of R.slice(hi + 1)) { const a = String(r[0] || '').trim(); if (!a) { if (tot) break; continue; } const o = { nome:a, v:anos.map(([i]) => _num(r[i])), t:_num(r[iT]) }; if (/^total/i.test(a)) { tot = o; break; } if (/^\d{4,}/.test(a)) G.push({ ...o, nome:sig(a), f:[] }); else if (G.length) G[G.length-1].f.push(o); }
+  if (!tot) tot = { v:anos.map((_, k) => G.reduce((s,g) => s + g.v[k], 0)), t:G.reduce((s,g) => s + g.t, 0) };
+  const RS = v => v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' }), M = v => 'R$ ' + (v/1e6).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' mi', F = {}; G.forEach(g => g.f.forEach(x => F[x.nome] = (F[x.nome] || 0) + x.t));
+  const fs = Object.entries(F).sort((a,b) => b[1] - a[1]), P = v => (v*100).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + '%';
+  box.outerHTML = `<div id="desp-content"><div class="vk" style="margin-bottom:16px"><div class="kpi-card"><div class="kpi-label">Total pago</div><div class="kpi-value" style="font-size:24px">${M(tot.t)}</div></div>${anos.map(([, a], k) => `<div class="kpi-card"><div class="kpi-label">Pago em ${a}</div><div class="kpi-value" style="font-size:24px">${M(tot.v[k])}</div></div>`).join('')}</div>
+    <div class="g2"><div class="card"><div class="card-title">Por secretaria</div>${G.slice().sort((a,b) => b.t - a.t).map(g => `<div class="cb"><span>${g.nome}</span><div><i style="width:${(g.t/Math.max(...G.map(x => x.t))*100).toFixed(1)}%;background:#27866B"></i></div><b>${M(g.t)}</b><small>${P(g.t/tot.t)}</small></div>`).join('')}</div>
+    <div class="card"><div class="card-title">Por fonte do recurso</div>${fs.map(([n, v]) => `<div class="cb"><span>${n}</span><div><i style="width:${(v/fs[0][1]*100).toFixed(1)}%;background:#2F6F9F"></i></div><b>${M(v)}</b><small>${P(v/tot.t)}</small></div>`).join('')}</div></div>
+    <div class="card"><div class="card-title">Detalhe por secretaria e fonte</div><div class="rol" style="max-height:none"><table class="tbl fixo" style="min-width:720px"><thead><tr><th>Secretaria / fonte</th>${anos.map(a => `<th style="text-align:right">${a[1]}</th>`).join('')}<th style="text-align:right">Total pago</th></tr></thead><tbody>${G.map(g => `<tr style="background:#F5F7F8"><td><b>${g.nome}</b></td>${g.v.map(v => `<td class="num"><b>${RS(v)}</b></td>`).join('')}<td class="num"><b>${RS(g.t)}</b></td></tr>${g.f.map(x => `<tr><td style="padding-left:28px;color:var(--muted)">${x.nome}</td>${x.v.map(v => `<td class="num">${RS(v)}</td>`).join('')}<td class="num">${RS(x.t)}</td></tr>`).join('')}`).join('')}<tr class="total-row"><td>Total geral</td>${tot.v.map(v => `<td class="num">${RS(v)}</td>`).join('')}<td class="num">${RS(tot.t)}</td></tr></tbody></table></div></div>
+    <div class="bf-note">Fonte: aba CONTRAPARTIDA. São as despesas pagas até a data de corte, em reais. O valor pode diferir da Execução por secretaria quando as bases têm datas diferentes.</div></div>`;
+}
+// ── TABELAS: ordenar pelo cabeçalho e buscar por palavra ──
+document.addEventListener('click', e => {
+  const th = e.target.closest('.tbl thead th'); if (!th || th.closest('table').matches('.fixo,.cs-tbl') || !th.textContent.trim()) return;
+  const tb = th.closest('table').tBodies[0], i = th.cellIndex, asc = th.getAttribute('aria-sort') !== 'ascending';
+  const v = r => { const t = (r.cells[i] ? r.cells[i].innerText : '').split('\n')[0].trim(), d = prazoData(t); if (d) return +d; const n = parseFloat(t.replace(/R\$|US\$|%|\s/g,'').replace(/\./g,'').replace(',','.')); return /^[R$US\s\d.,%-]+$/.test(t) && !isNaN(n) ? n : t === '—' || t === '' ? null : t; };
+  const ls = [...tb.rows]; if (ls.some(r => r.matches('.total-row') || r.cells.length < 2)) return;
+  ls.map(r => [r, v(r)]).sort(([,a],[,b]) => a === null ? (b === null ? 0 : 1) : b === null ? -1 : typeof a !== typeof b ? (typeof a === 'number' ? -1 : 1) : (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b),'pt-BR',{ numeric:true })) * (asc ? 1 : -1)).forEach(([r]) => tb.appendChild(r));
+  th.parentNode.querySelectorAll('th').forEach(x => x.removeAttribute('aria-sort')); th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+});
+const _buscas = {};
+const campoBusca = id => `<input class="tb-b" type="search" placeholder="Buscar nesta lista" aria-label="Buscar nesta lista" value="${(_buscas[id] || '').replace(/"/g,'&quot;')}" oninput="_buscas['${id}']=this.value;aplicarBusca('${id}')">`;
+function aplicarBusca(id) { const q = ntAba(_buscas[id] || '').split(' ').filter(Boolean), b = document.getElementById(id); if (!b) return; b.querySelectorAll('.tbl tbody tr').forEach(r => { const t = ntAba(r.textContent); r.hidden = !q.every(p => t.includes(p)); }); }
+// ── APRESENTAÇÃO EXECUTIVA 16:9 ── dez slides montados na hora, com os dados das planilhas e a data de cada base
+function aprSlides() {
+  const R = relColetar(), hoje = new Date(), N = v => Math.round(v || 0).toLocaleString('pt-BR'), P = v => v === null || !isFinite(v) ? '—' : (v*100).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + '%';
+  const US = v => 'US$ ' + (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' mi', RS = v => 'R$ ' + ((v || 0)/1e6).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' mi';
+  const pex = R.exeT / R.totalUSD, cx = (t, max) => { t = String(t).replace(/\s*\((miss[aã]o out26|MA26)\)\.?/gi,'').replace(/\s+/g,' ').trim(); return t.length > max ? t.slice(0, t.lastIndexOf(' ', max)).replace(/(\s+(com|de|da|do|das|dos|e|e\/ou|em|para|por|sem)|[,;(])+$/i,'') + '…' : t; };
+  const fo = ab => 'Fonte: ' + ab.map(a => (NOME_FONTE[a] || a) + (dataFonte(a) ? ', ' + fmtD(dataFonte(a)) : ', data não informada')).join(' · ');
+  const S = [], sl = (t, corpo, fontes) => S.push(`<section class="ap"><h2>${t}</h2><div class="ap-c">${corpo}</div><footer><span>${fontes}</span><span>PSI · BR-L1542 &nbsp; ${S.length + 1}</span></footer></section>`);
+  const num = (v, l, s) => `<div class="ap-n"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  const bar = (l, p, v, c, ref) => `<div class="ap-b"><span>${l}</span><div><i style="width:${Math.min((p || 0)*100,100).toFixed(1)}%;background:${c || '#27866B'}"></i>${ref !== undefined ? `<em style="left:${(ref*100).toFixed(1)}%"></em>` : ''}</div><b>${v}</b></div>`;
+  S.push(`<section class="ap ap-capa"><div class="ap-lg"><img src="logo-psi.png" alt=""><img src="logo-gov-piaui.png" alt=""></div><div><h1>Situação do Projeto Piauí Sustentável e Inclusivo</h1><p>PSI · BR-L1542 · ${hoje.toLocaleDateString('pt-BR', { day:'numeric', month:'long', year:'numeric' })}</p></div><div class="ap-fim"><span>Unidade de Coordenação do Projeto · SEPLAN-PI<br>Coordenação de Monitoramento e Avaliação</span><span class="ap-lg"><img src="logo-bid.png" alt=""><img src="logo-fida.png" alt=""></span></div></section>`);
+  const mf = (_mfRes || []), q = s => mf.filter(x => x.st === s).length, I = _indRes || { t:0, v:0, a:0, r:0 };
+  sl(`O PSI executou ${P(pex)} dos recursos, com ${P(R.esp)} do prazo decorrido`, `<div class="ap-ns">${num(US(R.totalUSD),'Valor do projeto','BID, FIDA e Estado')}${num(US(R.compT),'Comprometido', P(R.compT/R.totalUSD) + ' do projeto')}${num(US(R.exeT),'Executado', P(pex) + ' do projeto')}</div><div class="ap-ns ap-l">${num(`${q('verde')} de ${mf.length}`,'metas físicas no ritmo','100% ou mais do planejado até 2026')}${num(`${I.v} de ${I.t}`,'indicadores de resultado no prazo','')}${num(N(R.acT.atr),'acordos com prazo vencido',`de ${N(R.acT.ab)} em aberto`)}</div>`, fo(['FINANCEIRO','PMR','INDICADORES']));
+  const orgs = R.ORG.filter(k => R.org[k].plan), exe = orgs.reduce((s,k) => s + R.org[k].exe, 0);
+  sl(orgs.length ? `As secretarias executaram ${P(exe/R.planT)} do que foi planejado até 2026` : 'Execução financeira por secretaria', orgs.length ? `<div class="ap-bs">${orgs.map(k => { const o = R.org[k], r = o.exe/o.plan; return bar(k, r, `${P(r)}<small>${RS(o.exe)} de ${RS(o.plan)}</small>`, r >= .8 ? '#27866B' : r >= .5 ? '#D99A2B' : '#D0453B', R.esp); }).join('')}</div><p class="ap-o">A marca vertical mostra o tempo de projeto decorrido (${P(R.esp)}). Verde: 80% ou mais do planejado. Âmbar: de 50% a 80%. Vermelho: menos de 50%.</p>` : '<p class="ap-o">A planilha de execução não respondeu. Atualize o painel e gere de novo.</p>', fo(['@exec']));
+  const cp = mf.filter(x => x.plan26 > 0).map(x => ({ x, r:(x.exec26 || 0)/x.plan26 })), cor = r => r >= 1 ? '#27866B' : r >= .8 ? '#D99A2B' : '#D0453B';
+  const sel = [...cp].sort((a,b) => (b.x.meta || 0) - (a.x.meta || 0)).slice(0,8).sort((a,b) => b.r - a.r);
+  sl(`${q('vermelho')} de ${mf.length} metas físicas estão abaixo de 80% do planejado até 2026`, `<div class="ap-2"><div class="ap-ns ap-v">${num(q('verde'),'no ritmo','100% ou mais')}${num(q('amarelo'),'próximas','de 80% a 99%')}${num(q('vermelho'),'abaixo','menos de 80%')}</div><div class="ap-bs ap-p"><h3>Maiores metas do projeto: executado do planejado</h3>${sel.map(o => bar(cx(o.x.desc,62), o.r, `${P(o.r)}<small>${N(o.x.exec26)} de ${N(o.x.plan26)}</small>`, cor(o.r))).join('')}</div></div>`, fo(['PMR']));
+  const ir = (_indRes && _indRes.l || []), ok = ir.filter(x => x.sc === 'green'), ev = ir.filter(x => x.sc !== 'green' && x.p > 0), z = ir.filter(x => !(x.p > 0)).length;
+  sl(`${I.v} de ${I.t} indicadores de resultado estão no prazo`, `<div class="ap-2 ap-m"><div><h3>No prazo</h3>${ok.map(x => `<div class="ap-i"><span><b>${x.cod}</b> ${cx(x.nome,88)}</span><strong style="color:#1F7259">${P(x.p)}</strong></div>`).join('') || '<p class="ap-o">Nenhum indicador no prazo.</p>'}</div><div><h3>Com avanço, mas abaixo do esperado</h3>${ev.slice(0,5).map(x => `<div class="ap-i"><span><b>${x.cod}</b> ${cx(x.nome,88)}</span><strong style="color:#B42318">${P(x.p)}</strong></div>`).join('') || '<p class="ap-o">Nenhum indicador nesta situação.</p>'}<p class="ap-o">${z} indicadores ainda sem avanço registrado.</p></div></div><p class="ap-o">Percentual: realizado atual sobre a meta final. Esperado para a data: ${P(R.esp)}.</p>`, fo(['INDICADORES']));
+  const cf = [1,2,3,4].filter(c => R.fin[c]), mn = [...cf].sort((a,b) => (R.fin[a].pExe ?? 999) - (R.fin[b].pExe ?? 999))[0];
+  sl(mn ? `O Componente ${mn} tem a menor execução: ${P((R.fin[mn].pExe || 0)/100)} do planejado` : 'Avanços por componente', `<div class="ap-4">${cf.map(c => { const f = R.fin[c], ms = mf.filter(x => x.comp === c), v = ms.filter(x => x.st === 'verde').length; return `<div><h3>Componente ${c}</h3><p>${R.COMP[c]}</p>${num(P((f.pExe || 0)/100),'executado do planejado',`${US(f.exe)} de ${US(f.plan)}`)}${num(P((f.pComp || 0)/100),'comprometido',`${US(f.comp)} de ${US(f.disp)}`)}${ms.length ? num(`${v} de ${ms.length}`,'metas físicas no ritmo','') : ''}</div>`; }).join('')}</div>`, fo(['FINANCEIRO','PMR']));
+  const T = _terr && _terr.ters ? [..._terr.ters].sort((a,b) => b.valor - a.valor) : [], tv = T.reduce((s,t) => s + t.valor, 0), mv = Math.max(1, ...T.map(t => t.valor)), tons = ['#C5E0D6','#8FC4B2','#4E9C83','#27866B','#173D35'], corT = t => t.valor ? tons[Math.min(4, Math.floor(t.valor/mv*4.999))] : '#EDF1F3';
+  const geo = t => { const s = SEDES_TD.find(x => x.re.test(ntAba(t.nome))); return s && TERR_GEO.find(g => s.re.test(ntAba(g.t))); };
+  sl(T.length ? `${nomeTerr(T[0].nome)} concentra ${P(T[0].valor/(tv || 1))} do valor investido nos territórios` : 'Distribuição territorial', `<div class="ap-2 ap-t"><svg viewBox="-6 -6 312 449"><path d="${PI_MAPA.d}" fill="#F5F7F8" stroke="#C9D4DC"/>${T.map(t => { const g = geo(t); return g ? `<path d="${g.d}" fill="${corT(t)}" stroke="#fff" stroke-width="1.4"/>` : ''; }).join('')}</svg><div class="ap-bs"><h3>Valor investido: ${RS(tv)}</h3>${T.map(t => bar(nomeTerr(t.nome), t.valor/mv, t.valor ? RS(t.valor) : '—', corT(t))).join('')}<p class="ap-o">${TERR_GEO.reduce((s,g) => s + (g.n || 0), 0)} municípios em ${TERR_GEO.length} territórios.</p></div></div>`, fo(['AÇÃO POR TERRITÓRIO']));
+  const pb = [['Famílias','famílias'],['Mulheres','mulheres'],['Jovens','jovens']].map(([k,l]) => [publicoPMR(k), l]).filter(x => x[0]), pa = pctAtendidas();
+  sl(pb[0] ? `${N(pb[0][0].ex)} famílias atendidas até 2026, ${P(pb[0][0].exM/pb[0][0].meta)} da meta do projeto` : 'Beneficiários', `<div class="ap-ns">${pb.map(([g,l]) => num(N(g.ex), l, g.meta ? `${P(g.exM/g.meta)} da meta de ${N(g.meta)}` : 'sem meta')).join('')}</div>${pa ? `<div class="ap-ns ap-l">${num(N(pa.n),'comunidades tradicionais',`em ${pa.mun} municípios`)}${num(N(pa.quil),'comunidades quilombolas','')}${num(N(pa.ind), pa.ind === 1 ? 'comunidade indígena' : 'comunidades indígenas','')}</div>` : ''}<p class="ap-o">Uma mesma pessoa pode ter sido atendida por mais de um produto e aparecer em mais de um público.</p>`, fo(['PMR','PCT']));
+  const g = cp.filter(o => o.r < .8).sort((a,b) => a.r - b.r || b.x.plan26 - a.x.plan26).slice(0,5), pt = R.ORG.flatMap(k => R.org[k].pautas.slice(0, k === 'SAF' ? 3 : 2).map(t => [k,t])).slice(0,6);
+  sl('Principais gargalos', `<div class="ap-2"><div><h3>Metas físicas com menor execução</h3>${g.map(o => `<div class="ap-i"><span>${cx(o.x.desc,80)}<small>${N(o.x.exec26)} de ${N(o.x.plan26)} · ${(o.x.org || '').replace(/\s+/g,' ')}</small></span><strong style="color:#B42318">${P(o.r)}</strong></div>`).join('') || '<p class="ap-o">Nenhuma meta abaixo de 80%.</p>'}</div><div><h3>Pautas críticas</h3>${pt.map(([k,t]) => `<div class="ap-i"><span><b>${k}</b> ${cx(t,120)}</span></div>`).join('') || '<p class="ap-o">Sem pautas registradas.</p>'}</div></div>`, fo(['PMR']) + ' · aba PAUTAS');
+  const rk = Object.entries(R.riscos), rec = aprRecs(R, cp);
+  sl('Riscos e recomendações', `<div class="ap-2"><div><h3>Riscos acompanhados</h3>${rk.slice(0,6).map(([n,a]) => `<div class="ap-i"><span>${cx(n,95)}<small>${a.filter(x => /conclu/i.test(x.st)).length} de ${a.length} ações de mitigação concluídas</small></span></div>`).join('') || '<p class="ap-o">Matriz de riscos indisponível.</p>'}</div><div><h3>Recomendações do Monitoramento</h3><ol>${rec.slice(0,5).map(t => `<li>${t}</li>`).join('')}</ol></div></div>`, 'Fonte: matriz de riscos, acordos, metas e execução, em ' + fmtD(hoje));
+  return S;
+}
+// recomendações escritas a partir dos dados do dia
+function aprRecs(R, cp) {
+  const L = [], N = v => Math.round(v).toLocaleString('pt-BR'), e = l => l.length > 1 ? l.slice(0,-1).join(', ') + ' e ' + l[l.length-1] : l[0];
+  const d = R.ORG.filter(k => R.org[k].def !== null && R.org[k].def > .5).sort((a,b) => R.org[b].def - R.org[a].def);
+  if (d.length) L.push(`Pactuar plano de aceleração com ${e(d)}, que ${d.length > 1 ? 'executaram' : 'executou'} menos da metade do planejado até 2026.`);
+  if (R.acT.atr) L.push(`Concluir ou repactuar os ${N(R.acT.atr)} acordos com prazo vencido${R.missaoSt.atr ? `, começando pelos ${N(R.missaoSt.atr)} da missão de outubro de 2026` : ''}.`);
+  if (R.cist && R.cist.nSem) L.push(`Assinar os contratos dos ${N(R.cist.nSem)} lotes de cisternas ainda sem contrato.`);
+  const z = cp.filter(o => !o.x.exec26); if (z.length) L.push(`Definir cronograma para as ${N(z.length)} metas físicas planejadas até 2026 que ainda não têm execução.`);
+  const sv = R.salvAb.filter(a => sitAcordo(a) === 'atraso').length; if (sv) L.push(`Regularizar os ${N(sv)} acordos de salvaguardas com prazo vencido.`);
+  return L.length ? L : ['Manter o ritmo atual e acompanhar os prazos dos acordos em aberto.'];
+}
+function gerarApresentacao() {
+  if (!window._dadosPSI) { alert('Aguarde o carregamento dos dados do painel.'); return; }
+  let b = document.getElementById('apr'); if (!b) { b = document.createElement('div'); b.id = 'apr'; document.body.appendChild(b); }
+  b.innerHTML = `<div class="apr-bar"><button onclick="fecharApresentacao()">Fechar</button><span>Confira os dados antes de salvar</span><button class="pri" onclick="imprimirApresentacao()">Salvar em PDF</button></div><div class="apr-l">${aprSlides().map(s => `<div class="apr-q">${s}</div>`).join('')}</div>`;
+  b.hidden = false; document.body.style.overflow = 'hidden'; escalaApr(); b.scrollTop = 0;
+}
+function escalaApr() { const q = document.querySelector('.apr-q'); if (q) document.getElementById('apr').style.setProperty('--z', q.clientWidth / 1280); }
+window.addEventListener('resize', escalaApr);
+function fecharApresentacao() { document.getElementById('apr').hidden = true; document.body.style.overflow = ''; }
+function imprimirApresentacao() {
+  const st = document.createElement('style'), t = document.title; st.textContent = '@page { size:1280px 720px; margin:0; }'; document.head.appendChild(st); document.body.classList.remove('rel-printing','rd-print'); document.body.classList.add('apr-print'); document.title = 'PSI_Apresentacao_Executiva_' + new Date().toLocaleDateString('sv');
+  const fim = () => { st.remove(); document.body.classList.remove('apr-print'); document.title = t; window.removeEventListener('afterprint', fim); }; window.addEventListener('afterprint', fim);
+  setTimeout(() => window.print(), 200);
+}
 // ── INDICADORES ──
 function renderInd(rows) {
   if (!rows) {
@@ -2928,7 +3113,7 @@ function renderInd(rows) {
   const esp = percEsperado();
   const data = rows.slice(3).filter(r => r[0] && String(r[0]).trim() && r[0] !== 'Cód.' && !/^status autom/i.test(String(r[0]).trim()));
     let nV=0, nA=0, nR=0;
-  const indChartData = [];
+  const indChartData = [], lst = [];
 
   const cards = data.map((r, idx) => {
     const cod=r[0]||'', nome=r[1]||'', lb=r[3]||'', meta=r[4]||'', real=r[5], obs=r[8]||'';
@@ -2937,6 +3122,7 @@ function renderInd(rows) {
     const metaN = num(String(meta||'').replace(/\./g,'').replace(',','.'));
     const prog = (realN !== null && metaN && metaN > 0) ? realN/metaN : null;
     const sc = statusCls(prog, esp);
+    lst.push({ cod, nome, p:prog, sc });
     const pc = {green:'pill-green',yellow:'pill-yellow',red:'pill-red',grey:'pill-grey'}[sc];
     const pl = {green:'✓ No prazo',yellow:'↺ Em andamento',red:'Crítico',grey:'— Sem dado'}[sc];
     const color = {green:'#1F7259',yellow:'#8A5A00',red:'#D0453B',grey:'#A9B4BE'}[sc];
@@ -2970,7 +3156,7 @@ function renderInd(rows) {
     </div>`;
   }).join('');
 
-  _indRes = { t:nV + nA + nR, v:nV, a:nA, r:nR, s:0 };
+  _indRes = { t:nV + nA + nR, v:nV, a:nA, r:nR, s:0, l:lst };
   document.getElementById('ind-content').outerHTML = `
   <div id="ind-content">
     <div class="kpi-grid">
@@ -4012,6 +4198,7 @@ async function carregarTudo() {
       renderPAP(
         findKey(dados, 'Perfil PAP', 'PERFIL PAP', 'perfil_pap', 'PERFIL_PAP')
       );
+      try { _plano = parsePlano(findKey(dados, 'PLANO PCT'), findKey(dados, 'PLANO PCT REGISTROS')); renderPlano(); renderComponentes(dados); renderDespesas(dados); } catch (e) { console.error('[ETAPA2]', e); }
       _dadosPSI = dados; window._dadosPSI = dados;
     } else {
       console.error('[PSI-API] Falha planilha principal:', rPSI.reason);
@@ -4092,6 +4279,7 @@ async function carregarTudo() {
 }
 
 { const h = location.hash.slice(1); irPara(MENU_ITENS.some(m => m.id === h) ? h : 'visao'); }
+{ const f = renderAcordos; renderAcordos = function (...a) { f(...a); aplicarBusca('acordos-content'); }; }
 mostrarUsuario();
 if (_auth.k) { carregarTudo(); registrarEntrada(); } else mostrarLogin();
 </script>
