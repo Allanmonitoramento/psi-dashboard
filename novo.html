@@ -927,6 +927,11 @@ body.present .panel { padding-top:10px; }
 @media (max-width:900px) { .poa-f label { flex:1 1 45%; } .poa-f .acord-sel { width:100%; max-width:none; font-size:16px; min-height:44px; } .pb { grid-template-columns:1fr auto; } .pb small { grid-column:1 / -1; } .pm b { font-size:12px; } .pm { min-width:560px; } }
 .pb { grid-template-columns:minmax(0,1.2fr) minmax(70px,1fr) 78px 112px; } .crt { min-width:980px; } .crt td:first-child { min-width:110px; } .crt td:first-child:has(div) { min-width:230px; }
 @media (max-width:900px) { .pb { grid-template-columns:1fr auto; } .crt td:first-child:has(div) { min-width:170px; } }
+/* ícones do menu e componentes */
+svg.ng-n { width:20px; height:20px; fill:none; stroke:#A9C6BC; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } .ng-h:hover svg.ng-n, .ng-h.active svg.ng-n, .ng.on svg.ng-n { stroke:#fff; }
+.nav-item b { font-weight:600; width:28px; flex:none; align-self:flex-start; } .ng-i { padding-left:30px; }
+@media print { #comp-ab { display:none !important; } } body.rel-printing #comp-ab, body.apr-printing #comp-ab { display:none !important; }
+.nav-item b { align-self:center; }
 @media print {
   body.rel-printing > *:not(#rel-print) { display:none !important; }
   body.rel-printing #rel-print { display:block; font-family:'Inter',Arial,sans-serif; color:#263442; font-size:10.5pt; }
@@ -1010,6 +1015,7 @@ body.present .panel { padding-top:10px; }
       <button class="btn-refresh" onclick="sair()" title="Sair"><span id="sidebar-user"></span> · Sair</button>
     </div>
   </div>
+  <nav class="poa-ab" id="comp-ab" aria-label="Entregas do componente" style="display:none"></nav>
 
   <div class="sync-bar" id="sync-bar">Carregando dados...</div>
 
@@ -1303,22 +1309,33 @@ function toggleDebug() {
    NAVEGAÇÃO
 ══════════════════════════════════════════════════ */
 // Menu: grupo → telas. Cada item abre uma tela existente; "f" abre uma fonte dos acordos e "s" rola até uma seção.
+const COMP_NOMES = { C1:'Segurança hídrica e saneamento rural', C2:'Adaptação climática e recuperação ambiental', C3:'Fortalecimento institucional' };
+const ICO = {
+  casa:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/>',
+  alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  barras:'<path d="M3 21h18"/><path d="M6 17v-5"/><path d="M12 17V5"/><path d="M18 17V9"/>',
+  entrega:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4"/><path d="M12 11v10"/>',
+  mapa:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+  gov:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m8.500 13 2.300 2.300 4.700-4.800"/>',
+  doc:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/>'
+};
 const MENU = [
-  { n:'01', t:'Visão geral', i:[['visao','Panorama executivo']] },
-  { n:'02', t:'Planejamento e resultados', i:[['ind','Indicadores de resultado'],['prod','Metas físicas (PMR)'],['poa','Plano operativo anual (POA)']] },
-  { n:'03', t:'Execução do projeto', i:[['execorc','Execução por secretaria'],['compf','Execução por componente'],['aquis','Aquisições'],['desp','Despesas pagas']] },
-  { n:'04', t:'Entregas e investimentos', i:[['cisternas','Cisternas'],['pmol','Passagens molhadas'],['acinz','Reúso de águas cinzas'],['rfund','Regularização fundiária'],['ramb','Regularização ambiental (CAR)'],['educ','Educação ambiental'],['estmet','Estações meteorológicas'],['pneg','Planos de negócio'],['pap','Planos de adaptação (PAP)']] },
-  { n:'05', t:'Territórios e beneficiários', i:[['terr','Ações por território'],['benef','Beneficiários'],['benef','Mulheres e jovens',{ s:'benef-mj' }],['benef','Povos e comunidades tradicionais',{ s:'pct-sec' }]] },
-  { n:'06', t:'Governança e gestão', i:[['pautas','Pautas críticas'],['acordos','Missões e acordos',{ f:'missao26' }],['acordos','Revisão de carteira',{ f:'revisao' }],['acordos','Reuniões de controle',{ f:'reunioes' }],['acordos','Matriz de riscos',{ f:'matriz' }],['salv','Salvaguardas socioambientais'],['plano','Plano de Ação PCT']] },
-  { n:'07', t:'Relatórios', i:[['relat','Central de relatórios']] }
+  { n:'casa', t:'Visão geral', i:[['visao','Panorama executivo']] },
+  { n:'alvo', t:'Planejamento e resultados', i:[['ind','Indicadores de resultado'],['prod','Metas físicas (PMR)'],['poa','Plano operativo anual (POA)']] },
+  { n:'barras', t:'Execução do projeto', i:[['execorc','Execução por secretaria'],['compf','Execução por componente'],['aquis','Aquisições'],['desp','Despesas pagas']] },
+  { n:'entrega', t:'Entregas e investimentos', i:[['cisternas','Cisternas',{ c:'C1' }],['pmol','Passagens molhadas',{ c:'C1' }],['acinz','Reúso de águas cinzas',{ c:'C1' }],['pap','Planos de adaptação (PAP)',{ c:'C2' }],['pneg','Planos de negócio',{ c:'C2' }],['rfund','Regularização fundiária',{ c:'C2' }],['ramb','Regularização ambiental (CAR)',{ c:'C2' }],['educ','Educação ambiental',{ c:'C2' }],['estmet','Estações meteorológicas',{ c:'C3' }],['salv','Salvaguardas socioambientais'],['plano','Plano de Ação PCT']] },
+  { n:'mapa', t:'Territórios e beneficiários', i:[['terr','Ações por território'],['benef','Beneficiários'],['benef','Mulheres e jovens',{ s:'benef-mj' }],['benef','Povos e comunidades tradicionais',{ s:'pct-sec' }]] },
+  { n:'gov', t:'Governança e gestão', i:[['pautas','Pautas críticas'],['acordos','Missões e acordos',{ f:'missao26' }],['acordos','Revisão de carteira',{ f:'revisao' }],['acordos','Reuniões de controle',{ f:'reunioes' }],['acordos','Matriz de riscos',{ f:'matriz' }]] },
+  { n:'doc', t:'Relatórios', i:[['relat','Central de relatórios']] }
 ];
 const MENU_ITENS = [];
 (function () {
   document.getElementById('menu').innerHTML = MENU.map((g, gi) => {
     const so = g.i.length === 1;
-    const its = g.i.map(([id, t, o]) => { const k = MENU_ITENS.push({ id, t, g: g.t, gi, ...(o || {}) }) - 1; return { k, t }; });
-    return so ? `<div class="ng"><button class="ng-h so" data-k="${its[0].k}" onclick="irMenu(${its[0].k})"><span class="ng-n">${g.n}</span>${g.t}</button></div>`
-      : `<div class="ng" data-g="${gi}"><button class="ng-h" aria-expanded="false" onclick="abrirGrupo(this)"><span class="ng-n">${g.n}</span>${g.t}</button><div class="ng-i">${its.map(x => `<button class="nav-item" data-k="${x.k}" onclick="irMenu(${x.k})">${x.t}</button>`).join('')}</div></div>`;
+    const its = g.i.map(([id, t, o]) => { const k = MENU_ITENS.push({ id, t, g: g.t, gi, ...(o || {}) }) - 1; return { k, t, c: o && o.c }; }).filter((x, i, l) => !x.c || l.findIndex(y => y.c === x.c) === i);
+    const ic = `<svg class="ng-n" viewBox="0 0 24 24" aria-hidden="true">${ICO[g.n]}</svg>`;
+    return so ? `<div class="ng"><button class="ng-h so" data-k="${its[0].k}" onclick="irMenu(${its[0].k})">${ic}${g.t}</button></div>`
+      : `<div class="ng" data-g="${gi}"><button class="ng-h" aria-expanded="false" onclick="abrirGrupo(this)">${ic}${g.t}</button><div class="ng-i">${its.map(x => `<button class="nav-item" data-k="${x.k}" ${x.c ? `data-c="${x.c}"` : ''} onclick="irMenu(${x.k})">${x.c ? `<b>${x.c}</b><span>${COMP_NOMES[x.c]}</span>` : x.t}</button>`).join('')}</div></div>`;
   }).join('');
   try { if (localStorage.getItem('psi_menu') === '0') document.body.classList.add('lat-off'); } catch (e) {}
 })();
@@ -1336,11 +1353,14 @@ function irMenu(k) {
 function marcarMenu(k) {
   const m = MENU_ITENS[k]; if (!m) return;
   document.querySelectorAll('#menu .active').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
-  const b = document.querySelector(`#menu [data-k="${k}"]`); b.classList.add('active'); b.setAttribute('aria-current', 'page');
+  const b = document.querySelector(m.c ? `#menu [data-c="${m.c}"]` : `#menu [data-k="${k}"]`); b.classList.add('active'); b.setAttribute('aria-current', 'page');
   const g = b.closest('.ng');
   document.querySelectorAll('#menu .ng.on').forEach(x => { if (x !== g) { x.classList.remove('on'); x.querySelector('.ng-h').setAttribute('aria-expanded', 'false'); } }); if (g.dataset.g && !g.classList.contains('on')) { g.classList.add('on'); g.querySelector('.ng-h').setAttribute('aria-expanded', 'true'); }
   document.getElementById('page-title').textContent = m.t;
-  document.getElementById('page-grupo').textContent = m.t === 'Panorama executivo' ? 'Piauí Sustentável e Inclusivo · PSI' : m.g;
+  document.getElementById('page-grupo').textContent = m.t === 'Panorama executivo' ? 'Piauí Sustentável e Inclusivo · PSI' : m.g + (m.c ? ` · Componente ${m.c[1]}: ${COMP_NOMES[m.c]}` : '');
+  const irm = m.c ? MENU_ITENS.map((x, j) => ({ ...x, j })).filter(x => x.c === m.c) : [], ab = document.getElementById('comp-ab');
+  ab.innerHTML = irm.length > 1 ? irm.map(x => `<button class="${x.j === k ? 'on' : ''}" ${x.j === k ? 'aria-current="page"' : ''} onclick="irMenu(${x.j})">${x.t}</button>`).join('') : ''; ab.style.display = irm.length > 1 ? '' : 'none';
+  if (irm.length > 1) { const at = ab.querySelector('.on'); ab.scrollLeft = at.offsetLeft - ab.offsetLeft - 40; }
 }
 function irPara(id, k) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -3098,7 +3118,7 @@ function renderPOA() {
     <div class="poa-f">${anos.length > 1 ? op('ano','Exercício',anos) : ''}${op('comp','Componente',un('comp',T))}${op('sub','Subcomponente',un('sub',T.filter(a => !F.comp || a.comp === F.comp)))}${op('org','Órgão',un('org',T))}${op('tipo','Tipo de ação',un('tp',T))}${F.comp || F.sub || F.org || F.tipo ? '<button class="btn-clear" onclick="poaLimpar()">Limpar filtros</button>' : ''}</div>
     ${L.length ? V(L, ano) : '<div class="state-box">Nenhuma atividade com esses filtros.</div>'}</div>`;
   if (_poaV === 'ativ') aplicarBusca('poa-content');
-  const tb = document.querySelector('.poa-ab'), at = tb.querySelector('.on'); tb.scrollLeft = at.offsetLeft - tb.offsetLeft - 40;
+  const tb = document.querySelector('#poa-content .poa-ab'), at = tb.querySelector('.on'); tb.scrollLeft = at.offsetLeft - tb.offsetLeft - 40;
 }
 const poaKpi = (l, v, s) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub" style="font-size:13px;color:var(--muted)">${s}</div></div>`;
 const FONTES_POA = ['BID','Contrapartida BID','FIDA','Contrapartida FIDA'], COR_POA = ['#173D35','#7DB9A3','#2F6F9F','#8FB4D3'];
