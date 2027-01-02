@@ -930,8 +930,10 @@ body.present .panel { padding-top:10px; }
 /* ícones do menu e componentes */
 svg.ng-n { width:20px; height:20px; fill:none; stroke:#A9C6BC; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } .ng-h:hover svg.ng-n, .ng-h.active svg.ng-n, .ng.on svg.ng-n { stroke:#fff; }
 .nav-item b { font-weight:600; width:28px; flex:none; align-self:flex-start; } .ng-i { padding-left:30px; }
-@media print { #comp-ab { display:none !important; } } body.rel-printing #comp-ab, body.apr-printing #comp-ab { display:none !important; }
 .nav-item b { align-self:center; }
+/* terceiro nível: entregas do componente */
+.nc-h::after { content:''; width:6px; height:6px; border-right:1.6px solid #A9C6BC; border-bottom:1.6px solid #A9C6BC; transform:rotate(-45deg); margin:0 4px 0 auto; flex:none; transition:transform .15s; } .nc.on .nc-h::after { transform:rotate(45deg); } .nc.on .nc-h { color:#fff; }
+.nc-h span { padding-right:8px; } .nc-i { display:none; margin:0 0 6px 18px; padding-left:8px; border-left:1px solid rgba(255,255,255,.18); } .nc.on .nc-i { display:block; }
 @media print {
   body.rel-printing > *:not(#rel-print) { display:none !important; }
   body.rel-printing #rel-print { display:block; font-family:'Inter',Arial,sans-serif; color:#263442; font-size:10.5pt; }
@@ -1015,7 +1017,6 @@ svg.ng-n { width:20px; height:20px; fill:none; stroke:#A9C6BC; stroke-width:1.7;
       <button class="btn-refresh" onclick="sair()" title="Sair"><span id="sidebar-user"></span> · Sair</button>
     </div>
   </div>
-  <nav class="poa-ab" id="comp-ab" aria-label="Entregas do componente" style="display:none"></nav>
 
   <div class="sync-bar" id="sync-bar">Carregando dados...</div>
 
@@ -1332,14 +1333,18 @@ const MENU_ITENS = [];
 (function () {
   document.getElementById('menu').innerHTML = MENU.map((g, gi) => {
     const so = g.i.length === 1;
-    const its = g.i.map(([id, t, o]) => { const k = MENU_ITENS.push({ id, t, g: g.t, gi, ...(o || {}) }) - 1; return { k, t, c: o && o.c }; }).filter((x, i, l) => !x.c || l.findIndex(y => y.c === x.c) === i);
+    const its = g.i.map(([id, t, o]) => { const k = MENU_ITENS.push({ id, t, g: g.t, gi, ...(o || {}) }) - 1; return { k, t, c: o && o.c }; });
+    const bt = x => `<button class="nav-item" data-k="${x.k}" onclick="irMenu(${x.k})">${x.t}</button>`;
     const ic = `<svg class="ng-n" viewBox="0 0 24 24" aria-hidden="true">${ICO[g.n]}</svg>`;
     return so ? `<div class="ng"><button class="ng-h so" data-k="${its[0].k}" onclick="irMenu(${its[0].k})">${ic}${g.t}</button></div>`
-      : `<div class="ng" data-g="${gi}"><button class="ng-h" aria-expanded="false" onclick="abrirGrupo(this)">${ic}${g.t}</button><div class="ng-i">${its.map(x => `<button class="nav-item" data-k="${x.k}" ${x.c ? `data-c="${x.c}"` : ''} onclick="irMenu(${x.k})">${x.c ? `<b>${x.c}</b><span>${COMP_NOMES[x.c]}</span>` : x.t}</button>`).join('')}</div></div>`;
+      : `<div class="ng" data-g="${gi}"><button class="ng-h" aria-expanded="false" onclick="abrirGrupo(this)">${ic}${g.t}</button><div class="ng-i">${its.map((x, i) => !x.c ? bt(x) : its.findIndex(y => y.c === x.c) !== i ? '' : `<div class="nc" data-c="${x.c}"><button class="nav-item nc-h" aria-expanded="false" onclick="abrirComp(this)"><b>${x.c}</b><span>${COMP_NOMES[x.c]}</span></button><div class="nc-i">${its.filter(y => y.c === x.c).map(bt).join('')}</div></div>`).join('')}</div></div>`;
   }).join('');
   try { if (localStorage.getItem('psi_menu') === '0') document.body.classList.add('lat-off'); } catch (e) {}
 })();
 function abrirGrupo(b) { const on = b.parentNode.classList.toggle('on'); b.setAttribute('aria-expanded', on); }
+// Abre só a lista de entregas do componente; a tela muda apenas ao escolher a entrega
+function abreComp(nc) { document.querySelectorAll('#menu .nc').forEach(x => { const on = x === nc; x.classList.toggle('on', on); x.querySelector('.nc-h').setAttribute('aria-expanded', on); }); }
+function abrirComp(b) { const nc = b.parentNode; abreComp(nc.classList.contains('on') ? null : nc); }
 function menuLateral() {
   if (window.innerWidth <= 900) { document.body.classList.toggle('lat-abre'); return; }
   const off = document.body.classList.toggle('lat-off');
@@ -1353,14 +1358,11 @@ function irMenu(k) {
 function marcarMenu(k) {
   const m = MENU_ITENS[k]; if (!m) return;
   document.querySelectorAll('#menu .active').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
-  const b = document.querySelector(m.c ? `#menu [data-c="${m.c}"]` : `#menu [data-k="${k}"]`); b.classList.add('active'); b.setAttribute('aria-current', 'page');
+  const b = document.querySelector(`#menu [data-k="${k}"]`); abreComp(b.closest('.nc')); b.classList.add('active'); b.setAttribute('aria-current', 'page');
   const g = b.closest('.ng');
   document.querySelectorAll('#menu .ng.on').forEach(x => { if (x !== g) { x.classList.remove('on'); x.querySelector('.ng-h').setAttribute('aria-expanded', 'false'); } }); if (g.dataset.g && !g.classList.contains('on')) { g.classList.add('on'); g.querySelector('.ng-h').setAttribute('aria-expanded', 'true'); }
   document.getElementById('page-title').textContent = m.t;
   document.getElementById('page-grupo').textContent = m.t === 'Panorama executivo' ? 'Piauí Sustentável e Inclusivo · PSI' : m.g + (m.c ? ` · Componente ${m.c[1]}: ${COMP_NOMES[m.c]}` : '');
-  const irm = m.c ? MENU_ITENS.map((x, j) => ({ ...x, j })).filter(x => x.c === m.c) : [], ab = document.getElementById('comp-ab');
-  ab.innerHTML = irm.length > 1 ? irm.map(x => `<button class="${x.j === k ? 'on' : ''}" ${x.j === k ? 'aria-current="page"' : ''} onclick="irMenu(${x.j})">${x.t}</button>`).join('') : ''; ab.style.display = irm.length > 1 ? '' : 'none';
-  if (irm.length > 1) { const at = ab.querySelector('.on'); ab.scrollLeft = at.offsetLeft - ab.offsetLeft - 40; }
 }
 function irPara(id, k) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
