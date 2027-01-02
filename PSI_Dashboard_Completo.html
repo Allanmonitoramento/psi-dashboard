@@ -943,6 +943,12 @@ svg.ng-n { width:20px; height:20px; fill:none; stroke:#A9C6BC; stroke-width:1.7;
 .pm .pm-d { display:flex; align-items:flex-end; gap:3px; } .pm .pm-d i { flex:1; }
 @media (max-width:900px) { .pr { grid-template-columns:1fr; gap:8px; } .pr-v { text-align:left; } .pr-b { flex-direction:row; } .pr-b .adm-btn, .pr-n { min-height:44px; } .pr-n { margin-left:0; width:100%; } #ac-modal .acm-box input, #ac-modal .acm-box select, #ac-modal .acm-box textarea { font-size:16px; min-height:44px; } .acm-acts button { min-height:44px; } }
 #ac-modal .acm-box select { background-color:#fff; }
+/* ligação entre telas, conferência e pautas */
+.elo { display:flex; flex-wrap:wrap; gap:8px 28px; padding:0 0 16px; margin-bottom:16px; border-bottom:1px solid var(--border); } .elo button { background:none; border:none; padding:4px 0; text-align:left; cursor:pointer; color:var(--text); min-height:40px; } .elo small { display:block; font-size:12px; color:var(--muted); } .elo b { font-size:15px; font-weight:600; } .elo span { font-size:13px; color:var(--muted); } .elo button:hover b { color:#1F7259; text-decoration:underline; }
+.elo-d { display:block; width:100%; text-align:left; background:#FDF4E3; color:#6B4700; border:none; border-radius:8px; padding:12px 14px; font-size:13px; line-height:1.45; margin-bottom:16px; cursor:pointer; }
+.cf { padding:14px 0; border-top:1px solid var(--border); } .cf-t { display:flex; align-items:center; gap:8px; font-size:14px; margin-bottom:8px; } .cf-t b { font-weight:600; } .cf-v { display:flex; flex-wrap:wrap; gap:8px 28px; padding-left:18px; } .cf-v button { background:none; border:none; padding:2px 0; text-align:left; cursor:pointer; color:var(--text); min-height:40px; } .cf-v small { display:block; font-size:12px; color:var(--muted); } .cf-v span { font-size:15px; font-weight:600; } .cf-v span.lg { font-size:13px; font-weight:400; line-height:1.5; } .cf-v button:hover span { color:#1F7259; text-decoration:underline; } .cf p { font-size:13px; color:var(--muted); margin:6px 0 0 18px; line-height:1.45; max-width:90ch; }
+.pg { list-style:none; margin:0; padding:0; counter-reset:p; } .pg li { display:flex; gap:10px; align-items:baseline; padding:11px 0; border-top:1px solid var(--border); font-size:14px; line-height:1.5; } .pg li:first-child { border-top:none; } .pg li span { flex:1; } .pg li small { display:block; font-size:12px; color:var(--muted); } .pg .ir { margin:0; } .pg-d { font-size:13px; font-weight:400; color:var(--muted); margin-left:10px; }
+body.rel-printing #elo, body.apr-printing #elo { display:none; }
 @media print {
   body.rel-printing > *:not(#rel-print) { display:none !important; }
   body.rel-printing #rel-print { display:block; font-family:'Inter',Arial,sans-serif; color:#263442; font-size:10.5pt; }
@@ -1026,6 +1032,7 @@ svg.ng-n { width:20px; height:20px; fill:none; stroke:#A9C6BC; stroke-width:1.7;
       <button class="btn-refresh" onclick="sair()" title="Sair"><span id="sidebar-user"></span> · Sair</button>
     </div>
   </div>
+  <div id="elo"></div>
 
   <div class="sync-bar" id="sync-bar">Carregando dados...</div>
 
@@ -1120,6 +1127,7 @@ svg.ng-n { width:20px; height:20px; fill:none; stroke:#A9C6BC; stroke-width:1.7;
 
   <div id="panel-salv" class="panel"><div class="state-box" id="salv-content">Carregando...</div></div>
 
+  <div id="panel-conf" class="panel"><div class="state-box" id="conf-content">Carregando...</div></div>
   <div id="panel-poa" class="panel"><div class="state-box" id="poa-content">Carregando...</div></div>
   <div id="panel-plano" class="panel"><div class="state-box" id="plano-content">Carregando...</div></div>
   <div id="panel-compf" class="panel"><div class="state-box" id="compf-content">Carregando...</div></div>
@@ -1335,7 +1343,7 @@ const MENU = [
   { n:'barras', t:'Execução do projeto', i:[['execorc','Execução por secretaria'],['compf','Execução por componente'],['aquis','Aquisições'],['desp','Despesas pagas']] },
   { n:'entrega', t:'Entregas e investimentos', i:[['cisternas','Cisternas',{ c:'C1' }],['pmol','Passagens molhadas',{ c:'C1' }],['acinz','Reúso de águas cinzas',{ c:'C1' }],['pap','Planos de adaptação (PAP)',{ c:'C2' }],['pneg','Planos de negócio',{ c:'C2' }],['rfund','Regularização fundiária',{ c:'C2' }],['ramb','Regularização ambiental (CAR)',{ c:'C2' }],['educ','Educação ambiental',{ c:'C2' }],['estmet','Estações meteorológicas',{ c:'C3' }],['salv','Salvaguardas socioambientais'],['plano','Plano de Ação PCT']] },
   { n:'mapa', t:'Territórios e beneficiários', i:[['terr','Ações por território'],['benef','Beneficiários'],['benef','Mulheres e jovens',{ s:'benef-mj' }],['benef','Povos e comunidades tradicionais',{ s:'pct-sec' }]] },
-  { n:'gov', t:'Governança e gestão', i:[['pautas','Pautas críticas'],['acordos','Missões e acordos',{ f:'missao26' }],['acordos','Revisão de carteira',{ f:'revisao' }],['acordos','Reuniões de controle',{ f:'reunioes' }],['acordos','Matriz de riscos',{ f:'matriz' }]] },
+  { n:'gov', t:'Governança e gestão', i:[['pautas','Pautas críticas'],['acordos','Missões e acordos',{ f:'missao26' }],['acordos','Revisão de carteira',{ f:'revisao' }],['acordos','Reuniões de controle',{ f:'reunioes' }],['acordos','Matriz de riscos',{ f:'matriz' }],['conf','Conferência de dados']] },
   { n:'doc', t:'Relatórios', i:[['relat','Central de relatórios']] }
 ];
 const MENU_ITENS = [];
@@ -1377,7 +1385,7 @@ function irPara(id, k) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.getElementById('panel-' + id).classList.add('active');
   if (typeof k !== 'number') k = MENU_ITENS.findIndex(m => m.id === id && (!m.f || m.f === fonteAtiva));
-  marcarMenu(k); mostrarAtualizacao(id);
+  marcarMenu(k); mostrarAtualizacao(id); mostrarElo(id);
   document.body.classList.remove('lat-abre');
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
   if (id === 'execorc') { const fr = document.getElementById('exec-frame'); if (!fr.src) fr.src = fr.dataset.src + '?v=' + Date.now(); }
@@ -1614,7 +1622,7 @@ const _datasAba = {};
 const FONTES_PAINEL = { ind:['INDICADORES'], prod:['PMR'], benef:['PMR','PCT'], terr:['AÇÃO POR TERRITÓRIO'], aquis:['AQUISIÇÕES - EXECUÇÃO','PLANO DE AQUISIÇÕES BID'], cisternas:['ENTREGA DE CISTERNAS'],
   pmol:['PASSAGENS MOLHADAS'], acinz:['ÁGUAS CINZAS'], rfund:['Regularização Fundiária'], ramb:['REGULARIZAÇÃO AMBIENTAL'], educ:['EDUCAÇÃO AMBIENTAL'], estmet:['ESTAÇÕES METEOROLÓGICAS'], pneg:['PLANOS DE NEGÓCIO'], pap:['Perfil PAP'],
   poa:['POA'], compf:['FINANCEIRO'], desp:['CONTRAPARTIDA'], plano:['@plano'],
-  execorc:['@exec','ORÇAMENTO ORGÃO'], pautas:['@exec','FINANCEIRO'], acordos:['@acordos'], salv:['PMR','REGULARIZAÇÃO AMBIENTAL','EDUCAÇÃO AMBIENTAL','PCT'] };
+  execorc:['@exec','ORÇAMENTO ORGÃO'], pautas:['@exec','PMR','POA'], acordos:['@acordos'], salv:['PMR','REGULARIZAÇÃO AMBIENTAL','EDUCAÇÃO AMBIENTAL','PCT'] };
 const NOME_FONTE = { 'POA':'Planilha do POA', 'CONTRAPARTIDA':'Despesas pagas até', '@plano':'Registro mais recente do plano', '@exec':'Execução orçamentária', '@acordos':'Última alteração de acordo pelo painel', 'ENTREGA DE CISTERNAS':'Entrega de cisternas', 'AQUISIÇÕES - EXECUÇÃO':'Aquisições – execução', 'PLANO DE AQUISIÇÕES BID':'Plano de aquisições (BID)', 'ORÇAMENTO ORGÃO':'Orçamento por órgão', 'FINANCEIRO':'Financeiro por componente', 'PMR':'Matriz de Resultados (PMR)', 'PCT':'Comunidades tradicionais', 'INDICADORES':'Indicadores de resultado', 'AÇÃO POR TERRITÓRIO':'Ação por território', 'PASSAGENS MOLHADAS':'Passagens molhadas', 'ÁGUAS CINZAS':'Águas cinzas', 'REGULARIZAÇÃO AMBIENTAL':'Regularização ambiental (CAR)', 'EDUCAÇÃO AMBIENTAL':'Educação ambiental', 'ESTAÇÕES METEOROLÓGICAS':'Estações meteorológicas', 'PLANOS DE NEGÓCIO':'Planos de negócio', 'Regularização Fundiária':'Regularização fundiária', 'Perfil PAP':'Perfil dos PAPs' };
 const ntAba = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_\s]+/g,' ').trim();
 function lerData(v) {
@@ -2119,112 +2127,6 @@ function renderTerr(rows) {
 }
 
 // ── PAUTAS CRÍTICAS (balanço automático por componente) ──
-function renderPautas(dados) {
-  const box = document.getElementById('pautas-content'); if (!box) return;
-  const esp = percEsperado();
-  const pc = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
-  const fN = v => Math.round(v || 0).toLocaleString('pt-BR');
-  const nt = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
-  const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace('%','').replace(/\./g,'').replace(',','.')); return isNaN(n) ? null : n; };
-  const COMP = { 1:'Segurança hídrica e saneamento rural', 2:'Adaptação às mudanças climáticas e recuperação ambiental', 3:'Fortalecimento institucional', 4:'Gestão e monitoramento' };
-  const P = { 1:[], 2:[], 3:[], 4:[], 0:[] };
-  const add = (c, sev, titulo, texto) => (P[c] || P[0]).push({ sev, titulo, texto });
-  const PR = { 1:[], 2:[], 3:[], 4:[], 0:[] };
-  const addProd = (x, r) => (PR[x.comp] || PR[0]).push({ sev: r < 0.5 ? 3 : 2, r, x });
-  // 1) Financeiro por componente (aba FINANCEIRO)
-  const fin = dados ? findKey(dados, 'FINANCEIRO') : null;
-  const finC = {};
-  if (fin) fin.forEach(r => {
-    const m = nt(r[0]).match(/^c0?(\d)/); if (!m) return;
-    const c = +m[1], disp = num(r[1]), plan = num(r[2]), comp = num(r[3]), pComp = num(r[4]), exe = num(r[5]), pExe = num(r[6]);
-    finC[c] = { disp, plan, comp, pComp, exe, pExe };
-    if (pExe === null) return;
-    const ratio = (pExe / 100) / esp;
-    if (ratio < 0.8) add(c, ratio < 0.5 ? 3 : 2, 'Execução financeira abaixo do esperado',
-      `Executado US$ ${String(r[5]).trim()} mi de US$ ${String(r[2]).trim()} mi planejados (${pExe.toLocaleString('pt-BR')}%), contra ${pc(esp)} esperado para a data.`);
-    if (pComp !== null && pComp < 30) add(c, 2, 'Pouco recurso comprometido',
-      `Só ${pComp.toLocaleString('pt-BR')}% do disponível (US$ ${String(r[1]).trim()} mi) está comprometido em contratos.`);
-    if (plan && disp && plan > disp) add(c, 2, 'Planejado acima do disponível',
-      `Planejado acumulado (US$ ${String(r[2]).trim()} mi) supera o disponível do componente (US$ ${String(r[1]).trim()} mi).`);
-  });
-  // 2) Metas físicas do PMR (produtos)
-  if (_benef && _benef.length) {
-    _benef.filter(x => /^produto/i.test(x.cod) && x.plan26 > 0).forEach(x => {
-      const r = (x.exec26 || 0) / x.plan26;
-      if (r < 0.8) addProd(x, r);
-      if (false) add(x.comp || 0, r < 0.5 ? 3 : 2, `Meta física: ${x.cod.replace(/^produto\s*/i,'Produto ')}`,
-        `${x.desc} — executado ${fN(x.exec26)} de ${fN(x.plan26)} planejados até 2026 (${pc(r)})${x.org ? ' · ' + x.org.replace(/\n/g,' ') : ''}.`);
-    });
-  }
-  // 3) Cisternas (componente 1)
-  const C = window._cistRes;
-  if (C && C.meta) {
-    const pE = C.entregues / C.meta;
-    add(1, pE < esp * 0.5 ? 3 : 2, 'Baixa execução de cisternas',
-      `${fN(C.entregues)} entregues de ${fN(C.meta)} contratadas/previstas (${pc(pE)}). Ritmo atual de ${C.ritmo.toLocaleString('pt-BR',{maximumFractionDigits:1})} cisternas/mês${C.ritmo > 0 ? ` — as ${fN(C.falta)} restantes levariam ~${Math.ceil(C.falta / C.ritmo)} meses` : ''}.`);
-    if (C.nSem) add(1, 2, 'Lotes de cisternas sem contrato', `${C.nSem} lote(s) ainda sem contrato assinado (R$ ${(C.valorComprometido/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi comprometidos).`);
-    if (C.parados.length) add(1, 3, 'Contratos de cisternas sem entrega', `Assinados há 3 meses ou mais e sem nenhuma entrega: ${C.parados.join('; ')}.`);
-  }
-  // 4) Transversal: déficit por órgão (execução orçamentária)
-  if (_exec) {
-    ['interpi','saf','semarh','seplan'].forEach(k => {
-      const rows = (_exec[k] || []).filter(r => r.ano <= 2026);
-      const plan = rows.reduce((s,r) => s + r.plan, 0), exe = rows.reduce((s,r) => s + (r.exec || 0), 0);
-      if (!plan) return; const d = 1 - exe / plan;
-      if (d > 0.5) add(0, 3, `Déficit de execução — ${k.toUpperCase()}`, `Executou R$ ${(exe/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi de R$ ${(plan/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi planejados até 2026 (déficit de ${pc(d)}).`);
-    });
-  }
-  const fx = v => v == null ? '—' : fN(v);
-  const ORG = ['SAF','SEMARH','INTERPI','SEPLAN'];
-  const O = {}; ORG.forEach(k => O[k] = { k, def:null, plan:0, exe:0, itens:[] });
-  // déficit por órgão (execução orçamentária)
-  let planT = 0, exeT = 0;
-  if (_exec) ORG.forEach(k => {
-    const rows = (_exec[k.toLowerCase()] || []).filter(r => r.ano <= 2026);
-    const plan = rows.reduce((s,r) => s + r.plan, 0), exe = rows.reduce((s,r) => s + (r.exec || 0), 0);
-    planT += plan; exeT += exe;
-    if (plan) { O[k].def = 1 - exe/plan; O[k].plan = plan; O[k].exe = exe;
-      if (O[k].def > 0.5) O[k].itens.push({ sev:3, t:`Déficit de ${pc(O[k].def)} de execução em relação ao planejado` }); }
-  });
-  // pautas qualitativas (aba PAUTAS da planilha: Órgão | Pauta)
-  const man = dados ? findKey(dados, 'PAUTAS') : null;
-  if (man) man.forEach((r, i) => {
-    const o = String(r[0] ?? '').toUpperCase().trim(), t = String(r[1] ?? '').trim();
-    if (!t || i === 0 && /pauta/i.test(t)) return;
-    ORG.filter(k => o.includes(k)).forEach(k => O[k].itens.push({ sev:3, t, man:true }));
-  });
-  const lista = ORG.map(k => O[k]).filter(g => g.itens.length).sort((a,b) => (b.def ?? -1) - (a.def ?? -1));
-  const pGeral = window._finTotal && window._finTotal.pExe != null ? window._finTotal.pExe : (finC && Object.keys(finC).length ? (() => { let e=0; Object.values(finC).forEach(f => e += f.exe || 0); return e / 147.5; })() : null);
-  const geral = pGeral != null ? `Baixa execução geral: ~${Math.round(pGeral*100)}% do valor total do projeto executado` : 'Baixa execução geral do projeto';
-  const card = g => {
-    const n = g.itens.length;
-    const cor = g.def == null ? '#66758A' : g.def > 0.5 ? '#D0453B' : g.def > 0.2 ? '#8A5A00' : '#1F7259';
-    return `<div class="pt-card2 ${g === lista[0] ? 'open' : ''}">
-      <div class="pt-h2" onclick="this.parentNode.classList.toggle('open')">
-        <span class="pt-car">▸</span>
-        <div class="pt-nm"><b style="font-size:16px">${g.k}</b></div>
-        ${g.def != null ? `<div class="pt-tot"><b style="color:${cor};font-size:18px">${pc(g.def)}</b><span>déficit</span></div>` : ''}
-        <div class="pt-tot"><b>${n}</b><span>pauta${n === 1 ? '' : 's'}</span></div>
-      </div>
-      <div class="pt-body">${n ? `<ol class="pt-ol">${g.itens.map(i => `<li><span class="pt-dot" style="background:${i.sev === 3 ? '#D0453B' : '#D99A2B'}"></span>${i.t}</li>`).join('')}</ol>` : '<div class="pt-ok">Sem pautas críticas.</div>'}</div>
-    </div>`;
-  };
-  window._pautaTexto = () => {
-    let n = 0; const L = [`PAUTA — Reunião de gestão do PSI (BR-L1542) · ${new Date().toLocaleDateString('pt-BR')}`, '', `${++n}. ${geral}`, ''];
-    lista.forEach(g => { if (!g.itens.length) return; L.push(g.k); g.itens.forEach(i => L.push(`${++n}. ${i.t}`)); L.push(''); });
-    return L.join('\n');
-  };
-  box.outerHTML = `<div id="pautas-content">
-    <div class="pt-top">
-      <div class="pt-geral">${geral}</div>
-      <div class="pt-acts">
-        <button class="btn-dl" style="color:#173D35;border-color:#DDE4E8;background:#F5F7F8" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(()=>{this.textContent='✓ Pauta copiada'})">Copiar pauta da reunião</button>
-      </div>
-    </div>
-    <div class="pt-stack">${lista.map(card).join('')}</div>
-    <div class="bf-note">Pontos para discussão de maior impacto. As pautas vêm da aba <b>PAUTAS</b> da planilha (coluna A: órgão · coluna B: pauta); o déficit acima de 50% entra automaticamente. A conferência de metas está na tela Metas físicas (PMR).</div>
-  </div>`;
-}
 
 // ── MODO APRESENTAÇÃO ──
 function modoApresentacao() {
@@ -3092,6 +2994,110 @@ document.addEventListener('click', e => {
 const _buscas = {};
 const campoBusca = id => `<input class="tb-b" type="search" placeholder="Buscar nesta lista" aria-label="Buscar nesta lista" value="${(_buscas[id] || '').replace(/"/g,'&quot;')}" oninput="_buscas['${id}']=this.value;aplicarBusca('${id}')">`;
 function aplicarBusca(id) { const q = ntAba(_buscas[id] || '').split(' ').filter(Boolean), b = document.getElementById(id); if (!b) return; b.querySelectorAll('.tbl tbody tr').forEach(r => { const t = ntAba(r.textContent); r.hidden = !q.every(p => t.includes(p)); }); }
+// ── CONFERÊNCIA ENTRE BASES ── a mesma conta roda no painel e no e-mail diário. Só lê; não corrige nada.
+function confCisternas(rows) { // total entregue na aba por empresa
+  const R = rows || [], h = R.findIndex(r => (r || []).some(c => /empresa contratada/i.test(String(c))) && r.some(c => /\w+\/\d{2}/.test(String(c)))); if (h < 0) return null;
+  const col = R[h].map((c, i) => /\w+\/\d{2}/.test(String(c || '')) ? i : -1).filter(i => i >= 0); let t = 0;
+  for (let i = h + 1; i < R.length && !/total/i.test(String(R[i][0] || '') + String(R[i][1] || '')); i++) col.forEach(c => t += _num(R[i][c]));
+  return t;
+}
+function conferirBases(D, E, regs) {
+  const K = (...k) => findKey(D, ...k), tenta = f => { try { return f(); } catch (e) { return null; } }, S = (l, f) => (l || []).reduce((t, x) => t + (f(x) || 0), 0), out = [];
+  const pmr = tenta(() => parsePMR(K('PMR'))) || [], poaT = tenta(() => parsePOA(K('POA'))) || [], anos = [...new Set(poaT.map(a => a.ano))].sort(), ano = anos.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : anos[anos.length - 1], poa = poaT.filter(a => a.ano === ano);
+  const P = re => pmr.find(x => re.test(ntAba(x.desc))), A = c => poa.find(a => a.cod === c), N = v => v.toLocaleString('pt-BR', { maximumFractionDigits:1 }), mi = (v, m) => m + ' ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' mi';
+  const val = (c, tipo) => S((regs || []).filter(r => r.sit === 'Validado' && r.tipo === tipo && r.ano === ano && r.cod === c), r => r.valor);
+  const exP = x => x && x.A ? Object.values(x.A.porAno).reduce((s, v) => s + v, 0) : null, exO = c => { const a = A(c); return a && a.ef !== null ? a.ef + val(c, 'Físico') : null; }, mP = x => x ? x.meta : null, mO = c => { const a = A(c); return a ? a.P : null; }, a27 = x => x && x.Pa ? x.Pa.porAno[ano] ?? null : null, aO = c => { const a = A(c); return a ? a.PA : null; };
+  const terr = tenta(() => parseTerr(K('AÇÃO POR TERRITÓRIO', 'ACAO POR TERRITORIO'))), tE = re => terr && terr.ters.length ? S(terr.ters, t => S(Object.keys(t.acoes).filter(k => re.test(ntAba(k))), k => t.acoes[k].exec)) : null;
+  // põe: id, grupo, assunto, [[fonte, valor, tela]], formato, tolerância relativa
+  const poe = (id, g, t, vs, F, tol, nota) => { const v = vs.filter(x => x[1] !== null && x[1] !== undefined && !isNaN(x[1])); if (v.length < 2) return; const n = v.map(x => x[1]), mx = Math.max(...n), mn = Math.min(...n); out.push({ id, g, t, ok: mx - mn <= Math.max(Math.abs(mx) * (tol || 0), 1e-6), v: v.map(x => ({ f:x[0], n:x[1], x:(F || N)(x[1]), p:x[2] })), nota: nota || '' }); };
+  const ci = tenta(() => parseCI(K('CISTERNAS RESUMO'))), pm = tenta(() => parsePM(K('PASSAGENS MOLHADAS'))), ac = tenta(() => parseAC(K('ÁGUAS CINZAS', 'AGUAS CINZAS'))), rf = tenta(() => parseRF(K('Regularização Fundiária'))), ra = tenta(() => parseRA(K('REGULARIZAÇÃO AMBIENTAL')));
+  const q = { ci:P(/^cisternas domiciliares/), pm:P(/passagens molhadas/), ac:P(/^sistema de reuso/), sd:P(/^sistemas de saneamento domiciliar/), pap:P(/^agricultores familiares capacitados/), pn:P(/beneficiados por planos de negocios/), ti:P(/^familias beneficiadas pela titulacao/), ea:P(/participaram de acoes de educacao ambiental/), di:P(/^diagnostico e definicao/) };
+  const G1 = 'Executado até agora', G2 = 'Metas do projeto até 2029', G3 = 'Programado para ' + ano, G4 = 'Financeiro', G5 = 'Dentro do POA', nPOA = 'O POA traz a posição de quando foi elaborado, mais o que já foi validado no painel.';
+  poe('ex-cist', G1, 'Cisternas entregues', [['Entrega de cisternas', tenta(() => confCisternas(K('ENTREGA DE CISTERNAS'))), 'cisternas'], ['Cisternas resumo', ci && S(ci.filter(x => x.conc), x => x.qtd), 'cisternas'], ['Ação por território', tE(/^cisternas/), 'terr'], ['PMR', exP(q.ci), 'prod'], ['POA', exO('1.1.1'), 'poa']], N, 0, nPOA);
+  poe('ex-pm', G1, 'Passagens molhadas concluídas', [['Passagens molhadas', pm && pm.filter(x => x.conc).length, 'pmol'], ['Ação por território', tE(/^passagens/), 'terr'], ['PMR', exP(q.pm), 'prod'], ['POA', exO('1.3.1'), 'poa']], N, 0, nPOA);
+  poe('ex-ac', G1, 'Sistemas de reúso de águas cinzas', [['Águas cinzas', ac && S(ac.filter(x => x.conc), x => x.qtd), 'acinz'], ['Ação por território', tE(/cinzas/), 'terr'], ['PMR', exP(q.ac), 'prod'], ['POA', exO('1.2.1'), 'poa']], N, 0, nPOA);
+  poe('ex-ti', G1, 'Famílias com a propriedade titulada', [['Regularização fundiária', rf && S(rf.filter(x => x.conc), x => x.fam), 'rfund'], ['PMR', exP(q.ti), 'prod']]);
+  poe('ex-ea', G1, 'Pessoas em ações de educação ambiental', [['PMR', exP(q.ea), 'prod'], ['POA', exO('2.2.5'), 'poa']], N, 0, nPOA);
+  [['cist', 'Cisternas', q.ci, '1.1.1'], ['pm', 'Passagens molhadas', q.pm, '1.3.1'], ['ac', 'Sistemas de reúso', q.ac, '1.2.1'], ['sd', 'Fossas e saneamento domiciliar', q.sd, '1.2.3'], ['pap', 'Famílias com PAP', q.pap, '2.1.2'], ['pn', 'Famílias em planos de negócio', q.pn, '2.1.23'], ['ea', 'Pessoas em educação ambiental', q.ea, '2.2.5'], ['di', 'Diagnóstico ambiental', q.di, '2.2.1']].forEach(([id, t, x, c]) => {
+    if (x && A(c) && A(c).sub === undefined) return;
+    poe('mt-' + id, G2, t, [['PMR', mP(x), 'prod'], ['POA', mO(c), 'poa']]); poe('an-' + id, G3, t, [['PMR', a27(x), 'prod'], ['POA', aO(c), 'poa']]);
+  });
+  // financeiro
+  const SEC = ['saf', 'semarh', 'interpi', 'seplan'], lin = s => E && Array.isArray(E[s]) ? E[s] : [], cot = E && Number(E.cotacao) > 0 ? Number(E.cotacao) : 5.5, tot = (K('FINANCEIRO') || []).find(r => String(r[0] || '').trim().toUpperCase() === 'TOTAL'), dec = v => typeof v === 'number' ? v : parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')), us = v => mi(v, 'US$'), rs = v => mi(v, 'R$'), tem = SEC.some(s => lin(s).length);
+  if (tem && tot) { poe('fi-ex', G4, 'Valor executado acumulado', [['Execução por secretaria', S(SEC, s => S(lin(s), r => r.exec || 0)) / cot, 'execorc'], ['Financeiro por componente', dec(tot[5]) * 1e6, 'compf']], us, .01, 'Execução por secretaria convertida a R$ ' + cot.toLocaleString('pt-BR', { minimumFractionDigits:2 }) + ' por dólar.');
+    poe('fi-pl', G4, 'Planejado acumulado até 2026', [['Execução por secretaria', S(SEC, s => S(lin(s).filter(r => r.ano <= 2026), r => r.plan)) / cot, 'execorc'], ['Financeiro por componente', dec(tot[2]) * 1e6, 'compf']], us, .01); }
+  if (poa.length) {
+    const vr = S(poa, a => a.v), ud = S(poa, a => a.us);
+    if (tem) SEC.forEach(s => { const l = lin(s).find(r => String(r.ano) === ano); poe('fi-' + s, G4, 'Orçamento de ' + ano + ': ' + s.toUpperCase(), [['POA', S(poa.filter(a => ntAba(a.org) === s), a => a.v), 'poa'], ['Execução por secretaria', l ? l.plan : null, 'execorc']], rs, .01, s === 'saf' ? 'A SADA está separada no POA: confira se a planilha de execução soma a SADA na SAF.' : ''); });
+    if (ud) poe('fi-cot', G4, 'Cotação do dólar', [['POA', vr / ud, 'poa'], ['Execução por secretaria', cot, 'execorc']], v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 }), .001);
+    const fr = K('FINANCEIRO') || [], hp = fr.find(r => String(r[0] || '').trim() === 'Fonte'), cA = hp ? hp.findIndex(c => String(c).trim() === ano) : -1;
+    if (cA > 0 && ud) [['BID', 0], ['FIDA', 2]].forEach(([n, i]) => { const l = fr.find(r => String(r[0] || '').trim() === n); if (l) poe('fi-d' + n, G4, 'Desembolso ' + n + ' em ' + ano, [['POA', S(poa, a => a.f[i]) * ud / vr, 'poa'], ['Projeção no Financeiro', dec(l[cA]) * 1e6, 'compf']], us, .01); });
+    poe('po-fo', G5, 'Soma das fontes e valor total', [['Valor total', vr, 'poa'], ['Soma das fontes', S(poa, a => a.f.reduce((x, y) => x + y, 0)), 'poa']], v => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), 1e-7, 'Atividades: ' + poa.filter(a => Math.abs(a.f.reduce((x, y) => x + y, 0) - a.v) > 1).map(a => a.cod).join(', ') + '.');
+    poe('po-me', G5, 'Soma dos meses e valor total', [['Valor total', vr, 'poa'], ['Soma dos meses', S(poa, a => a.mv.reduce((x, y) => x + y, 0)), 'poa']], v => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), 1e-7, 'Atividades: ' + poa.filter(a => Math.abs(a.mv.reduce((x, y) => x + y, 0) - a.v) > 1).map(a => a.cod).join(', ') + '.');
+    const dt = s => { const m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? +(m[3] + m[2].padStart(2, '0') + m[1].padStart(2, '0')) : null; }, inv = poa.filter(a => dt(a.ini) && dt(a.fim) && dt(a.fim) < dt(a.ini)), nf = poa.filter(a => a.PA !== null && a.mf.some(Boolean) && !a.fisOk);
+    const av = (id, t, l, nota) => out.push({ id, g:G5, t, ok:!l.length, v:[{ f:'Atividades', n:l.length, x:l.map(a => a.cod).join(', ') || 'nenhuma', p:'poa' }], nota });
+    av('po-dt', 'Data de fim antes da data de início', inv, ''); av('po-fi', 'Meses que não somam a meta física do ano', nf, '');
+  }
+  // abas que o painel espera e não recebeu
+  const falta = ['FINANCEIRO', 'INDICADORES', 'PMR', 'POA', 'ENTREGA DE CISTERNAS', 'CISTERNAS RESUMO', 'PASSAGENS MOLHADAS', 'ÁGUAS CINZAS', 'Regularização Fundiária', 'REGULARIZAÇÃO AMBIENTAL', 'EDUCAÇÃO AMBIENTAL', 'Perfil PAP', 'PLANOS DE NEGÓCIO', 'AÇÃO POR TERRITÓRIO', 'PCT', 'PLANO PCT', 'PAUTAS'].filter(k => { const v = K(k); return !v || v.length < 2; });
+  out.push({ id:'ab-falta', g:'Abas da planilha', t:'Abas vazias ou que não chegaram ao painel', ok:!falta.length, v:[{ f:'Abas', n:falta.length, x:falta.join(', ') || 'nenhuma', p:'visao' }], nota:'' });
+  return out;
+}
+// ── CONFERÊNCIA DE DADOS (administrador) ──
+let _conf = [], _confF = 'div';
+const confTexto = o => o.v.map(x => `${x.f}: ${x.x}`).join(' · ');
+function renderConf() {
+  const box = document.getElementById('conf-content'); if (!box) return; const k = MENU_ITENS.findIndex(m => m.id === 'conf'), bt = document.querySelector(`#menu [data-k="${k}"]`); if (bt) bt.hidden = !_auth.ka;
+  if (!_auth.ka) { box.outerHTML = '<div id="conf-content" class="state-box">Tela do administrador.</div>'; return; }
+  if (!_dadosPSI_ok()) return; const D = _conf.filter(o => !o.ok), L = _confF === 'div' ? D : _conf, gs = [...new Set(L.map(o => o.g))];
+  box.outerHTML = `<div id="conf-content"><div class="card"><div class="sv-f"><button class="filter-btn ${_confF === 'div' ? 'active' : ''}" aria-pressed="${_confF === 'div'}" onclick="_confF='div';renderConf()">Divergências (${D.length})</button><button class="filter-btn ${_confF === '' ? 'active' : ''}" aria-pressed="${_confF === ''}" onclick="_confF='';renderConf()">Tudo que foi comparado (${_conf.length})</button></div>
+    <p class="poa-v">O mesmo dado é comparado entre as bases do painel. O painel não corrige nada: ajuste na planilha de origem e clique em Atualizar.</p></div>
+    ${gs.map(g => `<div class="card"><div class="card-title">${g}</div>${L.filter(o => o.g === g).map(o => `<div class="cf"><div class="cf-t"><i class="sd ${o.ok ? 'v' : 'c'}"></i><b>${o.t}</b></div><div class="cf-v">${o.v.map(x => `<button onclick="irTela('${x.p}')"><small>${x.f}</small><span class="${x.x.length > 24 ? 'lg' : ''}">${poaEsc(x.x)}</span></button>`).join('')}</div>${o.nota && !o.ok ? `<p>${poaEsc(o.nota)}</p>` : ''}</div>`).join('')}</div>`).join('') || '<div class="state-box">Nenhuma divergência entre as bases.</div>'}</div>`;
+}
+const _dadosPSI_ok = () => !!window._dadosPSI;
+function atualizarConf() { if (!window._dadosPSI) return; _conf = conferirBases(window._dadosPSI, _exec, _poaReg); renderConf(); }
+// ── LIGAÇÃO ENTRE TELAS ── cada entrega mostra o que PMR e POA dizem dela
+const ELO = { cisternas:[/^cisternas domiciliares/, '1.1.1', 'ex-cist'], pmol:[/passagens molhadas/, '1.3.1', 'ex-pm'], acinz:[/^sistema de reuso/, '1.2.1', 'ex-ac'], pap:[/^agricultores familiares capacitados/, '2.1.2', 'an-pap'], pneg:[/beneficiados por planos de negocios/, '2.1.23', 'an-pn'], rfund:[/^familias beneficiadas pela titulacao/, '', 'ex-ti'], ramb:[/^percentual de propriedades rurais/, '', ''], educ:[/participaram de acoes de educacao ambiental/, '2.2.5', 'ex-ea'], estmet:[/^implantacao do sistema de monitoramento e alerta/, '', ''] };
+function mostrarElo(id) {
+  const el = document.getElementById('elo'), e = ELO[id]; if (!el) return; if (!e || !_benef) { el.innerHTML = ''; return; }
+  const x = _benef.find(b => e[0].test(ntAba(b.desc))), a = e[1] && (_poa || []).find(p => p.cod === e[1] && p.ano === String(new Date().getFullYear())), N = poaN, un = x ? String(x.unid || '').replace('%', '').toLowerCase() : '', d = _auth.ka && _conf.find(o => o.id === e[2] && !o.ok), it = [];
+  if (x) it.push(['prod', 'PMR, até 2026', `${N(x.exec26 || 0)} de ${N(x.plan26 || 0)}`, un], ['prod', 'PMR, meta até 2029', N(x.meta), un]);
+  if (a) { const r = poaReal(a, 'Físico'); it.push(['poa', `POA ${a.ano}, programado`, N(a.PA), a.un], ['poa', `POA ${a.ano}, orçamento`, poaRS(a.v), ''], ['poa', `Realizado em ${a.ano}`, r === null ? 'sem registro' : N(r), r === null ? '' : a.un]); }
+  el.innerHTML = it.length ? `<div class="elo">${it.map(i => `<button onclick="irTela('${i[0]}')"><small>${i[1]}</small><b>${i[2]}</b>${i[3] ? ` <span>${poaEsc(i[3])}</span>` : ''}</button>`).join('')}</div>${d ? `<button class="elo-d" onclick="irTela('conf')">As bases não batem em “${d.t}”. ${confTexto(d)}. Ver conferência</button>` : ''}` : '';
+}
+// ── PAUTAS ── calculadas a cada abertura do painel; a aba PAUTAS acrescenta itens escritos à mão (órgão GERAL = projeto)
+function dadosPautas(D) {
+  const P = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits:0 }) + '%', mi = v => 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' mi', esp = percEsperado(), ORG = ['SAF','SEMARH','INTERPI','SADA','SEPLAN'], hoje = new Date(), ano = String(hoje.getFullYear());
+  const X = {}, soma = (l, f) => l.reduce((t, x) => t + (f(x) || 0), 0); ORG.forEach(k => { const r = (_exec && _exec[k.toLowerCase()]) || [], a = r.filter(y => y.ano <= 2026); X[k] = { plan:soma(a, y => y.plan), exe:soma(a, y => y.exec), ult:soma(r.filter(y => y.ano === +ano - 1), y => y.exec) }; });
+  const plan = soma(ORG, k => X[k].plan), exe = soma(ORG, k => X[k].exe), ult = soma(ORG, k => X[k].ult), cot = _exec && Number(_exec.cotacao) > 0 ? Number(_exec.cotacao) : COTACAO_PADRAO, poa = (_poa || []).filter(a => a.ano === ano), vp = soma(poa, a => a.v), vez = v => v.toLocaleString('pt-BR', { maximumFractionDigits:1 }) + ' vezes';
+  const ac = Object.values(ACORDOS_FONTES).flat().filter(a => sitAcordo(a) === 'atraso'), doOrg = (a, k) => ntAba(a.nivel || '').toUpperCase().split(/[\/,;]| E /).some(o => o.trim() === k), mf = (_mfRes || []).filter(x => x.plan26 > 0), baixa = mf.filter(x => (x.exec26 || 0) / x.plan26 < .8), zero = baixa.filter(x => !x.exec26);
+  const G = [], g = (sev, t, p) => G.push({ sev, t, p });
+  if (exe) g(3, `Baixa execução geral: ${P(exe / cot / PROJETO_USD)} do valor do projeto executado, com ${P(esp)} do prazo decorrido.`, 'execorc');
+  if (plan && exe / plan < .8) g(3, `Execução financeira de ${P(exe / plan)} do planejado até 2026: ${mi(exe)} de ${mi(plan)}.`, 'execorc');
+  if (vp && ult && vp / ult > 1.3) g(3, `O POA ${ano} prevê ${mi(vp)}, ${vez(vp / ult)} o executado em ${+ano - 1} (${mi(ult)}).`, 'poa');
+  if (_poaReg && hoje.getMonth() > 0 && vp) { const m = hoje.getMonth(), pr = soma(poa, a => soma(a.mv.slice(0, m), v => v)), pg = soma(_poaReg.filter(r => r.ano === ano && r.sit === 'Validado' && r.tipo === 'Financeiro' && r.mes <= m), r => r.valor); if (pr && pg / pr < .8) g(3, `Pagamentos validados até ${MESES[m - 1]}/${ano}: ${mi(pg)} de ${mi(pr)} programados no POA (${P(pg / pr)}).`, 'poa'); }
+  if (baixa.length) g(3, `${baixa.length} de ${mf.length} metas físicas abaixo de 80% do planejado até 2026${zero.length ? `, sendo ${zero.length} sem nenhuma execução` : ''}.`, 'prod');
+  if (_indRes && _indRes.r) g(3, `${_indRes.r} de ${_indRes.t} indicadores de resultado em situação crítica.`, 'ind');
+  if (ac.length) { const q = ORG.map(k => [k, ac.filter(a => doOrg(a, k)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); g(2, `${ac.length} ${ac.length === 1 ? 'acordo com prazo vencido' : 'acordos com prazo vencido'}${q.length ? `: ${q.map(x => `${x[0]} ${x[1]}`).join(', ')}` : ''}.`, 'acordos'); }
+  if (_plano && _plano.L) { const s = _plano.L.filter(a => a.st === 'Sem registro').length; if (s) g(2, `${s} de ${_plano.L.length} ações do Plano de Ação PCT sem registro de execução.`, 'plano'); }
+  const O = {}; ORG.forEach(k => { const i = [], x = X[k], d = x.plan ? 1 - x.exe / x.plan : null, v = soma(poa.filter(a => ntAba(a.org).toUpperCase() === k), a => a.v), n = ac.filter(a => doOrg(a, k)).length, b = mf.filter(y => (y.exec26 || 0) / y.plan26 < .5 && String(y.org || '').trim() === k);
+    if (d > .5) i.push({ sev:3, t:`Déficit de ${P(d)} na execução financeira em relação ao planejado até 2026.`, p:'execorc' });
+    if (v && x.ult && v / x.ult >= 1.5) i.push({ sev:3, t:`POA ${ano} de ${mi(v)}, ${vez(v / x.ult)} o executado em ${+ano - 1}.`, p:'poa' });
+    if (b.length) i.push({ sev:3, t:`${b.length} ${b.length === 1 ? 'meta física' : 'metas físicas'} abaixo de 50% do planejado até 2026.`, p:'prod' });
+    if (n) i.push({ sev:2, t:`${n} ${n === 1 ? 'acordo com prazo vencido' : 'acordos com prazo vencido'}.`, p:'acordos' });
+    O[k] = { k, def:d, itens:i }; });
+  (D && findKey(D, 'PAUTAS') || []).forEach((r, i) => { const o = ntAba(r[0] ?? '').toUpperCase(), t = String(r[1] ?? '').trim(); if (!t || (i === 0 && /pauta/i.test(t))) return; if (/GERAL|PROJETO|\bPSI\b|TODOS/.test(o)) G.push({ sev:3, t, man:true }); ORG.filter(k => o.split(/[^A-Z]+/).includes(k)).forEach(k => O[k].itens.unshift({ sev:3, t, man:true })); });
+  return { G, O: ORG.map(k => O[k]).filter(x => x.itens.length).sort((a, b) => (b.def ?? -1) - (a.def ?? -1)) };
+}
+function renderPautas(D) {
+  const box = document.getElementById('pautas-content'); if (!box) return; const R = dadosPautas(D), P = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits:0 }) + '%', q = new Date();
+  const li = i => `<li><i class="sd ${i.sev === 3 ? 'c' : 'a'}"></i><span>${i.man ? poaEsc(i.t) : i.t}${i.man ? '<small>Incluída na planilha</small>' : ''}</span>${i.p ? `<button class="ir" onclick="irTela('${i.p}')">Ver</button>` : ''}</li>`;
+  window._pautaTexto = () => { let n = 0; const L = [`PAUTA: reunião de gestão do PSI (BR-L1542), ${q.toLocaleDateString('pt-BR')}`, '', 'PAUTA GERAL DO PROJETO', ...R.G.map(i => `${++n}. ${i.t}`), '']; R.O.forEach(o => { L.push(o.k); o.itens.forEach(i => L.push(`${++n}. ${i.t}`)); L.push(''); }); return L.join('\n'); };
+  box.outerHTML = `<div id="pautas-content"><div class="sv-f"><p class="poa-v" style="align-self:center">Calculadas com os dados de ${q.toLocaleDateString('pt-BR')}, ${q.toTimeString().slice(0,5)}.</p><button class="adm-btn pri pr-n" onclick="navigator.clipboard.writeText(window._pautaTexto()).then(() => { this.textContent = 'Pauta copiada'; })">Copiar pauta da reunião</button></div>
+    <div class="card"><div class="card-title">Pauta geral do projeto</div>${R.G.length ? `<ol class="pg">${R.G.map(li).join('')}</ol>` : '<p class="tr-note">Nenhum ponto crítico geral no momento.</p>'}</div>
+    <div class="g2">${R.O.map(o => `<div class="card"><div class="card-title">${o.k}${o.def !== null ? `<small class="pg-d">executou ${P(1 - o.def)} do planejado</small>` : ''}</div><ol class="pg">${o.itens.map(li).join('')}</ol></div>`).join('')}</div>
+    <div class="bf-note">As pautas são recalculadas sempre que o painel é aberto ou atualizado. Para incluir um ponto à mão, escreva na aba PAUTAS da planilha: órgão na coluna A e pauta na coluna B. Use GERAL na coluna A para a pauta do projeto.</div></div>`;
+}
 // ── Execução do POA ── lançamentos da aba POA_REGISTROS. O servidor confere de novo cada permissão; só "Validado" soma.
 let _poaReg = null, _poaSit = 'Enviado', _poaCor = null; // _poaReg null = servidor ainda sem o módulo
 const poaAdm = () => !!_auth.ka, poaUCP = () => _auth.papel === 'equipe' && !!_auth.fin;
@@ -4456,10 +4462,11 @@ async function carregarTudo() {
     const primeiraComDados = Object.keys(ACORDOS_FONTES).find(k => ACORDOS_FONTES[k].length > 0);
     if (primeiraComDados && !ACORDOS_FONTES[fonteAtiva].length) fonteAtiva = primeiraComDados;
     renderAcordos(filtroAtivo);
+    try { atualizarConf(); } catch (e) { console.error('[CONF]', e); }
     _carregou = true;
     renderVisaoGeral(_dadosPSI);
     try { renderSalv(); } catch (e) { console.error('[SALV]', e); }
-    { const at = document.querySelector('.panel.active'); if (at) mostrarAtualizacao(at.id.replace('panel-','')); }
+    { const at = document.querySelector('.panel.active'); if (at) { mostrarAtualizacao(at.id.replace('panel-','')); mostrarElo(at.id.replace('panel-','')); } }
     try { renderPautas(_dadosPSI); } catch (e) { console.error('[PAUTAS]', e); }
 
     const now = new Date();
