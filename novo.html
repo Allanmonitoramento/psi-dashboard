@@ -1167,7 +1167,7 @@ async function entrar(ev) {
   try {
     const j = await postLogin({ acao:'login', login:u, senha:k, k });
     if (!j.ok && !servidorAntigo(j)) { msgLogin(j.erro === 'acesso negado' ? 'nome ou senha incorretos' : j.erro || 'não foi possível entrar'); bt.disabled = false; return; }
-    _auth = j.ok ? { u: j.nome || u, l: u, k: j.k, t: j.t, secs: j.secs || [], papel: j.papel, ...(j.adm ? { ka:'perfil' } : {}) } : { u, l: u, k, papel: 'antigo' };
+    _auth = j.ok ? { u: j.nome || u, l: u, k: j.k, t: j.t, secs: j.secs || [], papel: j.papel, fin: !!j.fin, ...(j.adm ? { ka:'perfil' } : {}) } : { u, l: u, k, papel: 'antigo' };
     salvarAuth(); document.getElementById('login-senha').value = ''; verSenha(true);
     document.getElementById('login-ov').hidden = true; mostrarUsuario(); carregarTudo();
   } catch (e) { msgLogin('Sem conexão. Tente de novo.'); }
@@ -1183,7 +1183,7 @@ async function registrarEntrada() {
   if (!_auth.k && !_auth.t) return;
   try {
     const j = await postLogin({ acao:'entrada', t:_auth.t, k:_auth.k, usuario:_auth.u });
-    if (j.ok) { _auth.papel = j.papel; if (j.papel === 'equipe') { _auth.u = j.nome; _auth.secs = j.secs; if (j.adm) _auth.ka = _auth.ka || 'perfil'; else if (_auth.ka === 'perfil') delete _auth.ka; } else { delete _auth.t; } }
+    if (j.ok) { _auth.papel = j.papel; if (j.papel === 'equipe') { _auth.u = j.nome; _auth.secs = j.secs; _auth.fin = !!j.fin; if (j.adm) _auth.ka = _auth.ka || 'perfil'; else if (_auth.ka === 'perfil') delete _auth.ka; } else { delete _auth.t; } }
     else if (servidorAntigo(j)) _auth.papel = 'antigo';
     else if (/login vencido/.test(j.erro || '')) { sair(); msgLogin('Seu login venceu. Entre de novo.'); return; }
     salvarAuth(); mostrarUsuario(); renderAcordos(filtroAtivo);
@@ -3094,7 +3094,7 @@ const campoBusca = id => `<input class="tb-b" type="search" placeholder="Buscar 
 function aplicarBusca(id) { const q = ntAba(_buscas[id] || '').split(' ').filter(Boolean), b = document.getElementById(id); if (!b) return; b.querySelectorAll('.tbl tbody tr').forEach(r => { const t = ntAba(r.textContent); r.hidden = !q.every(p => t.includes(p)); }); }
 // ── Execução do POA ── lançamentos da aba POA_REGISTROS. O servidor confere de novo cada permissão; só "Validado" soma.
 let _poaReg = null, _poaSit = 'Enviado', _poaCor = null; // _poaReg null = servidor ainda sem o módulo
-const poaAdm = () => !!_auth.ka, poaUCP = () => poaAdm() || (_auth.papel === 'equipe' && (_auth.secs || []).includes('SEPLAN'));
+const poaAdm = () => !!_auth.ka, poaUCP = () => _auth.papel === 'equipe' && !!_auth.fin;
 const poaFis = a => poaAdm() || (_auth.papel === 'equipe' && (_auth.secs || []).includes(ntAba(a.org).toUpperCase())), poaPode = a => !!_poaReg && !!_auth.t && (poaFis(a) || poaUCP());
 const poaVal = (a, tipo, mes) => (_poaReg || []).filter(r => r.sit === 'Validado' && r.tipo === tipo && r.ano === a.ano && r.cod === a.cod && (!mes || r.mes === mes));
 const poaReal = (a, tipo, mes) => { const l = poaVal(a, tipo, mes); return l.length ? l.reduce((t, r) => t + r.valor, 0) : null; };
@@ -3115,7 +3115,7 @@ function poaRegs(L, ano) {
       <div class="pr-v"><small>${r.tipo === 'Físico' ? 'Quantidade' : 'Valor pago'}</small><b>${poaVl(r)}</b>${r.tipo === 'Físico' ? `<small>${poaEsc(a.un)}</small>` : ''}<em style="color:${cor[r.sit] || 'var(--muted)'}">${r.sit === 'Enviado' ? 'Aguardando' : r.sit}${r.dpor && r.sit === 'Validado' ? ' por ' + poaEsc(r.dpor) : ''}</em></div>
       <div class="pr-b">${poaAdm() && r.sit === 'Enviado' ? `<button class="adm-btn pri" onclick="poaDecide('${r.id}','Validado',this)">Validar</button>` : ''}${poaAdm() && /Enviado|Validado/.test(r.sit) ? `<button class="adm-btn" onclick="poaDevolver('${r.id}')">Devolver</button>` : ''}${meu && !poaAdm() && r.sit === 'Enviado' ? `<button class="adm-btn" onclick="poaCancela('${r.id}',this)">Cancelar</button>` : ''}${r.sit === 'Devolvido' && (r.tipo === 'Físico' ? poaFis(a) : poaUCP()) && _auth.t ? `<button class="adm-btn pri" onclick="poaForm('${r.cod}','${r.id}')">Corrigir</button>` : ''}</div></div>`; }).join('') : `<p class="tr-note">${R.length ? 'Nenhum lançamento nesta situação.' : 'Nenhum lançamento ainda.'}</p>`}
     <div class="pr-msg" id="pr-msg" role="status"></div></div>
-    <div class="bf-note">A secretaria registra a quantidade das suas atividades. O valor pago é registrado só pela UCP. O lançamento entra nos totais depois da validação pelo Monitoramento. Nada é apagado: correções e devoluções ficam no histórico.</div>`;
+    <div class="bf-note">A secretaria registra a quantidade das suas atividades. O valor pago é registrado só pelo financeiro da UCP. O lançamento entra nos totais depois da validação pelo Monitoramento. Nada é apagado: correções e devoluções ficam no histórico.</div>`;
 }
 function poaForm(cod, cor) {
   const c = cor ? _poaReg.find(r => r.id === cor) : null; _poaCor = c ? c.id : null;
